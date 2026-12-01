@@ -20,7 +20,7 @@
     "learnChess": "Learn Chess",
     "puzzles": "Puzzles",
     "openings": "Openings",
-    "weaknesses": "Weaknesses",
+    "weaknesses": "My mistakes",
     "endgameDrills": "Endgame Drills",
     "analysis": "Analysis",
     "timeManagement": "Time Management",
@@ -939,7 +939,7 @@
     "missedCapture": "You could have taken the {piece} on {square}.",
     "smallSlip": "A small slip.",
     "costPawn": "This cost you about a pawn.",
-    "costPiece": "This cost you about a piece.",
+    "costPiece": "This cost you about a knight or bishop.",
     "costRook": "This cost you about a rook or more.",
     "turnedGame": "This turned the game.",
     "good": "A good move.",
@@ -1002,6 +1002,74 @@
       "endgames": "{count, plural, one {# endgame} other {# endgames}}"
     }
   },
+  "weaknesses": {
+    "title": "My mistakes",
+    "question": "What do I keep getting wrong?",
+    "unlocks": "your most costly mistakes and the tactics you miss",
+    "empty": {
+      "title": "No patterns yet",
+      "description": "Sync and analyze your games and the mistakes you repeat will show up here."
+    },
+    "answer": {
+      "phase": "You lose the most ground in the {phase}.",
+      "motif": "The tactic you miss most is the {motif}. You have missed it {count, plural, one {# time} other {# times}}.",
+      "clock": "You blunder about {times} times as often when your clock is low.",
+      "clockOnly": "Almost all your blunders come when your clock is low.",
+      "color": "You play a lot worse as {worse} than as {better}.",
+      "endgame": "You let won endgames slip: when clearly ahead, you win only about {rate}% of them.",
+      "none": "Nothing stands out as a big weakness. Keep playing and check back."
+    },
+    "action": {
+      "clock": "See how you use your clock",
+      "color": "Check your openings",
+      "endgame": "Practise endgames"
+    },
+    "colors": {
+      "white": "White",
+      "black": "Black"
+    },
+    "costly": {
+      "title": "Your most costly mistakes",
+      "empty": "No big mistakes found yet."
+    },
+    "motifs": {
+      "title": "Tactics you miss most",
+      "count": "{count, plural, one {You missed # {motif}} other {You missed # {motif}s}}",
+      "empty": "No missed tactics found yet."
+    },
+    "phases": {
+      "title": "Where in the game it goes wrong",
+      "weakest": "Weakest",
+      "noData": "No moves yet",
+      "chartTitle": "Points lost per move, by phase",
+      "bucketTitle": "Blunders by move number (% of moves)"
+    },
+    "other": {
+      "title": "Other patterns"
+    },
+    "clock": {
+      "body": "When you are low on clock, you blunder about {times} times as often as when you have plenty of time.",
+      "bodyOnly": "Almost all your blunders happen when you are low on clock, and hardly any when you have plenty of time.",
+      "fine": "Low clock does not hurt you much.",
+      "none": "We need games with clock times to check this."
+    },
+    "color": {
+      "body": "You win more often as {better} than as {worse}.",
+      "even": "You do about equally well with both colours.",
+      "none": "We need a few games with each colour to compare."
+    },
+    "endgame": {
+      "body": "When you reach an endgame clearly ahead, you win about {rate}% of the time.",
+      "none": "We have not seen enough winning endgames yet."
+    },
+    "numbers": {
+      "normal": "Blunders with plenty of time",
+      "trouble": "Blunders when low on clock",
+      "white": "Win rate as White",
+      "black": "Win rate as Black",
+      "rate": "Winning endgames converted"
+    }
+  },
   "mistakeCard": {
     "showNumbers": "Show numbers",
     "hideNumbers": "Hide numbers",
@@ -1034,6 +1102,144 @@
       "played": "You played",
       "better": "Better",
       "threat": "Their threat"
+    }
+  },
+  "puzzles": {
+    "title": "Puzzles from your own games",
+    "intro": "These are real positions where you went wrong. Find a better move than the one you played.",
+    "context": "From your game vs {opponent}. You are {colour}. Find a better move than you played.",
+    "colour": {
+      "white": "White",
+      "black": "Black"
+    },
+    "due": "{count, plural, one {# puzzle is waiting for review today} other {# puzzles are waiting for review today}}",
+    "streak": "Streak: {count} in a row",
+    "total": "Puzzles",
+    "attempted": "Tried",
+    "mastered": "Mastered",
+    "rightAnswers": "Right answers",
+    "filters": {
+      "phase": "Filter by game phase",
+      "motif": "Filter by tactical motif",
+      "allPhases": "All phases",
+      "allMotifs": "All tactics"
+    },
+    "result": {
+      "youPlayed": "What you played",
+      "better": "The better move",
+      "why": "Why it matters",
+      "correct": "Correct! You found a better move.",
+      "missed": "Not quite. The better move was {san}.",
+      "revealed": "The better move was {san}.",
+      "playedAria": "Board showing the move you played",
+      "betterAria": "Board showing the better move",
+      "next": "Next puzzle"
+    },
+    "empty": {
+      "title": "No puzzles yet",
+      "desc": "Sync your games from the sidebar, then run Analyze. Puzzles are made from the mistakes in your own games.",
+      "filteredTitle": "No puzzles match these filters",
+      "filteredDesc": "Try clearing the filters above, or analyze more games to widen the pool."
+    },
+    "allDone": {
+      "title": "All caught up",
+      "desc": "Nothing is waiting for review right now. Come back tomorrow, or try another tactic."
+    },
+    "info": {
+      "title": "About this puzzle",
+      "phase": "Game phase",
+      "theme": "Tactic",
+      "date": "Game date",
+      "progress": "Your record",
+      "newPuzzle": "New puzzle",
+      "record": "Solved {successes} of {attempts} tries"
+    },
+    "progress": {
+      "title": "Your puzzles by tactic",
+      "phaseTitle": "By game phase",
+      "practise": "Practise",
+      "count": "{count, plural, one {# puzzle} other {# puzzles}}"
+    }
+  },
+  "gameDetail": {
+    "question": "What happened in this game?",
+    "answer": {
+      "won": "You won.",
+      "lost": "You lost.",
+      "drew": "It was a draw."
+    },
+    "turningPoint": "You were doing well until move {n}, then things went wrong.",
+    "turningPointOther": "The biggest swing came on move {n}.",
+    "cleanGame": "You made no big slips.",
+    "notAnalyzed": "This game has not been analyzed yet.",
+    "analyze": "Run Analyze Games to see where it turned and get your accuracy and phase grades. You can still replay the moves on the board.",
+    "keyMoments": "Key moments",
+    "seeOnBoard": "See it on the board",
+    "back": "Back to games",
+    "notFound": {
+      "title": "Game not found",
+      "desc": "This game may have been removed, or the link is incorrect.",
+      "cta": "View all games"
+    },
+    "vs": "vs {opponent}",
+    "unknownOpening": "Unknown opening",
+    "result": {
+      "win": "Won",
+      "loss": "Lost",
+      "draw": "Draw"
+    },
+    "color": {
+      "white": "White",
+      "black": "Black"
+    },
+    "nav": {
+      "start": "Start",
+      "previous": "Previous",
+      "next": "Next",
+      "end": "End",
+      "hint": "Use the left and right arrow keys to step through the game"
+    },
+    "advantage": {
+      "title": "Your advantage",
+      "hint": "click to jump"
+    },
+    "moves": {
+      "title": "Moves",
+      "count": "{count, plural, one {# move} other {# moves}}"
+    },
+    "review": {
+      "title": "Game review",
+      "you": "You",
+      "opponent": "Opponent"
+    },
+    "phases": {
+      "title": "How you played each part",
+      "avgLoss": "Average loss per move"
+    },
+    "groups": {
+      "good": "Good moves",
+      "slips": "Slips",
+      "big": "Big mistakes",
+      "showAll": "Show all ten types",
+      "hideAll": "Show fewer"
+    },
+    "classes": {
+      "brilliant": "Brilliant",
+      "great": "Great",
+      "best": "Best",
+      "excellent": "Excellent",
+      "good": "Good",
+      "book": "Book",
+      "inaccuracy": "Inaccuracy",
+      "miss": "Miss",
+      "mistake": "Mistake",
+      "blunder": "Blunder"
+    },
+    "moveDetail": {
+      "opponentMove": "This was your opponent's move.",
+      "mateSwing": "mate swing",
+      "phase": "Phase",
+      "missedTactics": "Missed tactics"
     }
   }
 }
