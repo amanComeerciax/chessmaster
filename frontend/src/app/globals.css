@@ -18,18 +18,18 @@
  */
 
 @theme {
-  /* Accent = rodeo-dust. Drives every Tailwind `accent-*` utility. */
-  --color-accent-50:  #f8f6f4;
-  --color-accent-100: #f0ebe4;
-  --color-accent-200: #e0d5c8;
-  --color-accent-300: #c2ad95;
-  --color-accent-400: #b69a81;
-  --color-accent-500: #a78368;
-  --color-accent-600: #9a735c;
-  --color-accent-700: #805e4e;
-  --color-accent-800: #694d43;
-  --color-accent-900: #564038;
-  --color-accent-950: #2d211d;
+  /* Accent = champagne gold (#dfa868). Drives every Tailwind `accent-*` utility. */
+  --color-accent-50:  #fdf9f4;
+  --color-accent-100: #fbf2e6;
+  --color-accent-200: #f6e3cb;
+  --color-accent-300: #eed5b7;
+  --color-accent-400: #e8c495;
+  --color-accent-500: #dfa868;
+  --color-accent-600: #cf9552;
+  --color-accent-700: #b57a39;
+  --color-accent-800: #93612d;
+  --color-accent-900: #784f25;
+  --color-accent-950: #2d1e0e;
 
   /* Container scale — this project's Tailwind build shipped without the default
    * --container-* tokens, so max-w-sm/md/lg/etc. silently resolved to nothing.
@@ -48,28 +48,31 @@
   --container-6xl: 72rem;
   --container-7xl: 80rem;
 
-  /* Navy neutral ramp, tinted toward the Moonwalker hue (never pure #000). */
-  --color-ink-950: #0b141d;  /* page base   */
-  --color-ink-900: #101c27;  /* sidebar / raised surface */
-  --color-ink-800: #16242f;  /* card        */
-  --color-ink-700: #1d3140;  /* card hover  */
-  --color-ink-600: #263a49;  /* border      */
-  --color-ink-500: #33495a;  /* border strong */
+  /* Studio dark neutral ramp (#080d14). */
+  --color-ink-950: #05080d;  /* page base   */
+  --color-ink-900: #080d14;  /* sidebar / raised surface */
+  --color-ink-800: #0c1420;  /* card        */
+  --color-ink-700: #121c2b;  /* card hover  */
+  --color-ink-600: #1c2a3d;  /* border      */
+  --color-ink-500: #283a52;  /* border strong */
 }
 
 :root {
+  /* Font families — DM Sans is the primary font for body, headings, and display */
+  --font-display: var(--font-body);
+
   /* Semantic roles */
-  --color-bg: #0b141d;
-  --color-surface: #101c27;
-  --color-card: #16242f;
-  --color-card-hover: #1d3140;
-  --color-border: #263a49;
-  --color-border-strong: #33495a;
-  --color-text: #eaf0f3;
-  --color-text-muted: #90a2b1;
-  --color-text-faint: #637688;
-  --color-accent: #a78368;
-  --color-accent-hover: #b69a81;
+  --color-bg: #080d14;
+  --color-surface: #080d14;
+  --color-card: #0c1420;
+  --color-card-hover: #121c2b;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.15);
+  --color-text: #ffffff;
+  --color-text-muted: #94a3b8;
+  --color-text-faint: #64748b;
+  --color-accent: #dfa868;
+  --color-accent-hover: #eed5b7;
 
   /* Semantic data colors — kept distinct from accent for chess outcomes */
   --color-win: #22c55e;
@@ -92,10 +95,12 @@
 }
 
 html {
-  /* The Moonwalker field sits behind everything and never scrolls away. */
-  background-color: #000;
+  /* Smooth scrolling for page and anchor links */
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  background-color: #080d14;
   background-image:
-    radial-gradient(120% 90% at 50% -10%, #1a2c3c 0%, #152331 32%, #0a1219 64%, #000000 100%);
+    radial-gradient(120% 90% at 50% -10%, #0d1724 0%, #080d14 45%, #05080d 100%);
   background-attachment: fixed;
   color-scheme: dark;
 }
@@ -118,10 +123,10 @@ h1, h2, h3, h4 {
   line-height: 1.18;
 }
 
-/* Display serif — reserved for the wordmark and large auth headings only. */
+/* Display headings — DM Sans, bold with tightened tracking */
 .font-display {
-  font-family: var(--font-display), Georgia, "Times New Roman", serif;
-  letter-spacing: -0.015em;
+  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 .tracking-wider {
@@ -132,9 +137,9 @@ code, .font-mono {
   font-family: var(--font-mono), ui-monospace, monospace !important;
 }
 
-/* Selection picks up the warm accent. */
+/* Selection picks up the warm champagne gold accent. */
 ::selection {
-  background: rgba(167, 131, 104, 0.32);
+  background: rgba(223, 168, 104, 0.32);
   color: #fff;
 }
 
@@ -142,26 +147,27 @@ code, .font-mono {
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #2a3c4b;
+  background: #1c2a3d;
   border-radius: 4px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background: #3a5060; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #283a52; background-clip: padding-box; }
 
 /* Reusable surface: the standard card, with a hairline top highlight. */
 .surface-card {
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
+  background: #0c1420;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset,
               0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(16px);
 }
 
 /* Subtle accent halo used behind brand marks / hero icons. */
 .accent-glow {
-  box-shadow: 0 0 0 1px rgba(167, 131, 104, 0.25),
-              0 8px 40px -8px rgba(167, 131, 104, 0.35);
+  box-shadow: 0 0 0 1px rgba(223, 168, 104, 0.25),
+              0 8px 40px -8px rgba(223, 168, 104, 0.35);
 }
 
 /* ── Animation Keyframes ── */
@@ -191,6 +197,15 @@ code, .font-mono {
 @keyframes shimmer {
   from { background-position: 200% 0; }
   to   { background-position: -200% 0; }
+}
+
+@keyframes shimmerBeam {
+  0% { transform: translateX(-150%); }
+  100% { transform: translateX(250%); }
+}
+
+.shimmer-beam {
+  animation: shimmerBeam 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes scaleIn {
@@ -278,6 +293,26 @@ code, .font-mono {
 .progress-animated {
   animation: progress-fill 0.8s var(--ease-in-out) both;
   transition: width 0.4s var(--ease-in-out);
+}
+
+/* Continuous Chess Ticker Marquee */
+@keyframes chessMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-chess-marquee {
+  display: flex;
+  width: max-content;
+  animation: chessMarquee 38s linear infinite;
+}
+
+.animate-chess-marquee:hover {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

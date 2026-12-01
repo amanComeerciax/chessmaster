@@ -105,7 +105,7 @@ export default function StatusBar() {
   const doneClass = dismissing ? "animate-slide-out-up" : "animate-slide-in-down";
 
   return (
-    <div className="fixed top-12 lg:top-0 left-0 lg:left-64 right-0 z-40 flex flex-col gap-0">
+    <div className="fixed top-14 lg:top-0 left-0 lg:left-64 right-0 z-40 flex flex-col gap-0">
       {isSyncing && (
         <div className="animate-slide-in-down bg-accent-900/90 backdrop-blur-sm border-b border-accent-700/50 px-6 py-2.5 flex items-center gap-3">
           <Spinner className="text-accent-400" />

@@ -2,8 +2,8 @@
 
 import { useState, useMemo } from "react";
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -23,11 +23,11 @@ interface Props {
 }
 
 const TIME_CLASS_COLORS: Record<string, string> = {
-  rapid: "#a78368",
-  classical: "#b69a81",
-  blitz: "#c2ad95",
-  bullet: "#9a735c",
-  daily: "#805e4e",
+  rapid: "#dfa868",
+  classical: "#e5b77e",
+  blitz: "#38bdf8",
+  bullet: "#f43f5e",
+  daily: "#a855f7",
 };
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -65,101 +65,147 @@ export default function RatingChart({ data }: Props) {
   const chartData = useMemo(() => {
     return data
       .filter((d) => d.platform === selectedPlatform && d.time_class === activeTimeClass)
-      .map((d) => ({
-        ...d,
-        date: new Date(d.date).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "2-digit",
-        }),
-      }));
+      .map((d) => {
+        const dt = new Date(d.date);
+        return {
+          ...d,
+          formattedDate: dt.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          }),
+          fullDate: dt.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+        };
+      });
   }, [data, selectedPlatform, activeTimeClass]);
 
-  const color = TIME_CLASS_COLORS[activeTimeClass] || "#a78368";
+  const color = TIME_CLASS_COLORS[activeTimeClass] || "#dfa868";
 
   return (
     <div>
-      {/* Platform filter */}
-      {platforms.length > 1 && (
-        <div className="flex gap-2 mb-3">
-          {platforms.map((p) => (
-            <button
-              key={p}
-              onClick={() => {
-                setSelectedPlatform(p);
-                // Auto-select rapid for new platform, or first available
-                const classes = [...new Set(
-                  data.filter((d) => d.platform === p).map((d) => d.time_class)
-                )];
-                setSelectedTimeClass(classes.includes("rapid") ? "rapid" : classes[0] || "");
-              }}
-              className={`px-3 py-1 rounded-lg text-sm font-medium btn-press ${
-                selectedPlatform === p
-                  ? "bg-accent-600 text-white"
-                  : "bg-gray-700/50 text-gray-400 hover:text-gray-200 hover:bg-gray-700"
-              }`}
-            >
-              {PLATFORM_LABELS[p] || p}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Platform and time filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        {/* Platform filter */}
+        {platforms.length > 1 && (
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#080d14] border border-white/[0.08]">
+            {platforms.map((p) => {
+              const isActive = selectedPlatform === p;
+              return (
+                <button
+                  key={p}
+                  onClick={() => {
+                    setSelectedPlatform(p);
+                    const classes = [...new Set(
+                      data.filter((d) => d.platform === p).map((d) => d.time_class)
+                    )];
+                    setSelectedTimeClass(classes.includes("rapid") ? "rapid" : classes[0] || "");
+                  }}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    isActive
+                      ? "bg-gradient-to-r from-[#dfa868] via-[#d49957] to-[#c58742] text-[#160f08] shadow-sm font-bold"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                >
+                  {PLATFORM_LABELS[p] || p}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-      {/* Time class filter */}
-      <div className="flex gap-2 mb-4">
-        {timeClasses.map((tc) => (
-          <button
-            key={tc}
-            onClick={() => setSelectedTimeClass(tc)}
-            className={`px-3 py-1 rounded-lg text-sm font-medium capitalize btn-press ${
-              activeTimeClass === tc
-                ? "bg-accent-600 text-white"
-                : "bg-gray-700/50 text-gray-400 hover:text-gray-200 hover:bg-gray-700"
-            }`}
-          >
-            {tc}
-          </button>
-        ))}
+        {/* Time class filter */}
+        <div className="flex items-center gap-1.5">
+          {timeClasses.map((tc) => {
+            const isActive = activeTimeClass === tc;
+            return (
+              <button
+                key={tc}
+                onClick={() => setSelectedTimeClass(tc)}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-[#dfa868]/15 text-[#dfa868] border border-[#dfa868]/40"
+                    : "bg-[#080d14] border border-white/[0.08] text-gray-400 hover:text-white hover:bg-white/[0.03]"
+                }`}
+              >
+                {tc}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
+      {/* Chart Canvas */}
       <div className="w-full" style={{ minWidth: 0 }}>
-        <ResponsiveContainer width="100%" height={256} minWidth={0}>
-          <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#33495a" />
+        <ResponsiveContainer width="100%" height={260} minWidth={0}>
+          <AreaChart
+            data={chartData}
+            margin={{ top: 12, right: 28, left: -14, bottom: 16 }}
+          >
+            <defs>
+              <linearGradient id="ratingGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.25} />
+                <stop offset="95%" stopColor={color} stopOpacity={0.0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="rgba(255, 255, 255, 0.05)"
+              vertical={false}
+            />
             <XAxis
-              dataKey="date"
-              stroke="#90a2b1"
-              fontSize={11}
+              dataKey="formattedDate"
+              stroke="rgba(255, 255, 255, 0.12)"
               tickLine={false}
-              interval={Math.max(0, Math.floor(chartData.length / 8))}
-              angle={-30}
-              textAnchor="end"
-              height={50}
+              axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
+              tick={{ fill: "#8b9baa", fontSize: 11 }}
+              dy={10}
+              minTickGap={25}
+              height={36}
             />
             <YAxis
-              stroke="#90a2b1"
-              fontSize={12}
+              stroke="rgba(255, 255, 255, 0.12)"
               tickLine={false}
-              domain={["dataMin - 50", "dataMax + 50"]}
+              axisLine={false}
+              tick={{ fill: "#8b9baa", fontSize: 11 }}
+              dx={-4}
+              domain={["dataMin - 30", "dataMax + 30"]}
             />
             <Tooltip
-              contentStyle={{
-                backgroundColor: "#101c27",
-                border: "1px solid #33495a",
-                borderRadius: "8px",
-                color: "#eaf0f3",
+              content={({ active, payload }) => {
+                if (active && payload && payload.length) {
+                  const item = payload[0].payload;
+                  return (
+                    <div className="rounded-xl border border-white/10 bg-[#090f17]/95 backdrop-blur-xl px-3.5 py-2 shadow-2xl">
+                      <div className="text-[11px] font-mono text-gray-400">
+                        {item.fullDate || item.formattedDate}
+                      </div>
+                      <div className="text-sm font-bold font-mono text-[#dfa868] mt-0.5 flex items-center gap-1.5">
+                        <span>Rating:</span>
+                        <span className="text-white text-base">{item.rating}</span>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
               }}
-              labelFormatter={(label) => label}
-              formatter={(value) => [`${value ?? ""}`, "Rating"]}
             />
-            <Line
+            <Area
               type="monotone"
               dataKey="rating"
               stroke={color}
-              strokeWidth={2}
-              dot={false}
+              strokeWidth={2.5}
+              fill="url(#ratingGradient)"
+              activeDot={{
+                r: 5,
+                fill: color,
+                stroke: "#080d14",
+                strokeWidth: 2,
+              }}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>

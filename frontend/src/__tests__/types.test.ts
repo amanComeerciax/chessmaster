@@ -32,6 +32,8 @@ describe("TypeScript interfaces compile-time validation", () => {
       num_moves: 42,
       played_at: "2025-06-15T12:00:00",
       platform_accuracy: 85.3,
+      accuracy: 85.3,
+      accuracy_source: "platform",
       is_analyzed: true,
     };
     expect(game.id).toBe("chesscom_abc");
@@ -54,6 +56,8 @@ describe("TypeScript interfaces compile-time validation", () => {
       num_moves: 35,
       played_at: "2025-06-15T12:00:00",
       platform_accuracy: null,
+      accuracy: null,
+      accuracy_source: null,
       is_analyzed: false,
     };
     expect(game.result_detail).toBeNull();
@@ -151,6 +155,8 @@ describe("TypeScript interfaces compile-time validation", () => {
       draws: 20,
       platforms: { chesscom: 120, lichess: 80 },
       avg_accuracy: 75.0,
+      accuracy_games: 180,
+      rating_estimates: [],
       rating_history: [
         { date: "2025-01-01", rating: 1400, platform: "chesscom", time_class: "rapid" },
         { date: "2025-06-01", rating: 1550, platform: "chesscom", time_class: "rapid" },

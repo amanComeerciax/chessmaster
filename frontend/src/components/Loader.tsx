@@ -12,15 +12,15 @@ export default function Loader({ fullscreen = false }: { fullscreen?: boolean })
         fullscreen
           ? // fixed inset-0 so it centers in the viewport regardless of the
             // flex-row <body> layout (min-h-screen alone left it stuck at the edge)
-            "fixed inset-0 z-50 flex items-center justify-center"
+            "fixed inset-0 z-50 flex items-center justify-center bg-[#080d14]"
           : "flex items-center justify-center py-16"
       }
       role="status"
       aria-label="Loading"
     >
       <div className="relative flex h-14 w-14 items-center justify-center">
-        <span className="loader-ring absolute inset-0 rounded-full border-2 border-accent-500/15 border-t-accent-400" />
-        <Logo className="loader-glyph h-6 w-6 text-accent-300" />
+        <span className="loader-ring absolute inset-0 rounded-full border-2 border-[#dfa868]/15 border-t-[#dfa868]" />
+        <Logo className="loader-glyph h-6 w-6 text-[#dfa868]" />
       </div>
     </div>
   );

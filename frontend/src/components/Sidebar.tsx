@@ -147,10 +147,10 @@ function AccordionSection({
     <div>
       <button
         onClick={onToggle}
-        className={`w-full flex items-center justify-between px-4 py-2 rounded-lg text-sm transition-colors duration-200 ${
+        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold tracking-wider uppercase transition-colors duration-200 ${
           hasActiveItem
-            ? "text-accent-400"
-            : "text-gray-400 hover:text-gray-200 hover:bg-white/[0.04]"
+            ? "text-[#dfa868]"
+            : "text-gray-400 hover:text-white hover:bg-white/[0.04]"
         }`}
       >
         <span className="flex items-center gap-2.5">
@@ -190,10 +190,10 @@ function AccordionSection({
                 key={item.href}
                 href={item.href}
                 onClick={onNavigate}
-                className={`group flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all duration-200 ${
+                className={`group flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm transition-all duration-200 ${
                   isActive
-                    ? "bg-accent-500/10 text-accent-300 font-medium ring-1 ring-inset ring-accent-500/20"
-                    : "text-gray-400 hover:bg-white/[0.04] hover:text-gray-200"
+                    ? "bg-[#dfa868]/15 text-[#dfa868] font-semibold border border-[#dfa868]/30 shadow-sm"
+                    : "text-gray-400 hover:bg-white/[0.04] hover:text-white"
                 }`}
                 style={{
                   animationDelay: isOpen ? `${i * 40}ms` : "0ms",
@@ -234,20 +234,22 @@ export default function Sidebar() {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-ink-900/90 backdrop-blur-md border-b border-white/6 flex items-center justify-between px-4 py-3">
-        <h1 className="font-display text-lg font-semibold text-white flex items-center gap-2">
-          <Logo className="w-5 h-5 text-accent-300" />
-          ChessInt
-        </h1>
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-[#080d14]/95 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-4 shadow-sm">
+        <Link href="/" className="flex items-center gap-2">
+          <Logo variant="full" className="h-8.5 sm:h-9 w-auto" />
+          <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#dfa868]/15 text-[#dfa868] border border-[#dfa868]/30 font-mono">
+            PRO
+          </span>
+        </Link>
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+          className="text-gray-300 hover:text-white p-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] transition-colors"
           aria-label="Toggle menu"
         >
           {mobileOpen ? (
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5 text-gray-200" />
           ) : (
-            <Menu className="w-5 h-5" />
+            <Menu className="w-5 h-5 text-gray-200" />
           )}
         </button>
       </div>
@@ -255,29 +257,26 @@ export default function Sidebar() {
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm animate-fade-in"
+          className="lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm animate-fade-in"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 h-screen w-64 bg-ink-900/95 backdrop-blur-md border-r border-white/6 flex flex-col z-50 transition-transform duration-300 ${
+        className={`fixed left-0 top-0 h-screen w-72 max-w-[85vw] bg-[#080d14]/98 backdrop-blur-2xl border-r border-white/[0.08] flex flex-col z-50 transition-transform duration-300 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:translate-x-0`}
+        } lg:w-64 lg:translate-x-0`}
         style={{ transitionTimingFunction: "var(--ease-out)" }}
       >
         {/* Brand */}
-        <div className="px-6 pt-6 pb-5 border-b border-white/6">
-          <h1 className="font-display text-xl font-semibold text-white flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-500/12 border border-accent-500/25">
-              <Logo className="w-5 h-5 text-accent-300" />
-            </span>
-            ChessInt
-          </h1>
-          <p className="text-[0.65rem] text-gray-500 mt-2.5 ml-0.5 tracking-wider uppercase font-medium">
-            {tCommon("appTagline")}
-          </p>
+        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+          <Link href="/" className="flex items-center group">
+            <Logo variant="full" className="h-10 w-auto transition-transform duration-200 group-hover:scale-105" />
+          </Link>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#dfa868]/15 text-[#dfa868] border border-[#dfa868]/30 font-mono">
+            PRO
+          </span>
         </div>
 
         {/* Navigation */}
@@ -295,7 +294,7 @@ export default function Sidebar() {
         </nav>
 
         {/* Action buttons */}
-        <div className="p-4 border-t border-gray-800/50 space-y-3">
+        <div className="p-3.5 border-t border-white/[0.08] space-y-3">
           <SyncButton />
           <UserFooter onNavigate={() => setMobileOpen(false)} />
         </div>
@@ -340,7 +339,7 @@ function SyncButton() {
         onClick={handleSync}
         disabled={syncing || !hasLinkedAccount}
         title={!hasLinkedAccount ? t("linkAccountFirst") : undefined}
-        className="w-full px-4 py-2.5 bg-accent-600 hover:bg-accent-500 disabled:opacity-50 text-white text-sm font-medium rounded-lg btn-press"
+        className="w-full h-9 px-3 bg-gradient-to-r from-[#dfa868] via-[#d49957] to-[#c58742] hover:brightness-105 active:scale-[0.99] text-[#160f08] font-bold text-xs rounded-xl shadow-sm transition-all disabled:opacity-50"
       >
         {syncing ? t("syncing") : t("syncGames")}
       </button>
@@ -398,7 +397,7 @@ function SyncButton() {
           setAnalyzing(false);
         }}
         disabled={analyzing}
-        className="w-full px-4 py-2.5 border border-accent-600 text-accent-400 hover:bg-accent-600/10 disabled:opacity-50 text-sm font-medium rounded-lg btn-press"
+        className="w-full h-9 px-3 border border-white/10 hover:border-white/20 text-gray-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.06] disabled:opacity-50 text-xs font-semibold rounded-xl transition-all"
       >
         {analyzing
           ? analysisTotal > 0
@@ -422,40 +421,53 @@ function UserFooter({ onNavigate }: { onNavigate: () => void }) {
 
   if (!user) return null;
 
-  return (
-    <div className="border-t border-gray-800/40 pt-3 space-y-1">
-      {/* User email */}
-      <p
-        className="text-xs text-gray-500 px-2 truncate"
-        title={user.email}
-      >
-        {user.email}
-      </p>
+  const initial = (
+    user.chesscom_username?.[0] ||
+    user.email?.[0] ||
+    "A"
+  ).toUpperCase();
+  const name = user.chesscom_username || user.email.split("@")[0];
 
-      {/* Language */}
-      <div className="px-2 py-1.5">
-        <LanguageSwitcher />
+  return (
+    <div className="border-t border-white/[0.08] pt-3 space-y-2.5">
+      {/* User profile card */}
+      <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.03] border border-white/[0.05]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#dfa868] to-[#96622b] text-[#160f08] font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
+            {initial}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white truncate">{name}</p>
+            <p className="text-[10px] text-gray-400 truncate">{user.email}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <Link
+            href="/settings"
+            onClick={onNavigate}
+            title={t("settings")}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+          >
+            <Settings className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
 
-      {/* Settings link */}
-      <Link
-        href="/settings"
-        onClick={onNavigate}
-        className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm text-gray-400 hover:text-gray-200 hover:bg-white/4 transition-colors"
-      >
-        <Settings className="w-4 h-4" />
-        <span>{t("settings")}</span>
-      </Link>
-
-      {/* Logout */}
+      {/* Full width logout button matching reference mockup */}
       <button
         onClick={handleLogout}
         data-testid="logout-button"
-        className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm text-gray-400 hover:text-red-400 hover:bg-red-500/6 transition-colors"
+        className="w-full h-9 px-3 rounded-xl bg-white/[0.04] hover:bg-red-500/10 border border-white/[0.08] hover:border-red-500/30 text-gray-300 hover:text-red-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all group"
       >
-        <LogOut className="w-4 h-4" />
-        <span>{t("logout")}</span>
+        <LogOut className="w-3.5 h-3.5 text-gray-400 group-hover:text-red-400 group-hover:-translate-x-0.5 transition-transform" />
+        <span>Log out</span>
       </button>
+
+      {/* Language */}
+      <div className="px-1 pt-1">
+        <LanguageSwitcher />
+      </div>
     </div>
   );
 }

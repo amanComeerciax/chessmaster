@@ -66,16 +66,19 @@ jest.mock("@/lib/useDataRefresh", () => ({
 
 // ── @/lib/auth mock ───────────────────────────────────────────────────────────
 
-const defaultUser = {
+const defaultUser: import("@/lib/types").User = {
   id: "u1",
   email: "player@example.com",
   is_verified: true,
   is_active: true,
   lichess_username: "Magnus",
   chesscom_username: "Hikaru",
+  has_own_api_key: false,
+  is_premium: false,
+  premium_active: false,
 };
 
-let mockUser: typeof defaultUser | null = defaultUser;
+let mockUser: import("@/lib/types").User | null = defaultUser;
 
 jest.mock("@/lib/auth", () => ({
   useAuth: () => ({

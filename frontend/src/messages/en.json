@@ -46,7 +46,7 @@
   "landing": {
     "eyebrow": "Chess Intelligence · Since 2026",
     "heroTitle": "Turn your games into a coach.",
-    "heroBody": "ChessInt is chess intelligence for your own games. Connect Lichess or Chess.com, and get full engine analysis, the weaknesses you repeat, and a personal AI coach — free, right in your browser.",
+    "heroBody": "Deep engine analysis, blunder tracking, and personal AI coaching for your games.",
     "howItWorks": "How it works",
     "explore": "Explore:",
     "exploreGameReview": "free game review",
@@ -79,7 +79,50 @@
     "faq5Q": "Is ChessInt the same as Chessnut?",
     "faq5A": "No. ChessInt is a free web app for analyzing your online chess games on Chess.com and Lichess. Chessnut is an unrelated brand of physical electronic chessboards.",
     "closingTitle": "Find out what's really costing you rating.",
-    "closingCta": "Analyze my games"
+    "closingSubtitle": "Connect Chess.com or Lichess and start improving in seconds.",
+    "closingCta": "Analyze my games",
+    "compTitle": "Why use ChessInt?",
+    "compSubtitle": "Go beyond a single game review. Find real patterns and improve for the long term.",
+    "compChesscomTitle": "Chess.com Game Review",
+    "compChesscom1": "Analyzes one game at a time",
+    "compChesscom2": "Shows only this game’s mistakes",
+    "compChesscom3": "No long-term pattern analysis",
+    "compChesscom4": "Limited coaching insights",
+    "compChessintTitle": "ChessInt",
+    "compChessint1": "Analyzes 500+ games at once",
+    "compChessint2": "Finds your recurring weaknesses",
+    "compChessint3": "Shows trends and performance patterns",
+    "compChessint4": "Gives a personalized AI coaching report",
+    "sampleReportTitle": "A sample AI coaching report",
+    "sampleReportSubtitle": "Real insights from your games, not just a single review.",
+    "keyInsights": "Your Key Insights",
+    "perfByPhase": "Performance by Game Phase",
+    "actionPlan": "Action Plan",
+    "opening": "Opening",
+    "middlegame": "Middlegame",
+    "endgame": "Endgame",
+    "navFeatures": "Features",
+    "navHowItWorks": "How it works",
+    "navSampleReport": "Sample Report",
+    "navFaq": "FAQ",
+    "ribbonFree": "100% free",
+    "ribbonNoLimit": "No game limit",
+    "ribbonInBrowser": "Runs in your browser",
+    "ribbonNoQueue": "No analysis queue",
+    "worksWith": "Works with",
+    "featuresHeading": "Everything you need to improve",
+    "featuresSubtitle": "Powerful analysis, clear insights, and a personal coach — all in one place.",
+    "faqSubtitle": "Have questions? Here are the most common ones.",
+    "compBadge": "The bigger picture",
+    "howItWorksSubtitle": "Get insights from your games in just 3 simple steps.",
+    "seeHowItWorks": "See how it works",
+    "quickScanPlaceholderChesscom": "Chess.com username…",
+    "quickScanPlaceholderLichess": "Lichess username…",
+    "analyzeFreeBtn": "Analyze Free",
+    "testimonialsBadge": "Real Rating Growth",
+    "testimonialsTitle": "Loved by players improving every day",
+    "testimonialsSubtitle": "See how studying recurring patterns helped players break through their rating plateaus.",
+    "navTestimonials": "Reviews"
   },
   "auth": {
     "signInSubtitle": "Sign in to study your game",
@@ -572,74 +615,73 @@
   },
   "exampleCaptions": {
     "O-1": {
-      "start": "A London System — develop every piece before starting anything.",
       "0": "Stake a claim in the centre.",
       "2": "Knight toward the centre first.",
       "4": "Open a path for the bishop.",
       "6": "Every minor piece gets a job before any attack.",
-      "8": "Nbd2, not Nc3 — it keeps the c-pawn free and guards f3."
+      "8": "Nbd2, not Nc3 — it keeps the c-pawn free and guards f3.",
+      "start": "A London System — develop every piece before starting anything."
     },
     "O-2": {
-      "start": "Handling a pin calmly — no panic, no wasted time.",
       "5": "Black pins the f3-knight against the queen.",
       "6": "Bring up the other knight first (O-2).",
-      "8": "…then Be2 breaks the pin. Both moves developed a piece — no tempo lost."
+      "8": "…then Be2 breaks the pin. Both moves developed a piece — no tempo lost.",
+      "start": "Handling a pin calmly — no panic, no wasted time."
     },
     "O-3": {
-      "start": "A developing move that also makes a threat.",
       "4": "The Ruy López: Bb5 develops AND pressures the knight defending e5 (O-3).",
-      "6": "Keep the pressure — every move still develops."
+      "6": "Keep the pressure — every move still develops.",
+      "start": "A developing move that also makes a threat."
     },
     "O-4": {
-      "start": "Castle as early as you reasonably can.",
       "4": "The Italian — pieces flow out naturally.",
-      "6": "Castle now (O-4): the king is safe and the rook is connected."
+      "6": "Castle now (O-4): the king is safe and the rook is connected.",
+      "start": "Castle as early as you reasonably can."
     },
     "O-5": {
-      "start": "Don't move the same piece twice — spend every move developing a new one.",
       "6": "Opening the last bishop's diagonal.",
-      "8": "Castled and nearly fully developed — no move wasted moving a piece twice (O-5)."
+      "8": "Castled and nearly fully developed — no move wasted moving a piece twice (O-5).",
+      "start": "Don't move the same piece twice — spend every move developing a new one."
     },
     "M-1": {
       "start": "The knight on d5 is a permanent outpost — no black pawn can ever chase it off. That is a maximally active piece (M-1)."
     },
     "M-2": {
-      "start": "Before your own plan, ask what your opponent just threatened (M-2).",
       "6": "White threatens Nxf7 — a real threat that must be met at once.",
       "7": "d5! Identify the threat and answer it before doing anything else.",
-      "9": "…and only now continue with your own plan, hitting the bishop."
+      "9": "…and only now continue with your own plan, hitting the bishop.",
+      "start": "Before your own plan, ask what your opponent just threatened (M-2)."
     },
     "M-3": {
-      "start": "Black's knight has crashed into d3, deep in White's camp — it even checks the king. Deal with an intruder at once (M-3).",
-      "0": "cxd3 — the intruder is eliminated immediately. Don't let enemy pieces settle on your half."
+      "0": "cxd3 — the intruder is eliminated immediately. Don't let enemy pieces settle on your half.",
+      "start": "Black's knight has crashed into d3, deep in White's camp — it even checks the king. Deal with an intruder at once (M-3)."
     },
     "M-5": {
-      "start": "A protected passed c-pawn (defended by b4), with no black pawn able to stop it — a simple, powerful plan (M-5).",
       "0": "c6! It rolls forward and Black's pieces must drop everything to watch it.",
-      "2": "c7 — one step from a new queen. The passed pawn has tied Black down completely."
+      "2": "c7 — one step from a new queen. The passed pawn has tied Black down completely.",
+      "start": "A protected passed c-pawn (defended by b4), with no black pawn able to stop it — a simple, powerful plan (M-5)."
     },
     "E-1": {
-      "start": "Queens are off — the king becomes a fighting piece. March it to the centre (E-1).",
       "0": "Ke3 — heading for the middle.",
-      "2": "The king is centralised and active, worth about a minor piece here."
+      "2": "The king is centralised and active, worth about a minor piece here.",
+      "start": "Queens are off — the king becomes a fighting piece. March it to the centre (E-1)."
     },
     "E-2": {
-      "start": "Black's d4-pawn is isolated and weak — the primary endgame target (E-2).",
-      "0": "Rxd4 — win the weak pawn. Every pawn you collect is a step toward a new queen."
+      "0": "Rxd4 — win the weak pawn. Every pawn you collect is a step toward a new queen.",
+      "start": "Black's d4-pawn is isolated and weak — the primary endgame target (E-2)."
     },
     "E-3": {
-      "start": "The rook sits BEHIND its passed pawn (E-3) — it will grow stronger with every push.",
       "0": "b4 — the pawn advances, the rook still behind it.",
-      "4": "The rook-and-pawn battery is almost impossible to stop."
+      "4": "The rook-and-pawn battery is almost impossible to stop.",
+      "start": "The rook sits BEHIND its passed pawn (E-3) — it will grow stronger with every push."
     },
     "E-5": {
-      "start": "Black has weak pawns on both wings (a7 and h7). One can be defended — two cannot (E-5).",
       "0": "Attack the a-pawn — Black must rush to defend it.",
       "2": "Switch wings! Now the h-pawn is hanging. The king can't guard both.",
-      "4": "Back again — shuttling between two weaknesses until one falls."
+      "4": "Back again — shuttling between two weaknesses until one falls.",
+      "start": "Black has weak pawns on both wings (a7 and h7). One can be defended — two cannot (E-5)."
     },
     "game": {
-      "start": "A quiet model game in Capablanca's style — every move develops or improves a piece.",
       "2": "Develop toward the centre (O-1).",
       "4": "The Italian — pieces flow out naturally.",
       "6": "Castle early (O-4).",
@@ -649,7 +691,8 @@
       "14": "Nbd2 — heading for a better square (M-1).",
       "16": "The knight reroutes via f1…",
       "18": "…to g3, eyeing f5 — a far more active post.",
-      "20": "d4! With every piece improved, White finally takes the centre — the payoff of patient play."
+      "20": "d4! With every piece improved, White finally takes the centre — the payoff of patient play.",
+      "start": "A quiet model game in Capablanca's style — every move develops or improves a piece."
     }
   },
   "howToPlay": {

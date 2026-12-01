@@ -236,8 +236,8 @@ export default function GameReviewPage() {
 
   const lastMoveStyles: Record<string, React.CSSProperties> = {};
   if (current.uci && current.uci.length >= 4) {
-    lastMoveStyles[current.uci.slice(0, 2)] = { background: "rgba(167,131,104,0.32)" };
-    lastMoveStyles[current.uci.slice(2, 4)] = { background: "rgba(167,131,104,0.42)" };
+    lastMoveStyles[current.uci.slice(0, 2)] = { background: "rgba(223, 168, 104, 0.35)" };
+    lastMoveStyles[current.uci.slice(2, 4)] = { background: "rgba(223, 168, 104, 0.48)" };
   }
 
   // Best move FROM the current position (the move analyzed at this ply). Shown
