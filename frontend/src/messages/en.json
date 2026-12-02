@@ -171,7 +171,33 @@
     "emptyBody": "Sync your Chess.com and Lichess games, then analyze them to discover your recurring patterns and get personalized coaching.",
     "stepSync": "Sync",
     "stepAnalyze": "Analyze",
-    "stepImprove": "Improve"
+    "stepImprove": "Improve",
+    "greeting": "Welcome back",
+    "focus": {
+      "title": "Today's focus",
+      "none": "Nothing stands out as a big weakness right now. Keep playing and check back.",
+      "unlocks": "your biggest weakness and what to practise"
+    },
+    "mistakeOfWeek": "Mistake of the week",
+    "mistakeCaption": {
+      "week": "Your costliest move from the last 7 days.",
+      "month": "A quiet week, so this is your costliest move from the last 30 days."
+    },
+    "ratingChange": "Rating",
+    "ratingThisMonth": "{delta} this month",
+    "ratingNoGames": "No games this month",
+    "shortcuts": {
+      "puzzles": "Puzzles waiting",
+      "puzzlesDue": "{count, plural, one {# puzzle due for review} other {# puzzles due for review}}",
+      "puzzlesNone": "Practise from your own mistakes",
+      "lastGame": "Latest game review",
+      "lastGameHint": "Replay your most recent game",
+      "coach": "Coach report",
+      "coachHint": "A plain-language summary of your play"
+    },
+    "fide": {
+      "show": "Show FIDE estimates"
+    }
   },
   "settings": {
     "title": "Settings",
