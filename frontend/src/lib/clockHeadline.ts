@@ -130,3 +130,9 @@ export function clockHeadline(d: TimeManagementProfile | null | undefined): Cloc
   }
   return best ? best.headline : { kind: "fine", tone: "good" };
 }
+
+/** 250 seconds -> "4:10". */
+export function fmtClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.round(totalSeconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}

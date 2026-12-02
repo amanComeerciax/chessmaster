@@ -1,4 +1,4 @@
-import { clockHeadline, clockZones } from "@/lib/clockHeadline";
+import { clockHeadline, clockZones, fmtClock } from "@/lib/clockHeadline";
 import type { MistakeOut, TimeManagementProfile } from "@/lib/types";
 
 function slow(seconds: number): MistakeOut {
@@ -207,5 +207,14 @@ describe("clockZones", () => {
   it("has everyN null when there are no big mistakes and tolerates empty input", () => {
     expect(clockZones({ low: zone(10, 0) }).low.everyN).toBeNull();
     expect(clockZones(undefined).critical).toEqual({ moves: 0, mistakes: 0, everyN: null });
+  });
+});
+
+describe("fmtClock", () => {
+  it("formats m:ss", () => {
+    expect(fmtClock(250)).toBe("4:10");
+    expect(fmtClock(59.6)).toBe("1:00");
+    expect(fmtClock(5)).toBe("0:05");
+    expect(fmtClock(-3)).toBe("0:00");
   });
 });

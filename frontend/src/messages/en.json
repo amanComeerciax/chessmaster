@@ -1198,5 +1198,88 @@
       "phase": "Phase",
       "missedTactics": "Missed tactics"
     }
+  },
+  "timeManagement": {
+    "title": "How you use your clock",
+    "question": "Am I using my clock well?",
+    "unlocks": "how fast you play, and what happens when your clock runs low",
+    "empty": {
+      "title": "No clock data yet",
+      "description": "Sync games that include clock times, then run analysis. Bullet, blitz and rapid games from Chess.com and Lichess carry the time of every move."
+    },
+    "answer": {
+      "rush": "{rushed} of your {total} biggest mistakes were played in under 5 seconds.",
+      "runOut": "With under 30 seconds left you make a big mistake every {everyN, plural, one {# move} other {# moves}}, against every {spareN, plural, one {# move} other {# moves}} with time to spare.",
+      "runOutOnly": "With under 30 seconds left you make a big mistake every {everyN, plural, one {# move} other {# moves}}, and almost none when you have time.",
+      "burnEarly": "You often spend over {seconds} seconds on opening moves that turn out fine.",
+      "fine": "Your clock use looks fine. You are not rushing, and you are not running out of time."
+    },
+    "action": {
+      "save": "See time you could save",
+      "zones": "See when your clock is low",
+      "burnEarly": "Look at your openings",
+      "fine": "See your other mistakes"
+    },
+    "rushed": {
+      "title": "Moves you rushed",
+      "subtitle": "Big mistakes played in under 5 seconds. Take a breath before moves like these.",
+      "played": "{seconds, plural, one {Played in # second} other {Played in # seconds}}",
+      "contextLeft": "{played}, with {left} left",
+      "more": "Show more",
+      "less": "Show fewer",
+      "empty": "No rushed big mistakes found. Nice."
+    },
+    "zones": {
+      "title": "When the clock is low",
+      "subtitle": "How often a big mistake happens, depending on how much time you have left.",
+      "plenty": "Plenty of time",
+      "low": "Getting low",
+      "critical": "Almost out",
+      "plentyHint": "More than a minute left",
+      "lowHint": "30 to 60 seconds left",
+      "criticalHint": "Under 30 seconds left",
+      "rate": "{n, plural, one {1 big mistake in every move} other {1 big mistake in every # moves}}",
+      "none": "No big mistakes",
+      "numMoves": "Moves",
+      "numMistakes": "Big mistakes",
+      "numLoss": "Average points lost per move (CPL)"
+    },
+    "pace": {
+      "title": "Where your time goes",
+      "subtitle": "Seconds you spend on each move, move by move. The shaded band is your usual pace.",
+      "axisMove": "Move number",
+      "axisSeconds": "Seconds",
+      "typical": "Usual pace",
+      "yours": "Your time (seconds)",
+      "chartTitle": "Seconds per move and points lost (CPL)",
+      "perPhase": "Average seconds per move",
+      "lost": "Average points lost (CPL)"
+    },
+    "save": {
+      "title": "Time you could save",
+      "bodyMinutes": "{minutes, plural, one {You spent over # minute on opening moves that turned out fine. Time like that is better kept for later in the game.} other {You spent over # minutes on opening moves that turned out fine. Time like that is better kept for later in the game.}}",
+      "bodySeconds": "You spent over {seconds} seconds on opening moves that turned out fine. Time like that is better kept for later in the game.",
+      "took": "{seconds, plural, one {Took # second} other {Took # seconds}}"
+    },
+    "byControl": {
+      "title": "By time control",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "class": {
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "classical": "Classical",
+        "daily": "Daily"
+      },
+      "pressure": {
+        "low": "Rarely short of time",
+        "mid": "Often short of time",
+        "high": "Usually short of time"
+      },
+      "quality": "Move quality: {grade}",
+      "numMoves": "Moves analyzed",
+      "numLoss": "Average points lost per move (CPL)",
+      "numTrouble": "Moves in time trouble (%)"
+    }
   }
 }
