@@ -114,6 +114,7 @@ export interface FocusOut {
   mistake_window_days: 7 | 30 | null;
   puzzles_due: number;
   games_analyzed: number;
+  latest_game_id: string | null;
 }
 
 export interface OpeningNode {

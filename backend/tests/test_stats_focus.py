@@ -117,3 +117,13 @@ def test_weakness_keys_match_selector_inputs(verified_user_client, db):
         "blunder_rate_time_trouble", "white_stats", "black_stats",
         "endgame_conversion_rate", "games_analyzed",
     }
+
+
+def test_latest_game_id(verified_user_client, db):
+    uid = _uid(verified_user_client)
+    assert verified_user_client.get("/api/stats/focus").json()["latest_game_id"] is None
+    _game(db, "older", uid, 9)
+    _game(db, "newest", uid, 1)
+    _game(db, "mid", uid, 4)
+    _game(db, "theirs-newer", OTHER, 0)
+    assert verified_user_client.get("/api/stats/focus").json()["latest_game_id"] == "newest"

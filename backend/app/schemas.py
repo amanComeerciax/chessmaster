@@ -191,6 +191,7 @@ class FocusOut(BaseModel):
     mistake_window_days: int | None
     puzzles_due: int
     games_analyzed: int
+    latest_game_id: str | None = None
 
 
 class ReportOut(BaseModel):

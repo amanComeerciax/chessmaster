@@ -152,10 +152,18 @@ def get_focus(
         or 0
     )
 
+    latest = (
+        db.query(Game.id)
+        .filter(Game.user_id == user.id)
+        .order_by(Game.played_at.desc(), Game.id.desc())
+        .first()
+    )
+
     return FocusOut(
         weakness=WeaknessInputs(**subset) if games_analyzed >= 1 else None,
         mistake=mistake,
         mistake_window_days=window,
         puzzles_due=puzzles_due,
         games_analyzed=games_analyzed,
+        latest_game_id=latest[0] if latest else None,
     )
