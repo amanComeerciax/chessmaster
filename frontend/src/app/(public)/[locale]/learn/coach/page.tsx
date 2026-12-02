@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
-import GuidedPlay from "@/components/lessons/GuidedPlay";
+import CoachPlay from "./CoachPlay";
 import { setRequestLocale } from "next-intl/server";
 
 export const metadata: Metadata = {
@@ -43,7 +43,7 @@ export default async function CoachPage({
       </p>
 
       <div className="mt-8">
-        <GuidedPlay />
+        <CoachPlay />
       </div>
     </main>
   );

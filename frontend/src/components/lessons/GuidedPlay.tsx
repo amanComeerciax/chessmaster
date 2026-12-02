@@ -13,9 +13,27 @@ import { darkSquareStyle, lightSquareStyle } from "@/lib/boardTheme";
 type Side = "white" | "black";
 type Hint = { san: string; ruleId: string; ruleTitle: string; why: string; from: string; to: string };
 
-export default function GuidedPlay() {
+/** A usable FEN, or null (missing/invalid) so callers fall back to the opening picker. */
+export function validStartFen(fen: string | null | undefined): string | null {
+  if (!fen) return null;
+  try {
+    return new Chess(fen).fen();
+  } catch {
+    return null;
+  }
+}
+
+type GuidedPlayProps = {
+  /** Start from this position instead of an opening (invalid FEN is ignored). */
+  startFen?: string;
+  /** Pre-selects the side the user plays. */
+  playerColor?: Side;
+};
+
+export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = {}) {
+  const customFen = useMemo(() => validStartFen(startFen), [startFen]);
   const [started, setStarted] = useState(false);
-  const [side, setSide] = useState<Side>("white");
+  const [side, setSide] = useState<Side>(playerColor === "black" ? "black" : "white");
   const [openingKey, setOpeningKey] = useState(OPENINGS[0].key);
   const [elo, setElo] = useState(1000);
 
@@ -78,9 +96,9 @@ export default function GuidedPlay() {
   }
 
   async function start() {
-    const g = new Chess();
+    const g = new Chess(customFen ?? undefined);
     const opening = getOpening(openingKey);
-    if (opening) for (const san of opening.moves) { try { g.move(san); } catch {} }
+    if (!customFen && opening) for (const san of opening.moves) { try { g.move(san); } catch {} }
     gameRef.current = g;
     setHint(null);
     setLastMove(null);
@@ -198,6 +216,11 @@ export default function GuidedPlay() {
           </div>
         </div>
 
+        {customFen ? (
+          <p className="text-sm text-gray-400" data-testid="custom-start-note">
+            You will start from the endgame position you chose.
+          </p>
+        ) : (
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-300">Opening</label>
           <select
@@ -213,6 +236,7 @@ export default function GuidedPlay() {
           </select>
           {opening && <p className="mt-2 text-xs leading-relaxed text-gray-500">{opening.idea}</p>}
         </div>
+        )}
 
         <div>
           <p className="mb-2 text-sm font-medium text-gray-300">Opponent strength (Elo)</p>
