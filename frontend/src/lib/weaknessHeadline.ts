@@ -2,7 +2,7 @@
 // React, no network). Each candidate leak gets a severity ratio (1 = "just
 // big enough to mention"); the biggest ratio wins, ties go to PRIORITY order.
 
-import type { PatternReport } from "@/lib/types";
+import type { WeaknessInputs } from "@/lib/types";
 
 export type WeaknessTone = "bad" | "warn" | "good";
 export type Phase = "opening" | "middlegame" | "endgame";
@@ -48,7 +48,7 @@ const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v)
 const cap = (r: number) => Math.min(RATIO_CAP, r);
 const toneFor = (ratio: number): WeaknessTone => (ratio >= BAD_RATIO ? "bad" : "warn");
 
-function phaseCandidate(p: PatternReport): Candidate | null {
+function phaseCandidate(p: WeaknessInputs): Candidate | null {
   const acc = p.phase_accuracy ?? {};
   const rows = PHASES.map((ph) => ({ ph, v: num(acc[ph]) })).filter((r) => r.v > 0);
   if (rows.length === 0) return null;
@@ -64,7 +64,7 @@ function phaseCandidate(p: PatternReport): Candidate | null {
   };
 }
 
-function motifCandidate(p: PatternReport): Candidate | null {
+function motifCandidate(p: WeaknessInputs): Candidate | null {
   const entries = Object.entries(p.missed_tactics ?? {}).filter(([, c]) => num(c) > 0);
   if (entries.length === 0) return null;
   // Highest count; ties resolved alphabetically so the result is stable.
@@ -76,7 +76,7 @@ function motifCandidate(p: PatternReport): Candidate | null {
 }
 
 /** Times as often you blunder when low on clock; null when not measurable. */
-export function clockMultiple(p: PatternReport): number | null {
+export function clockMultiple(p: WeaknessInputs): number | null {
   const trouble = num(p.blunder_rate_time_trouble);
   const normal = num(p.blunder_rate_normal);
   if (trouble <= 0) return null;
@@ -84,7 +84,7 @@ export function clockMultiple(p: PatternReport): number | null {
   return trouble / normal;
 }
 
-function clockCandidate(p: PatternReport): Candidate | null {
+function clockCandidate(p: WeaknessInputs): Candidate | null {
   const times = clockMultiple(p);
   if (times === null) return null;
   const trouble = num(p.blunder_rate_time_trouble);
@@ -103,7 +103,7 @@ function clockCandidate(p: PatternReport): Candidate | null {
   };
 }
 
-function colorCandidate(p: PatternReport): Candidate | null {
+function colorCandidate(p: WeaknessInputs): Candidate | null {
   const w = p.white_stats ?? {};
   const b = p.black_stats ?? {};
   if (num(w.games) < COLOR_GAMES_MIN || num(b.games) < COLOR_GAMES_MIN) return null;
@@ -121,7 +121,7 @@ function colorCandidate(p: PatternReport): Candidate | null {
   };
 }
 
-function endgameCandidate(p: PatternReport): Candidate | null {
+function endgameCandidate(p: WeaknessInputs): Candidate | null {
   const rate = num(p.endgame_conversion_rate);
   // The API sends 0 both for "no winning endgames" and a true 0%; treat as no data.
   if (rate <= 0 || rate > ENDGAME_CONVERSION_MAX) return null;
@@ -130,7 +130,7 @@ function endgameCandidate(p: PatternReport): Candidate | null {
 }
 
 /** The single biggest leak, or `{kind: "none"}` when nothing stands out. */
-export function weaknessHeadline(p: PatternReport | null | undefined): WeaknessHeadline {
+export function weaknessHeadline(p: WeaknessInputs | null | undefined): WeaknessHeadline {
   if (!p) return { kind: "none", tone: "good" };
   const found: Record<(typeof PRIORITY)[number], Candidate | null> = {
     phase: phaseCandidate(p),

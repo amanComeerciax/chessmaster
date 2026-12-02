@@ -139,6 +139,9 @@ class OpeningNode(BaseModel):
     losses: int
     draws: int
     avg_cpl: float | None
+    color: str | None = None
+    sample_moves_san: list[str] = []
+    first_mistake: MistakeOut | None = None
 
 
 class ExamplePositionOut(MistakeOut):
@@ -167,6 +170,28 @@ class PatternReport(BaseModel):
     example_positions: list[ExamplePositionOut]
     motif_examples: dict[str, MistakeOut] = {}
     games_analyzed: int = 0
+
+
+class WeaknessInputs(BaseModel):
+    """Subset of PatternReport read by frontend/src/lib/weaknessHeadline.ts."""
+
+    phase_accuracy: dict[str, float]
+    missed_tactics: dict[str, int]
+    blunder_rate_normal: float
+    blunder_rate_time_trouble: float
+    white_stats: dict[str, float]
+    black_stats: dict[str, float]
+    endgame_conversion_rate: float
+    games_analyzed: int = 0
+
+
+class FocusOut(BaseModel):
+    weakness: WeaknessInputs | None
+    mistake: MistakeOut | None
+    mistake_window_days: int | None
+    puzzles_due: int
+    games_analyzed: int
+    latest_game_id: str | None = None
 
 
 class ReportOut(BaseModel):
@@ -242,10 +267,12 @@ class StreakBlunderData(BaseModel):
 
 
 class SessionGame(BaseModel):
+    game_id: str | None = None
     game_number: int
     result: str
     rating: int
     blunder_rate: float
+    big_mistakes: int = 0
     cumulative_losses: int
 
 
@@ -256,6 +283,7 @@ class SessionSummary(BaseModel):
     losses: int
     rating_change: int
     games: list[SessionGame]
+    worst_move: MistakeOut | None = None
 
 
 class RatingDrop(BaseModel):
@@ -267,12 +295,23 @@ class RatingDrop(BaseModel):
     losses: int
 
 
+class LossBucket(BaseModel):
+    losses_before: str  # "0" | "1" | "2" | "3+"
+    games: int
+    big_mistakes: int
+    per_game: float
+
+
 class TiltReport(BaseModel):
     streaks: StreakStats
     blunder_by_losing_streak: dict[str, StreakBlunderData]
     sessions: list[SessionSummary]
     rating_drops: list[RatingDrop]
     recommendations: list[str]
+    by_losses: list[LossBucket] = []
+    stop_after: int | None = None
+    multiplier: float | None = None
+    tilt_verdict: str = "not_enough"  # "stop" | "no_effect" | "not_enough"
 
 
 # ── Scouting ──

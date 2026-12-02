@@ -1,17 +1,84 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { BookOpen } from "lucide-react";
+import { Chess } from "chess.js";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
-import type { OpeningNode, GameFilters } from "@/lib/types";
+import type { OpeningNode, GameFilters, MistakeOut } from "@/lib/types";
 import GameFilterBar from "@/components/GameFilterBar";
 import { PageHeader, EmptyState } from "@/components/ui/page-kit";
+import PageAnswer from "@/components/insight/PageAnswer";
+import MistakeCard, { type MistakeCardMistake } from "@/components/insight/MistakeCard";
+import MoveBoard from "@/components/insight/MoveBoard";
+import LowData, { LOW_DATA } from "@/components/insight/LowData";
+import ShowNumbers from "@/components/insight/ShowNumbers";
+import type { NextStepProps } from "@/components/insight/NextStep";
+import { puzzlesHref } from "@/lib/nextStep";
+import {
+  MIN_GAMES,
+  openingHeadline,
+  openingScore,
+  openingVerdict,
+} from "@/lib/openingHeadline";
+
+type Colour = "white" | "black";
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const VERDICT_STYLE = {
+  keep: "border-green-400/40 bg-green-500/10 text-green-300",
+  work: "border-red-400/40 bg-red-500/10 text-red-300",
+  few: "border-white/20 bg-white/5 text-white/65",
+} as const;
+
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const rowColour = (o: OpeningNode): Colour => (o.color === "black" ? "black" : "white");
+const rowKey = (o: OpeningNode) => `${o.eco}-${rowColour(o)}`;
+
+/** Position after the sample moves; the start position if any move fails. */
+function positionFen(moves: string[] | undefined): string {
+  const chess = new Chess();
+  try {
+    for (const san of moves ?? []) chess.move(san);
+  } catch {
+    return START_FEN;
+  }
+  return chess.fen();
+}
+
+function toCardMistake(m: MistakeOut): MistakeCardMistake {
+  const d = m.played_at ? new Date(m.played_at) : null;
+  return {
+    game_id: m.game_id,
+    move_number: m.move_number,
+    fen_before: m.fen_before,
+    move_uci: m.move_uci,
+    move_san: m.move_san,
+    best_move_uci: m.best_move_uci,
+    best_move_san: m.best_move_san,
+    refutation_uci: m.refutation_uci,
+    eval_before: m.eval_before,
+    eval_after: m.eval_after,
+    centipawn_loss: m.centipawn_loss,
+    tactical_motifs: m.tactical_motifs,
+    classification: m.classification,
+    player_color: m.player_color === "black" ? "black" : "white",
+    opponent: m.opponent ?? undefined,
+    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+  };
+}
 
 export default function OpeningsPage() {
+  const t = useTranslations("openings");
+  const tn = useTranslations("nextStep");
+  const tp = useTranslations("plain");
+
   const [openings, setOpenings] = useState<OpeningNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<GameFilters>({});
+  const [tab, setTab] = useState<Colour | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
   const loadData = useCallback(() => {
     setLoading(true);
@@ -27,137 +94,234 @@ export default function OpeningsPage() {
   }, [loadData]);
   useDataRefresh(loadData);
 
+  const gamesBy = useMemo(() => {
+    const g = { white: 0, black: 0 };
+    for (const o of openings) g[rowColour(o)] += num(o.games);
+    return g;
+  }, [openings]);
+
   if (loading) return <OpeningsSkeleton />;
+
+  const total = gamesBy.white + gamesBy.black;
+  if (openings.length === 0)
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t("title")} />
+        <EmptyState icon={BookOpen} title={t("empty.title")} description={t("empty.description")} />
+      </div>
+    );
+
+  const active: Colour = tab ?? (gamesBy.black > gamesBy.white ? "black" : "white");
+  const rows = openings
+    .filter((o) => rowColour(o) === active)
+    .sort((a, b) => num(b.games) - num(a.games));
+
+  // ---- headline ----
+  const h = openingHeadline(rows);
+  const practise: NextStepProps = {
+    label: tn("practisePhase", { phase: tn("phase.opening") }),
+    href: puzzlesHref({ phase: "opening" }),
+  };
+  let answer: string;
+  let tone: "good" | "warn" | "neutral" = "neutral";
+  let action: NextStepProps | undefined = practise;
+  if (h.kind === "none") {
+    answer = t("answer.none", { count: MIN_GAMES });
+    // LowData already shows the sync prompt when data is thin; don't repeat it.
+    if (total >= LOW_DATA.patterns) action = { label: tn("syncMore"), href: "/games" };
+    else action = undefined;
+  } else if (h.kind === "best" || openingVerdict(h.worst) !== "work") {
+    // Only claim a struggle when the verdict backs it up.
+    answer = t("answer.best", { best: h.best.name });
+    tone = openingVerdict(h.best) === "keep" ? "good" : "neutral";
+  } else {
+    answer = t("answer.both", { best: h.best.name, worst: h.worst.name });
+    tone = "warn";
+    if (h.worst.first_mistake) {
+      const key = rowKey(h.worst);
+      action = {
+        label: t("whereWrong"),
+        onClick: () => {
+          setOpen(key);
+          requestAnimationFrame(() =>
+            document.getElementById(`opening-${key}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          );
+        },
+      };
+    }
+  }
+
+  const tabs: Colour[] = ["white", "black"];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Opening Repertoire"
-        subtitle="Your personal opening tree with win rates and accuracy."
+        title={t("title")}
+        subtitle={tp("basedOn", { count: total })}
         action={<GameFilterBar filters={filters} onChange={setFilters} />}
       />
 
-      {openings.length === 0 ? (
-        <EmptyState
-          icon={BookOpen}
-          title="No opening data yet"
-          description="Sync and analyze your games to see your opening repertoire here, with win rates and accuracy for every line you play."
-        />
-      ) : (
-        <>
-          {/* Desktop table */}
-          <div className="hidden md:block surface-card overflow-hidden animate-fade-in-up">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-700/50 text-gray-400 text-xs uppercase tracking-wider">
-                  <th className="text-left p-4 font-medium">ECO</th>
-                  <th className="text-left p-4 font-medium">Opening</th>
-                  <th className="text-center p-4 font-medium">Games</th>
-                  <th className="text-center p-4 font-medium">Win Rate</th>
-                  <th className="text-center p-4 font-medium">W / L / D</th>
-                  <th className="text-center p-4 font-medium">Avg CPL</th>
-                  <th className="p-4 font-medium">Performance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {openings.map((o) => {
-                  const winRate = o.games > 0 ? (o.wins / o.games) * 100 : 0;
-                  const barColor =
-                    winRate >= 60
-                      ? "bg-green-500"
-                      : winRate >= 45
-                      ? "bg-yellow-500"
-                      : "bg-red-500";
+      <LowData
+        have={total}
+        need={LOW_DATA.patterns}
+        unit="games"
+        unlocks={t("unlocks")}
+        action={{ label: tn("syncMore"), href: "/games" }}
+      />
 
-                  return (
-                    <tr
-                      key={o.eco}
-                      className="border-b border-white/5 hover:bg-white/[0.02] transition-colors"
-                    >
-                      <td className="p-4 font-mono text-accent-400 font-medium">{o.eco}</td>
-                      <td className="p-4 text-gray-300">{o.name}</td>
-                      <td className="p-4 text-center text-gray-300">{o.games}</td>
-                      <td className="p-4 text-center">
-                        <span
-                          className={`font-semibold ${
-                            winRate >= 60
-                              ? "text-green-400"
-                              : winRate >= 45
-                              ? "text-yellow-400"
-                              : "text-red-400"
-                          }`}
-                        >
-                          {winRate.toFixed(0)}%
-                        </span>
-                      </td>
-                      <td className="p-4 text-center text-gray-400 font-mono text-sm">
-                        {o.wins}/{o.losses}/{o.draws}
-                      </td>
-                      <td className="p-4 text-center text-gray-400 font-mono text-sm">
-                        {o.avg_cpl !== null ? o.avg_cpl.toFixed(1) : "—"}
-                      </td>
-                      <td className="p-4">
-                        <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full progress-animated ${barColor}`}
-                            style={{ width: `${winRate}%` }}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      <div className="space-y-8">
+        <PageAnswer question={t("question")} answer={answer} tone={tone} action={action} />
 
-          {/* Mobile card layout */}
-          <div className="md:hidden space-y-2">
-            {openings.map((o) => {
-              const winRate = o.games > 0 ? (o.wins / o.games) * 100 : 0;
-              const barColor =
-                winRate >= 60
-                  ? "bg-green-500"
-                  : winRate >= 45
-                  ? "bg-yellow-500"
-                  : "bg-red-500";
+        <div
+          role="tablist"
+          aria-label={t("tabs.aria")}
+          className="inline-flex rounded-xl border border-white/15 bg-white/5 p-1"
+        >
+          {tabs.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="tab"
+              id={`openings-tab-${c}`}
+              aria-selected={active === c}
+              aria-controls="openings-panel"
+              onClick={() => {
+                setTab(c);
+                setOpen(null);
+              }}
+              className={`min-h-11 rounded-lg px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300 ${
+                active === c ? "bg-accent-500 text-ink-950" : "text-white/75 hover:bg-white/10"
+              }`}
+            >
+              {t(`tabs.${c}`)}
+            </button>
+          ))}
+        </div>
 
-              return (
-                <div key={o.eco} className="surface-card p-4 card-hover">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-accent-400 text-sm font-medium">{o.eco}</span>
-                      <span className="text-gray-300 text-sm">{o.name}</span>
-                    </div>
-                    <span
-                      className={`font-bold ${
-                        winRate >= 60
-                          ? "text-green-400"
-                          : winRate >= 45
-                          ? "text-yellow-400"
-                          : "text-red-400"
-                      }`}
-                    >
-                      {winRate.toFixed(0)}%
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
-                    <span>{o.games} games</span>
-                    <span className="font-mono">{o.wins}W / {o.losses}L / {o.draws}D</span>
-                    {o.avg_cpl !== null && <span>{o.avg_cpl.toFixed(1)} CPL</span>}
-                  </div>
-                  <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full progress-animated ${barColor}`}
-                      style={{ width: `${winRate}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
+        <div
+          role="tabpanel"
+          id="openings-panel"
+          aria-labelledby={`openings-tab-${active}`}
+          data-testid="openings-panel"
+        >
+          {rows.length === 0 ? (
+            <p className="text-sm text-white/60">{t(`noColour.${active}`)}</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {rows.map((o) => (
+                <OpeningCard
+                  key={rowKey(o)}
+                  row={o}
+                  colour={active}
+                  expanded={open === rowKey(o)}
+                  onToggle={() => setOpen(open === rowKey(o) ? null : rowKey(o))}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OpeningCard({
+  row,
+  colour,
+  expanded,
+  onToggle,
+}: {
+  row: OpeningNode;
+  colour: Colour;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const t = useTranslations("openings");
+  const games = num(row.games);
+  const wins = num(row.wins);
+  const draws = num(row.draws);
+  const losses = num(row.losses);
+  const verdict = openingVerdict(row);
+  const key = rowKey(row);
+  const fen = useMemo(() => positionFen(row.sample_moves_san), [row.sample_moves_san]);
+  const pct = (n: number) => (games > 0 ? `${(n / games) * 100}%` : "0%");
+  const numRow = (label: string, value: string) => (
+    <>
+      <dt className="text-white/50">{label}</dt>
+      <dd>{value}</dd>
+    </>
+  );
+
+  return (
+    <div
+      id={`opening-${key}`}
+      className="surface-card flex scroll-mt-20 flex-col gap-3 rounded-2xl p-4"
+      data-testid="opening-card"
+    >
+      <MoveBoard
+        fen={fen}
+        orientation={colour}
+        ariaLabel={t("boardAria", { name: row.name })}
+        size="sm"
+      />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 text-base font-semibold text-white">{row.name}</h3>
+        {verdict !== "neutral" && (
+          <span
+            data-testid="verdict-chip"
+            className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${VERDICT_STYLE[verdict]}`}
+          >
+            {t(`verdict.${verdict}`)}
+          </span>
+        )}
+      </div>
+      <p className="text-sm text-white/70">{t("played", { count: games })}</p>
+
+      <div>
+        <div
+          role="img"
+          aria-label={t("wdl.aria", { won: wins, drew: draws, lost: losses })}
+          className="flex h-2.5 overflow-hidden rounded-full bg-white/10"
+        >
+          <div className="bg-green-500" style={{ width: pct(wins) }} />
+          <div className="bg-gray-400" style={{ width: pct(draws) }} />
+          <div className="bg-red-500" style={{ width: pct(losses) }} />
+        </div>
+        <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-white/70">
+          <span>{t("wdl.won", { count: wins })}</span>
+          <span>{t("wdl.drew", { count: draws })}</span>
+          <span>{t("wdl.lost", { count: losses })}</span>
+        </p>
+      </div>
+
+      {row.first_mistake && (
+        <div>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={`mistake-${key}`}
+            onClick={onToggle}
+            className="inline-flex min-h-11 items-center rounded-lg border border-white/20 px-4 text-sm font-medium text-white/85 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300"
+          >
+            {expanded ? t("hideWrong") : t("whereWrong")}
+          </button>
+          {expanded && (
+            <div id={`mistake-${key}`} className="mt-3">
+              <MistakeCard mistake={toCardMistake(row.first_mistake)} compact />
+            </div>
+          )}
+        </div>
       )}
+
+      <ShowNumbers>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-white/75">
+          {numRow(t("numbers.games"), games.toLocaleString())}
+          {numRow(t("numbers.score"), `${Math.round(openingScore(row) * 100)}%`)}
+          {numRow(t("numbers.eco"), row.eco)}
+          {row.avg_cpl !== null && row.avg_cpl !== undefined &&
+            numRow(t("numbers.cpl"), num(row.avg_cpl).toFixed(1))}
+        </dl>
+      </ShowNumbers>
     </div>
   );
 }
@@ -166,20 +330,14 @@ function OpeningsSkeleton() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <div className="skeleton h-7 w-56 mb-2" />
+        <div className="skeleton mb-2 h-7 w-48" />
         <div className="skeleton h-4 w-72" />
       </div>
-      <div className="surface-card overflow-hidden">
-        <div className="p-4 border-b border-gray-700/50">
-          <div className="skeleton h-4 w-full" />
-        </div>
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="flex items-center gap-4 p-4 border-b border-gray-800/30">
-            <div className="skeleton h-4 w-10" />
-            <div className="skeleton h-4 w-36" />
-            <div className="skeleton h-4 w-8 ml-auto" />
-            <div className="skeleton h-4 w-12" />
-            <div className="skeleton h-2 w-24" />
+      <div className="skeleton h-28 w-full rounded-2xl" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {[...Array(2)].map((_, i) => (
+          <div key={i} className="surface-card p-6">
+            <div className="skeleton h-40 w-full" />
           </div>
         ))}
       </div>

@@ -7,6 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..models import Game, MoveAnalysis
+from .mistake_payload import build_mistakes
 
 
 # Advantage threshold in centipawns (from Stockfish eval)
@@ -94,9 +95,15 @@ class EndgameService:
         type_stats = self._aggregate_by_type(failures)
         worst_games = self._worst_endgame_games(failures)
         overall = self._overall_stats(platform, time_class)
+        ahead = [e for e in failures if e["had_advantage"]]
+        conversion = {
+            "won": sum(1 for e in ahead if e["result"] == "win"),
+            "total": len(ahead),
+        }
 
         return {
             "overall": overall,
+            "conversion": conversion,
             "by_type": type_stats,
             "worst_games": worst_games,
             "recommendations": self._generate_recommendations(type_stats, overall),
@@ -145,7 +152,7 @@ class EndgameService:
                 .first()
             )
 
-            if not first_endgame or not first_endgame.eval_before or not first_endgame.fen_before:
+            if not first_endgame or first_endgame.eval_before is None or not first_endgame.fen_before:
                 continue
 
             had_advantage = first_endgame.eval_before >= ADVANTAGE_THRESHOLD
@@ -165,8 +172,20 @@ class EndgameService:
             avg_cpl = sum(m.centipawn_loss for m in endgame_moves) / len(endgame_moves) if endgame_moves else 0
             blunders = sum(1 for m in endgame_moves if m.classification == "blunder")
 
+            key_move = None
+            for m in endgame_moves:
+                if (m.centipawn_loss or 0) > 0 and (
+                    key_move is None
+                    or m.centipawn_loss > key_move.centipawn_loss
+                    or (m.centipawn_loss == key_move.centipawn_loss
+                        and m.move_number < key_move.move_number)
+                ):
+                    key_move = m
+
             entry = {
                 "game_id": game_id,
+                "player_color": game.player_color,
+                "key_mistake_id": key_move.id if key_move else None,
                 "result": game.result,
                 "endgame_type": endgame_type,
                 "had_advantage": had_advantage,
@@ -234,9 +253,17 @@ class EndgameService:
         failures = [e for e in entries if e["is_failure"]]
         # Sort by entering eval descending (bigger advantage squandered = worse)
         failures.sort(key=lambda x: x["entering_eval"], reverse=True)
+        selected = failures[:limit]
+        ids = [f["key_mistake_id"] for f in selected if f["key_mistake_id"] is not None]
+        built = {
+            m.move_analysis_id: m.model_dump(mode="json")
+            for m in build_mistakes(self.db, self._user_id, ids)
+        }
         return [
             {
                 "game_id": f["game_id"],
+                "player_color": f["player_color"],
+                "key_mistake": built.get(f["key_mistake_id"]),
                 "endgame_type": f["endgame_type"],
                 "result": f["result"],
                 "entering_eval": f["entering_eval"],
@@ -246,7 +273,7 @@ class EndgameService:
                 "played_at": f["played_at"],
                 "fen": f["fen"],
             }
-            for f in failures[:limit]
+            for f in selected
         ]
 
     def _overall_stats(

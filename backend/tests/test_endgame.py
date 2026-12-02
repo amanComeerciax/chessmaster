@@ -179,3 +179,85 @@ class TestEndgameAPI:
         assert resp.status_code == 200
         data = resp.json()
         assert data["overall"]["games_with_endgame"] == 0
+
+
+class TestEndgameKeyMistake:
+    def _game(self, db, gid, result="loss", eval_before=300.0, cpls=(10.0,), color="white",
+              user_id=TEST_USER_ID, fen="8/5pk1/8/8/8/8/5PK1/r6R w - - 0 1"):
+        from app.models import MoveAnalysis
+        make_game(db, id=gid, platform_id=gid, result=result, player_color=color, user_id=user_id)
+        ids = []
+        for i, cpl in enumerate(cpls):
+            m = make_move_analysis(
+                db, game_id=gid, move_number=40 + 2 * i, game_phase="endgame",
+                eval_before=eval_before, centipawn_loss=cpl,
+            )
+            m.fen_before = fen
+            db.commit()
+            ids.append(m.id)
+        # opponent reply ply after the first move, for the refutation
+        r = make_move_analysis(db, game_id=gid, move_number=41, is_player_move=0,
+                               game_phase="endgame")
+        r.best_move_uci = "a1a8"
+        db.commit()
+        return ids
+
+    def test_key_mistake_is_highest_loss_with_refutation(self, db):
+        ids = self._game(db, "g1", cpls=(50.0, 200.0, 120.0), color="black")
+        report = EndgameService(db, user_id=TEST_USER_ID).get_report()
+        row = report["worst_games"][0]
+        km = row["key_mistake"]
+        assert km["move_analysis_id"] == ids[1]
+        assert km["centipawn_loss"] == 200.0
+        assert km["fen_before"] and km["move_uci"]
+        assert row["player_color"] == "black"
+
+    def test_key_mistake_refutation_when_next_ply_exists(self, db):
+        ids = self._game(db, "g1", cpls=(300.0, 10.0))
+        row = EndgameService(db, user_id=TEST_USER_ID).get_report()["worst_games"][0]
+        assert row["key_mistake"]["move_analysis_id"] == ids[0]
+        assert row["key_mistake"]["refutation_uci"] == "a1a8"
+
+    def test_key_mistake_tie_earliest(self, db):
+        ids = self._game(db, "g1", cpls=(80.0, 80.0))
+        row = EndgameService(db, user_id=TEST_USER_ID).get_report()["worst_games"][0]
+        assert row["key_mistake"]["move_analysis_id"] == ids[0]
+
+    def test_key_mistake_null_when_no_loss(self, db):
+        self._game(db, "g1", cpls=(0.0, 0.0))
+        row = EndgameService(db, user_id=TEST_USER_ID).get_report()["worst_games"][0]
+        assert row["key_mistake"] is None
+        assert row["player_color"] == "white"
+
+    def test_conversion_counts_match_by_type(self, db):
+        self._game(db, "g1", result="win")
+        self._game(db, "g2", result="win")
+        self._game(db, "g3", result="loss")
+        self._game(db, "g4", result="draw", eval_before=50.0)  # no advantage
+        report = EndgameService(db, user_id=TEST_USER_ID).get_report()
+        assert report["conversion"] == {"won": 2, "total": 3}
+        assert report["conversion"]["won"] == sum(t["converted"] for t in report["by_type"])
+        assert report["conversion"]["total"] == sum(t["had_advantage"] for t in report["by_type"])
+
+    def test_zero_eval_game_included(self, db):
+        self._game(db, "g0", result="draw", eval_before=0.0)
+        report = EndgameService(db, user_id=TEST_USER_ID).get_report()
+        assert report["by_type"][0]["games"] == 1
+        assert report["by_type"][0]["had_advantage"] == 0
+
+    def test_other_users_games_excluded(self, db):
+        other = "00000000-0000-0000-0000-000000000002"
+        self._game(db, "gx", user_id=other)
+        report = EndgameService(db, user_id=TEST_USER_ID).get_report()
+        assert report["worst_games"] == []
+        assert report["conversion"] == {"won": 0, "total": 0}
+
+    def test_legacy_keys_unchanged(self, db):
+        self._game(db, "g1")
+        report = EndgameService(db, user_id=TEST_USER_ID).get_report()
+        row = report["worst_games"][0]
+        for k in ("game_id", "endgame_type", "result", "entering_eval", "avg_cpl",
+                  "blunders", "opponent", "played_at", "fen"):
+            assert k in row
+        for k in ("overall", "by_type", "worst_games", "recommendations"):
+            assert k in report

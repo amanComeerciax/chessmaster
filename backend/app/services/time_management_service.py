@@ -4,6 +4,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..models import Game, MoveAnalysis
+from .mistake_payload import build_mistakes
 
 
 class TimeManagementService:
@@ -38,12 +39,16 @@ class TimeManagementService:
         """Build a complete time management profile from analyzed games."""
         self._platform = platform
         self._time_class = time_class
+        self._cache = {}
         return {
             "time_per_move_by_phase": self._time_per_move_by_phase(),
             "time_vs_move_number": self._time_vs_move_number(),
             "time_trouble_stats": self._time_trouble_stats(),
             "overthink_moves": self._overthink_moves(),
             "underthink_blunders": self._underthink_blunders(),
+            "rushed_mistakes": self._mistake_rows(self._underthink_selection()),
+            "overthink_mistakes": self._mistake_rows(self._overthink_selection()),
+            "rushed_share": self._rushed_share(),
             "avg_time_by_classification": self._avg_time_by_classification(),
             "time_class_breakdown": self._time_class_breakdown(),
             "games_with_clock_data": self._games_with_clock_data(),
@@ -155,29 +160,32 @@ class TimeManagementService:
             avg_cpl = self._apply_move_filter(q_cpl).scalar()
             result[label] = {
                 "moves": total,
+                "mistakes": blunders,
                 "blunder_rate": round(blunders / total * 100, 1) if total > 0 else 0,
                 "avg_cpl": round(float(avg_cpl), 1) if avg_cpl else 0,
             }
         return result
 
-    def _overthink_moves(self, limit: int = 10) -> list[dict]:
-        """Moves where the player spent a lot of time on book/easy positions."""
+    def _selected_with_spent(self, *filters) -> list[tuple[MoveAnalysis, float]]:
+        """Player moves matching `filters` that have a previous own clocked move.
+
+        Returns (move, raw_spent) pairs in game/ply order, where raw_spent is the
+        previous own clock minus this clock (unclamped). A game's first clocked
+        move has no previous clock and is skipped.
+        """
         q = self.db.query(MoveAnalysis).filter(
             MoveAnalysis.is_player_move == 1,
             MoveAnalysis.time_remaining.isnot(None),
-            MoveAnalysis.game_phase == "opening",
-            MoveAnalysis.centipawn_loss <= 10,
+            *filters,
         )
         rows = self._apply_move_filter(q).order_by(MoveAnalysis.game_id, MoveAnalysis.move_number).all()
 
-        # Group by game, compute time spent
         games: dict[str, list] = defaultdict(list)
         for row in rows:
             games[row.game_id].append(row)
 
-        # Get all player moves per game for time calculation
-        all_player_moves = {}
-        for game_id in games:
+        out: list[tuple[MoveAnalysis, float]] = []
+        for game_id, selected in games.items():
             all_moves = (
                 self.db.query(MoveAnalysis)
                 .filter(
@@ -188,89 +196,87 @@ class TimeManagementService:
                 .order_by(MoveAnalysis.move_number)
                 .all()
             )
-            all_player_moves[game_id] = all_moves
-
-        overthinks = []
-        for game_id, opening_moves in games.items():
-            all_moves = all_player_moves.get(game_id, [])
             if len(all_moves) < 2:
                 continue
             for i, m in enumerate(all_moves):
-                if m not in opening_moves:
+                if m not in selected or i == 0:
                     continue
-                if i == 0:
-                    continue
-                prev_time = all_moves[i - 1].time_remaining
-                spent = prev_time - m.time_remaining
-                if spent > 15:  # More than 15s on a book move
-                    overthinks.append({
-                        "game_id": m.game_id,
-                        "move_number": m.move_number // 2 + 1,
-                        "move_san": m.move_san,
-                        "time_spent": round(spent, 1),
-                        "cpl": m.centipawn_loss,
-                        "phase": m.game_phase,
-                    })
+                out.append((m, all_moves[i - 1].time_remaining - m.time_remaining))
+        return out
 
-        overthinks.sort(key=lambda x: x["time_spent"], reverse=True)
-        return overthinks[:limit]
+    def _overthink_selection(self, limit: int = 10) -> list[tuple[MoveAnalysis, float]]:
+        """Opening book-ish moves (cpl <= 10) that took > 15s, longest first."""
+        cache = self.__dict__.setdefault("_cache", {})
+        key = ("overthink_selection", limit)
+        if key not in cache:
+            pairs = self._selected_with_spent(
+                MoveAnalysis.game_phase == "opening",
+                MoveAnalysis.centipawn_loss <= 10,
+            )
+            pairs = [(m, s) for m, s in pairs if s > 15]
+            pairs.sort(key=lambda p: round(p[1], 1), reverse=True)
+            cache[key] = pairs[:limit]
+        return cache[key]
+
+    def _big_mistake_pairs(self) -> list[tuple[MoveAnalysis, float]]:
+        """All blunder/mistake moves with cpl > 100 and a computable time spent."""
+        cache = self.__dict__.setdefault("_cache", {})
+        if "big_mistake_pairs" not in cache:
+            cache["big_mistake_pairs"] = self._selected_with_spent(
+                MoveAnalysis.classification.in_(["blunder", "mistake"]),
+                MoveAnalysis.centipawn_loss > 100,
+            )
+        return cache["big_mistake_pairs"]
+
+    def _underthink_selection(self, limit: int = 10) -> list[tuple[MoveAnalysis, float]]:
+        """Big mistakes played in under 5s, worst cpl first."""
+        pairs = [(m, s) for m, s in self._big_mistake_pairs() if 0 < s < 5]
+        pairs.sort(key=lambda p: p[0].centipawn_loss, reverse=True)
+        return pairs[:limit]
+
+    def _overthink_moves(self, limit: int = 10) -> list[dict]:
+        """Moves where the player spent a lot of time on book/easy positions."""
+        return [
+            {
+                "game_id": m.game_id,
+                "move_number": m.move_number // 2 + 1,
+                "move_san": m.move_san,
+                "time_spent": round(spent, 1),
+                "cpl": m.centipawn_loss,
+                "phase": m.game_phase,
+            }
+            for m, spent in self._overthink_selection(limit)
+        ]
 
     def _underthink_blunders(self, limit: int = 10) -> list[dict]:
         """Blunders where the player spent very little time (rushed)."""
-        q = self.db.query(MoveAnalysis).filter(
-            MoveAnalysis.is_player_move == 1,
-            MoveAnalysis.time_remaining.isnot(None),
-            MoveAnalysis.classification.in_(["blunder", "mistake"]),
-            MoveAnalysis.centipawn_loss > 100,
-        )
-        rows = self._apply_move_filter(q).order_by(MoveAnalysis.game_id, MoveAnalysis.move_number).all()
-
-        games: dict[str, list] = defaultdict(list)
-        for row in rows:
-            games[row.game_id].append(row)
-
-        all_player_moves = {}
-        for game_id in games:
-            all_moves = (
-                self.db.query(MoveAnalysis)
-                .filter(
-                    MoveAnalysis.game_id == game_id,
-                    MoveAnalysis.is_player_move == 1,
-                    MoveAnalysis.time_remaining.isnot(None),
-                )
-                .order_by(MoveAnalysis.move_number)
-                .all()
-            )
-            all_player_moves[game_id] = all_moves
-
         underthinks = []
-        for game_id, blunder_moves in games.items():
-            all_moves = all_player_moves.get(game_id, [])
-            if len(all_moves) < 2:
-                continue
-            for i, m in enumerate(all_moves):
-                if m not in blunder_moves:
-                    continue
-                if i == 0:
-                    continue
-                prev_time = all_moves[i - 1].time_remaining
-                spent = prev_time - m.time_remaining
-                if 0 < spent < 5:  # Less than 5s on a blunder
-                    game = self.db.query(Game).filter(Game.id == game_id, Game.user_id == self._user_id).first()
-                    underthinks.append({
-                        "game_id": m.game_id,
-                        "move_number": m.move_number // 2 + 1,
-                        "move_san": m.move_san,
-                        "best_move_san": m.best_move_san,
-                        "time_spent": round(spent, 1),
-                        "cpl": m.centipawn_loss,
-                        "phase": m.game_phase,
-                        "opponent": (game.black_username if game and game.player_color == "white"
-                                     else (game.white_username if game else "")),
-                    })
+        for m, spent in self._underthink_selection(limit):
+            game = self.db.query(Game).filter(Game.id == m.game_id, Game.user_id == self._user_id).first()
+            underthinks.append({
+                "game_id": m.game_id,
+                "move_number": m.move_number // 2 + 1,
+                "move_san": m.move_san,
+                "best_move_san": m.best_move_san,
+                "time_spent": round(spent, 1),
+                "cpl": m.centipawn_loss,
+                "phase": m.game_phase,
+                "opponent": (game.black_username if game and game.player_color == "white"
+                             else (game.white_username if game else "")),
+            })
+        return underthinks
 
-        underthinks.sort(key=lambda x: x["cpl"], reverse=True)
-        return underthinks[:limit]
+    def _mistake_rows(self, pairs: list[tuple[MoveAnalysis, float]]) -> list[dict]:
+        built = build_mistakes(self.db, self._user_id, [m.id for m, _ in pairs])
+        return [x.model_dump(mode="json") for x in built]
+
+    def _rushed_share(self) -> dict:
+        """Share of ALL big mistakes (not just the top 10) played in under 5s."""
+        pairs = self._big_mistake_pairs()
+        return {
+            "rushed": sum(1 for _, s in pairs if 0 < s < 5),
+            "total": len(pairs),
+        }
 
     def _avg_time_by_classification(self) -> dict[str, float]:
         """Average time spent on moves of each classification."""

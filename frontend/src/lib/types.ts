@@ -95,6 +95,28 @@ export interface OverviewStats {
   rating_estimates: RatingEstimate[];
 }
 
+/** Subset of PatternReport that weaknessHeadline.ts reads. */
+export type WeaknessInputs = Pick<
+  PatternReport,
+  | "phase_accuracy"
+  | "missed_tactics"
+  | "blunder_rate_normal"
+  | "blunder_rate_time_trouble"
+  | "white_stats"
+  | "black_stats"
+  | "endgame_conversion_rate"
+  | "games_analyzed"
+>;
+
+export interface FocusOut {
+  weakness: WeaknessInputs | null;
+  mistake: MistakeOut | null;
+  mistake_window_days: 7 | 30 | null;
+  puzzles_due: number;
+  games_analyzed: number;
+  latest_game_id: string | null;
+}
+
 export interface OpeningNode {
   eco: string;
   name: string;
@@ -103,6 +125,9 @@ export interface OpeningNode {
   losses: number;
   draws: number;
   avg_cpl: number | null;
+  color?: "white" | "black";
+  sample_moves_san?: string[];
+  first_mistake?: MistakeOut | null;
 }
 
 /** Canonical single-move payload (backend schemas.MistakeOut). */
@@ -207,6 +232,7 @@ export interface PuzzleStats {
 
 export interface TimeTroubleZone {
   moves: number;
+  mistakes: number;
   blunder_rate: number;
   avg_cpl: number;
 }
@@ -252,6 +278,9 @@ export interface TimeManagementProfile {
   time_trouble_stats: Record<string, TimeTroubleZone>;
   overthink_moves: OverthinkMove[];
   underthink_blunders: UnderthinkBlunder[];
+  rushed_mistakes: MistakeOut[];
+  overthink_mistakes: MistakeOut[];
+  rushed_share: { rushed: number; total: number };
   avg_time_by_classification: Record<string, number>;
   time_class_breakdown: TimeClassBreakdown[];
   games_with_clock_data: number;
@@ -274,10 +303,12 @@ export interface StreakBlunderData {
 }
 
 export interface SessionGame {
+  game_id?: string | null;
   game_number: number;
   result: string;
   rating: number;
   blunder_rate: number;
+  big_mistakes?: number;
   cumulative_losses: number;
 }
 
@@ -288,6 +319,7 @@ export interface SessionSummary {
   losses: number;
   rating_change: number;
   games: SessionGame[];
+  worst_move?: MistakeOut | null;
 }
 
 export interface RatingDrop {
@@ -299,12 +331,23 @@ export interface RatingDrop {
   losses: number;
 }
 
+export interface LossBucket {
+  losses_before: "0" | "1" | "2" | "3+";
+  games: number;
+  big_mistakes: number;
+  per_game: number;
+}
+
 export interface TiltReport {
   streaks: StreakStats;
   blunder_by_losing_streak: Record<string, StreakBlunderData>;
   sessions: SessionSummary[];
   rating_drops: RatingDrop[];
   recommendations: string[];
+  by_losses?: LossBucket[];
+  stop_after?: number | null;
+  multiplier?: number | null;
+  tilt_verdict?: "stop" | "no_effect" | "not_enough";
 }
 
 // ── Scouting ──
@@ -378,10 +421,13 @@ export interface EndgameFailure {
   opponent: string;
   played_at: string;
   fen: string;
+  player_color: string;
+  key_mistake: MistakeOut | null;
 }
 
 export interface EndgameReport {
   overall: EndgameOverall;
+  conversion: { won: number; total: number };
   by_type: EndgameTypeStats[];
   worst_games: EndgameFailure[];
   recommendations: string[];

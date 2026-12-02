@@ -24,7 +24,7 @@
     "endgameDrills": "Endgame Drills",
     "analysis": "Analysis",
     "timeManagement": "Time Management",
-    "tilt": "Tilt Detector",
+    "tilt": "Losing streaks",
     "ratingPredictor": "Rating Predictor",
     "peerComparison": "Peer Comparison",
     "tools": "Tools",
@@ -214,7 +214,34 @@
     "emptyBody": "Sync your Chess.com and Lichess games, then analyze them to discover your recurring patterns and get personalized coaching.",
     "stepSync": "Sync",
     "stepAnalyze": "Analyze",
-    "stepImprove": "Improve"
+    "stepImprove": "Improve",
+    "greeting": "Welcome back",
+    "focus": {
+      "title": "Today's focus",
+      "none": "Nothing stands out as a big weakness right now. Keep playing and check back.",
+      "unlocks": "your biggest weakness and what to practise"
+    },
+    "mistakeOfWeek": "Mistake of the week",
+    "mistakeOfMonth": "Mistake of the month",
+    "mistakeCaption": {
+      "week": "Your costliest move from the last 7 days.",
+      "month": "A quiet week, so this is your costliest move from the last 30 days."
+    },
+    "ratingChange": "Rating",
+    "ratingThisMonth": "{delta} this month",
+    "ratingNoGames": "No games this month",
+    "shortcuts": {
+      "puzzles": "Puzzles waiting",
+      "puzzlesDue": "{count, plural, =0 {No puzzles due for review} one {# puzzle due for review} other {# puzzles due for review}}",
+      "puzzlesNone": "Practise from your own mistakes",
+      "lastGame": "Latest game review",
+      "lastGameHint": "Replay your most recent game",
+      "coach": "Coach report",
+      "coachHint": "A plain-language summary of your play"
+    },
+    "fide": {
+      "show": "Show FIDE estimates"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -1240,6 +1267,252 @@
       "mateSwing": "mate swing",
       "phase": "Phase",
       "missedTactics": "Missed tactics"
+    }
+  },
+  "timeManagement": {
+    "title": "How you use your clock",
+    "question": "Am I using my clock well?",
+    "unlocks": "how fast you play, and what happens when your clock runs low",
+    "empty": {
+      "title": "No clock data yet",
+      "description": "Sync games that include clock times, then run analysis. Bullet, blitz and rapid games from Chess.com and Lichess carry the time of every move."
+    },
+    "answer": {
+      "rush": "{rushed} of your {total} biggest mistakes were played in under 5 seconds.",
+      "runOut": "With under 30 seconds left you make a big mistake every {everyN, plural, one {# move} other {# moves}}, against every {spareN, plural, one {# move} other {# moves}} with time to spare.",
+      "runOutOnly": "With under 30 seconds left you make a big mistake every {everyN, plural, one {# move} other {# moves}}, and almost none when you have time.",
+      "burnEarly": "You often spend over {seconds} seconds on opening moves that turn out fine.",
+      "fine": "Your clock use looks fine. You are not rushing, and you are not running out of time."
+    },
+    "action": {
+      "save": "See time you could save",
+      "zones": "See when your clock is low",
+      "burnEarly": "Look at your openings",
+      "fine": "See your other mistakes"
+    },
+    "rushed": {
+      "title": "Moves you rushed",
+      "subtitle": "Big mistakes played in under 5 seconds. Take a breath before moves like these.",
+      "played": "{seconds, plural, one {Played in # second} other {Played in # seconds}}",
+      "contextLeft": "{played}, with {left} left",
+      "more": "Show more",
+      "less": "Show fewer",
+      "empty": "No rushed big mistakes found. Nice."
+    },
+    "zones": {
+      "title": "When the clock is low",
+      "subtitle": "How often a big mistake happens, depending on how much time you have left.",
+      "plenty": "Plenty of time",
+      "low": "Getting low",
+      "critical": "Almost out",
+      "plentyHint": "More than a minute left",
+      "lowHint": "30 to 60 seconds left",
+      "criticalHint": "Under 30 seconds left",
+      "rate": "{n, plural, one {1 big mistake in every move} other {1 big mistake in every # moves}}",
+      "none": "No big mistakes",
+      "numMoves": "Moves",
+      "numMistakes": "Big mistakes",
+      "numLoss": "Average points lost per move (CPL)"
+    },
+    "pace": {
+      "title": "Where your time goes",
+      "subtitle": "Seconds you spend on each move, move by move. The shaded band is your usual pace.",
+      "axisMove": "Move number",
+      "axisSeconds": "Seconds",
+      "typical": "Usual pace",
+      "yours": "Your time (seconds)",
+      "chartTitle": "Seconds per move and points lost (CPL)",
+      "perPhase": "Average seconds per move",
+      "lost": "Average points lost (CPL)"
+    },
+    "save": {
+      "title": "Time you could save",
+      "bodyMinutes": "{minutes, plural, one {You spent over # minute on opening moves that turned out fine. Time like that is better kept for later in the game.} other {You spent over # minutes on opening moves that turned out fine. Time like that is better kept for later in the game.}}",
+      "bodySeconds": "You spent over {seconds} seconds on opening moves that turned out fine. Time like that is better kept for later in the game.",
+      "took": "{seconds, plural, one {Took # second} other {Took # seconds}}"
+    },
+    "byControl": {
+      "title": "By time control",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "class": {
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "classical": "Classical",
+        "daily": "Daily"
+      },
+      "pressure": {
+        "low": "Rarely short of time",
+        "mid": "Often short of time",
+        "high": "Usually short of time"
+      },
+      "quality": "Move quality: {grade}",
+      "numMoves": "Moves analyzed",
+      "numLoss": "Average points lost per move (CPL)",
+      "numTrouble": "Moves in time trouble (%)"
+    }
+  },
+  "endgame": {
+    "title": "Endgames",
+    "question": "Do I win the games I should win?",
+    "unlocks": "how often you win the endgames where you start clearly ahead",
+    "empty": {
+      "title": "No endgame data yet",
+      "description": "Sync and analyze your games. Once some reach an endgame, you will see how often you win the ones you start ahead in, and where a lead slipped away."
+    },
+    "answer": {
+      "rate": "You won {won} of the {total, plural, one {# endgame} other {# endgames}} where you were clearly ahead.",
+      "none": "No endgames yet where you were clearly ahead."
+    },
+    "action": {
+      "learn": "Learn how to win won endgames"
+    },
+    "slipped": {
+      "title": "Endgames you let slip",
+      "subtitle": "You started these endgames clearly ahead, but did not win. Study the position, then play it out.",
+      "ahead": "You were ahead by {amount} here",
+      "aria": "The endgame position where you were ahead",
+      "more": "Show more",
+      "less": "Show fewer",
+      "empty": "No slipped endgames found. Nice."
+    },
+    "playItOut": "Play it out",
+    "types": {
+      "title": "By type",
+      "subtitle": "How you do in each kind of endgame.",
+      "cardTitle": "{type} endgames",
+      "won": "Won {converted} of {had}",
+      "notEnough": "Not enough games yet",
+      "practise": "Practise {type} endgames",
+      "grade": {
+        "good": "Strong",
+        "ok": "Getting there",
+        "needsWork": "Needs work"
+      },
+      "numGames": "Endgames played",
+      "numAhead": "Clearly ahead",
+      "numLoss": "Average points lost per move (CPL)",
+      "numBlunders": "Big mistakes"
+    },
+    "type": {
+      "rook": "rook",
+      "pawn": "pawn",
+      "minor": "bishop and knight",
+      "queen": "queen",
+      "mixed": "mixed-piece",
+      "other": "other"
+    }
+  },
+  "openings": {
+    "title": "Openings",
+    "question": "Which openings work for me?",
+    "unlocks": "which openings you score best and worst with",
+    "empty": {
+      "title": "No opening data yet",
+      "description": "Sync and analyze your games. You will see which openings you score well with, and where your first mistakes happen."
+    },
+    "answer": {
+      "best": "You score best with {best}.",
+      "both": "You score best with {best}; you struggle with {worst}.",
+      "none": "Play at least {count, plural, one {# game} other {# games}} with an opening to see how it goes."
+    },
+    "tabs": {
+      "aria": "Choose your colour",
+      "white": "As White",
+      "black": "As Black"
+    },
+    "noColour": {
+      "white": "No games as White yet.",
+      "black": "No games as Black yet."
+    },
+    "played": "Played {count, plural, one {# time} other {# times}}",
+    "wdl": {
+      "aria": "Won {won}, drew {drew}, lost {lost}",
+      "won": "Won {count}",
+      "drew": "Drew {count}",
+      "lost": "Lost {count}"
+    },
+    "verdict": {
+      "keep": "Keep playing",
+      "work": "Needs work",
+      "few": "Too few games"
+    },
+    "boardAria": "Position after the first moves of {name}",
+    "whereWrong": "See where you go wrong",
+    "hideWrong": "Hide this",
+    "numbers": {
+      "games": "Games",
+      "score": "Score (win 1, draw ½)",
+      "eco": "Opening code",
+      "cpl": "Average points lost per move (CPL)"
+    }
+  },
+  "tilt": {
+    "title": "Losing streaks",
+    "question": "Do I play worse after losses, and when should I stop?",
+    "unlocks": "how losing runs change the way you play",
+    "empty": {
+      "title": "No losing-streak data yet",
+      "description": "Sync your recent games and run analysis. Once a few sessions are scored, this page shows how you play after losses and when to take a break."
+    },
+    "answer": {
+      "stopAfter": "After {n, plural, one {# loss} other {# losses}} in a row you make {times, select, onehalf {about 1.5 times} two {about twice} twohalf {about 2.5 times} other {about 3 times}} as many big mistakes. Take a break after {n}.",
+      "noEffect": "Losing runs don't change how you play. Nice.",
+      "notEnough": "Play and analyze more games to see how losing runs affect you."
+    },
+    "chart": {
+      "title": "Big mistakes per game",
+      "subtitle": "How many big mistakes you make per game, depending on how many games you just lost in a row.",
+      "after": {
+        "zero": "After a win or draw",
+        "one": "After 1 loss",
+        "two": "After 2 losses",
+        "three": "After 3+ losses"
+      },
+      "perGame": "{value} per game",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "stopHere": "Stop here",
+      "few": "Few games",
+      "aria": "{label}: {value} big mistakes per game, {games}"
+    },
+    "sessions": {
+      "title": "Your roughest sessions",
+      "subtitle": "Tap a game to see how it went.",
+      "empty": "No sessions with losses yet."
+    },
+    "session": {
+      "summary": "{wins} won, {losses} lost{draws, plural, =0 {} one {, # drawn} other {, # drawn}}",
+      "rating": "{dir, select, up {Rating up {n}} down {Rating down {n}} other {Rating unchanged}}",
+      "showWorst": "See the worst move",
+      "hideWorst": "Hide the worst move",
+      "worstTitle": "Your worst move this session"
+    },
+    "game": {
+      "result": {
+        "win": "won",
+        "loss": "lost",
+        "draw": "drawn"
+      },
+      "letter": {
+        "win": "W",
+        "loss": "L",
+        "draw": "D"
+      },
+      "aria": "Game {n}: {result}, {mistakes, plural, =0 {no big mistakes} one {# big mistake} other {# big mistakes}}",
+      "detail": "Game {n}: {result}. {mistakes, plural, =0 {No big mistakes.} one {# big mistake.} other {# big mistakes.}}",
+      "open": "Open this game"
+    },
+    "streaks": {
+      "title": "Your streaks",
+      "longestLoss": "Longest losing run: {count, plural, one {# game} other {# games}} in a row",
+      "longestWin": "Longest winning run: {count, plural, one {# game} other {# games}} in a row",
+      "avgWin": "Average winning run",
+      "avgLoss": "Average losing run",
+      "share": "Share of moves that were big mistakes",
+      "afterStreak": "After {n, plural, one {# loss} other {# losses}} in a row",
+      "drops": "Biggest rating drops",
+      "dropRow": "{games, plural, one {# game} other {# games}}, {losses} lost",
+      "dropRange": "{peak} to {low}"
     }
   }
 }
