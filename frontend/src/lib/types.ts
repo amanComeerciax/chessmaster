@@ -103,6 +103,9 @@ export interface OpeningNode {
   losses: number;
   draws: number;
   avg_cpl: number | null;
+  color?: "white" | "black";
+  sample_moves_san?: string[];
+  first_mistake?: MistakeOut | null;
 }
 
 /** Canonical single-move payload (backend schemas.MistakeOut). */

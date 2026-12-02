@@ -139,6 +139,9 @@ class OpeningNode(BaseModel):
     losses: int
     draws: int
     avg_cpl: float | None
+    color: str | None = None
+    sample_moves_san: list[str] = []
+    first_mistake: MistakeOut | None = None
 
 
 class ExamplePositionOut(MistakeOut):
