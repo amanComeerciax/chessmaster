@@ -220,7 +220,9 @@ function MistakeOfWeek({ mistake, windowDays }: { mistake: MistakeOut; windowDay
   return (
     <section className="space-y-3" data-testid="mistake-of-week">
       <div>
-        <h2 className="text-lg font-semibold text-white">{t("mistakeOfWeek")}</h2>
+        <h2 className="text-lg font-semibold text-white">
+          {windowDays === 30 ? t("mistakeOfMonth") : t("mistakeOfWeek")}
+        </h2>
         <p className="text-sm text-white/55">
           {windowDays === 30 ? t("mistakeCaption.month") : t("mistakeCaption.week")}
         </p>

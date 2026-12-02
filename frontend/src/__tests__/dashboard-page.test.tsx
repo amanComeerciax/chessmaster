@@ -102,6 +102,8 @@ describe("Dashboard", () => {
     (api.getFocus as jest.Mock).mockResolvedValue(focus({ mistake_window_days: 30, latest_game_id: null }));
     render(<Home />);
     expect(await screen.findByText(/A quiet week, so this is your costliest move/)).toBeInTheDocument();
+    expect(screen.getByText("Mistake of the month")).toBeInTheDocument();
+    expect(screen.queryByText("Mistake of the week")).not.toBeInTheDocument();
     expect(screen.queryByTestId("shortcut-lastGame")).not.toBeInTheDocument();
   });
 
