@@ -1332,5 +1332,49 @@
       "mixed": "mixed-piece",
       "other": "other"
     }
+  },
+  "openings": {
+    "title": "Openings",
+    "question": "Which openings work for me?",
+    "unlocks": "which openings you score best and worst with",
+    "empty": {
+      "title": "No opening data yet",
+      "description": "Sync and analyze your games. You will see which openings you score well with, and where your first mistakes happen."
+    },
+    "answer": {
+      "best": "You score best with {best}.",
+      "both": "You score best with {best}; you struggle with {worst}.",
+      "none": "Play at least {count, plural, one {# game} other {# games}} with an opening to see how it goes."
+    },
+    "tabs": {
+      "aria": "Choose your colour",
+      "white": "As White",
+      "black": "As Black"
+    },
+    "noColour": {
+      "white": "No games as White yet.",
+      "black": "No games as Black yet."
+    },
+    "played": "Played {count, plural, one {# time} other {# times}}",
+    "wdl": {
+      "aria": "Won {won}, drew {drew}, lost {lost}",
+      "won": "Won {count}",
+      "drew": "Drew {count}",
+      "lost": "Lost {count}"
+    },
+    "verdict": {
+      "keep": "Keep playing",
+      "work": "Needs work",
+      "few": "Too few games"
+    },
+    "boardAria": "Position after the first moves of {name}",
+    "whereWrong": "See where you go wrong",
+    "hideWrong": "Hide this",
+    "numbers": {
+      "games": "Games",
+      "score": "Score (win 1, draw ½)",
+      "eco": "Opening code",
+      "cpl": "Average points lost per move (CPL)"
+    }
   }
 }
