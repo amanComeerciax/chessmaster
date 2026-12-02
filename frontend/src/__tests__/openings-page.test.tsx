@@ -151,6 +151,14 @@ describe("OpeningsPage", () => {
     expect(screen.getAllByTestId("opening-card")).toHaveLength(1);
   });
 
+  it("shows exactly one sync prompt when data is thin and no headline opening qualifies", async () => {
+    (api.getOpenings as jest.Mock).mockResolvedValue([node({ games: 4, wins: 2, losses: 2, draws: 0 })]);
+    render(<OpeningsPage />);
+    await screen.findByTestId("low-data-partial");
+    expect(screen.getAllByRole("link", { name: "Sync more games" })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: /Play at least 5 games/ })).toBeInTheDocument();
+  });
+
   it("shows an empty state with no openings", async () => {
     (api.getOpenings as jest.Mock).mockResolvedValue([]);
     render(<OpeningsPage />);

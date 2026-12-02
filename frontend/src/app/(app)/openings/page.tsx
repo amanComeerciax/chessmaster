@@ -124,10 +124,12 @@ export default function OpeningsPage() {
   };
   let answer: string;
   let tone: "good" | "warn" | "neutral" = "neutral";
-  let action: NextStepProps = practise;
+  let action: NextStepProps | undefined = practise;
   if (h.kind === "none") {
     answer = t("answer.none", { count: MIN_GAMES });
-    action = { label: tn("syncMore"), href: "/games" };
+    // LowData already shows the sync prompt when data is thin; don't repeat it.
+    if (total >= LOW_DATA.patterns) action = { label: tn("syncMore"), href: "/games" };
+    else action = undefined;
   } else if (h.kind === "best" || openingVerdict(h.worst) !== "work") {
     // Only claim a struggle when the verdict backs it up.
     answer = t("answer.best", { best: h.best.name });
