@@ -27,12 +27,13 @@ jest.mock("next-intl", () => {
       let s = lookup(ns, key);
       if (s == null) return key;
       if (values) {
-        // Minimal ICU plural: {n, plural, one {..} other {..}} ('#' = the count).
+        // Minimal ICU plural: {n, plural, [=0 {..}] one {..} other {..}} ('#' = the count).
         s = s.replace(
-          /\{(\w+), plural, one \{([^}]*)\} other \{([^}]*)\}\}/g,
-          (_m, name: string, one: string, other: string) => {
+          /\{(\w+), plural, (?:=0 \{([^}]*)\} )?one \{([^}]*)\} other \{([^}]*)\}\}/g,
+          (_m, name: string, zero: string | undefined, one: string, other: string) => {
             const n = Number(values[name]);
-            return (n === 1 ? one : other).split("#").join(String(n));
+            const pick = n === 0 && zero !== undefined ? zero : n === 1 ? one : other;
+            return pick.split("#").join(String(n));
           },
         );
         for (const k of Object.keys(values)) s = s.split(`{${k}}`).join(String(values[k]));

@@ -188,7 +188,7 @@
     "ratingNoGames": "No games this month",
     "shortcuts": {
       "puzzles": "Puzzles waiting",
-      "puzzlesDue": "{count, plural, one {# puzzle due for review} other {# puzzles due for review}}",
+      "puzzlesDue": "{count, plural, =0 {No puzzles due for review} one {# puzzle due for review} other {# puzzles due for review}}",
       "puzzlesNone": "Practise from your own mistakes",
       "lastGame": "Latest game review",
       "lastGameHint": "Replay your most recent game",
