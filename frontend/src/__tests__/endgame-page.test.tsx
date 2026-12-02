@@ -90,11 +90,26 @@ describe("EndgamePage", () => {
     expect(await screen.findByText("No endgames yet where you were clearly ahead.")).toBeInTheDocument();
   });
 
+  it("skips the start board when key_mistake.fen_before has the same placement as fen", async () => {
+    const same = "4k3/8/8/8/8/8/4R3/4K3 b - - 3 40";
+    (api.getEndgameReport as jest.Mock).mockResolvedValue(
+      fixture({
+        worst_games: [failure(0, { key_mistake: { ...mistake(0), fen_before: same } })],
+      }),
+    );
+    render(<EndgamePage />);
+    const row = await screen.findByTestId("slipped-game");
+    // one board for the row: the key-mistake card's; the caption is still shown
+    expect(row.querySelectorAll("[data-testid='move-board']")).toHaveLength(1);
+    expect(row.querySelector("[data-testid='move-board']")).toHaveAttribute("data-fen", same);
+    expect(screen.getByText("You were ahead by about a knight or bishop here")).toBeInTheDocument();
+  });
+
   it("draws slipped endgames on boards (3 then all), oriented to the player, with Play it out links", async () => {
     render(<EndgamePage />);
     await screen.findByTestId("slipped-section");
     const boards = () => screen.getByTestId("slipped-section").querySelectorAll("[data-testid='move-board']");
-    // each slipped game: its own board + the key-mistake card board
+    // each slipped game: the start board is skipped (same placement as the key mistake), the key-mistake card board remains
     expect(screen.getAllByTestId("slipped-game")).toHaveLength(3);
     expect(boards().length).toBeGreaterThanOrEqual(3);
     expect(screen.getAllByText("You were ahead by about a knight or bishop here").length).toBeGreaterThan(0);

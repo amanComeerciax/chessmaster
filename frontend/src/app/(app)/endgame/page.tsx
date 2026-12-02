@@ -22,6 +22,11 @@ import { endgameHeadline, typeCards, TYPE_MIN_ADVANTAGE } from "@/lib/endgameHea
 const SLIPPED_SHOWN = 3;
 const GRADE_TEXT = { good: "text-green-400", ok: "text-amber-400", needsWork: "text-red-400" } as const;
 
+// First FEN field only: piece placement, ignoring side to move, castling, clocks.
+function placement(fen: string): string {
+  return fen.split(" ")[0];
+}
+
 function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
@@ -156,13 +161,16 @@ export default function EndgamePage() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {slippedShown.map((g) => {
                   const color = g.player_color === "black" ? "black" : "white";
+                  // The key-mistake card already draws the position; skip the start board when it is the same placement.
+                  const sameStart =
+                    !!g.fen && !!g.key_mistake && placement(g.key_mistake.fen_before) === placement(g.fen);
                   return (
                     <div
                       key={g.game_id}
                       className="surface-card space-y-3 rounded-2xl p-4"
                       data-testid="slipped-game"
                     >
-                      {g.fen && (
+                      {g.fen && !sameStart && (
                         <MoveBoard fen={g.fen} orientation={color} ariaLabel={t("slipped.aria")} />
                       )}
                       <p className="text-sm font-medium text-white/85">
@@ -172,7 +180,7 @@ export default function EndgamePage() {
                       {g.fen && (
                         <Link
                           href={`/learn/coach?fen=${encodeURIComponent(g.fen)}&color=${color}`}
-                          className="inline-flex min-h-11 items-center text-sm font-medium text-accent-300 underline-offset-4 hover:text-accent-200 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300"
+                          className="inline-flex min-h-11 items-center rounded-lg border border-white/20 px-4 text-sm font-medium text-white/85 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300"
                         >
                           {t("playItOut")}
                         </Link>
