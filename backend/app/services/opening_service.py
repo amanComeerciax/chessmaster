@@ -57,7 +57,6 @@ class OpeningService:
                 Game.opening_name,
                 Game.player_color,
                 Game.result,
-                Game.pgn,
                 Game.played_at,
             )
             .filter(*filters)
@@ -70,7 +69,7 @@ class OpeningService:
 
         tree: dict[tuple, dict] = {}
         game_key: dict[str, tuple] = {}
-        latest: dict[tuple, tuple] = {}  # key -> (played_at, pgn)
+        latest: dict[tuple, tuple] = {}  # key -> (played_at, game_id)
         for g in games:
             key = (g.opening_eco, g.player_color)
             game_key[g.id] = key
@@ -93,7 +92,13 @@ class OpeningService:
             else:
                 node["draws"] += 1
             if key not in latest or g.played_at > latest[key][0]:
-                latest[key] = (g.played_at, g.pgn)
+                latest[key] = (g.played_at, g.id)
+
+        # PGN only for each row's most recent game: one extra query.
+        latest_ids = {gid for _, gid in latest.values()}
+        pgn_by_id = dict(
+            self.db.query(Game.id, Game.pgn).filter(Game.id.in_(latest_ids)).all()
+        )
 
         # avg CPL: one grouped query over the player's moves, aggregated per row.
         sums: dict[tuple, list[float]] = {key: [0.0, 0] for key in tree}
@@ -145,7 +150,7 @@ class OpeningService:
             total, cnt = sums[key]
             avg_cpl = total / cnt if cnt else None
             node["avg_cpl"] = round(avg_cpl, 1) if avg_cpl else None
-            node["sample_moves_san"] = _sample_moves_san(latest[key][1])
+            node["sample_moves_san"] = _sample_moves_san(pgn_by_id.get(latest[key][1]))
             mistake = built_by_id.get(best[key][2]) if key in best else None
             node["first_mistake"] = mistake.model_dump(mode="json") if mistake else None
 
