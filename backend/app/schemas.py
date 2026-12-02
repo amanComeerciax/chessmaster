@@ -267,10 +267,12 @@ class StreakBlunderData(BaseModel):
 
 
 class SessionGame(BaseModel):
+    game_id: str | None = None
     game_number: int
     result: str
     rating: int
     blunder_rate: float
+    big_mistakes: int = 0
     cumulative_losses: int
 
 
@@ -281,6 +283,7 @@ class SessionSummary(BaseModel):
     losses: int
     rating_change: int
     games: list[SessionGame]
+    worst_move: MistakeOut | None = None
 
 
 class RatingDrop(BaseModel):
@@ -292,12 +295,23 @@ class RatingDrop(BaseModel):
     losses: int
 
 
+class LossBucket(BaseModel):
+    losses_before: str  # "0" | "1" | "2" | "3+"
+    games: int
+    big_mistakes: int
+    per_game: float
+
+
 class TiltReport(BaseModel):
     streaks: StreakStats
     blunder_by_losing_streak: dict[str, StreakBlunderData]
     sessions: list[SessionSummary]
     rating_drops: list[RatingDrop]
     recommendations: list[str]
+    by_losses: list[LossBucket] = []
+    stop_after: int | None = None
+    multiplier: float | None = None
+    tilt_verdict: str = "not_enough"  # "stop" | "no_effect" | "not_enough"
 
 
 # ── Scouting ──

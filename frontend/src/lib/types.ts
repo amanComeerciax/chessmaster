@@ -303,10 +303,12 @@ export interface StreakBlunderData {
 }
 
 export interface SessionGame {
+  game_id?: string | null;
   game_number: number;
   result: string;
   rating: number;
   blunder_rate: number;
+  big_mistakes?: number;
   cumulative_losses: number;
 }
 
@@ -317,6 +319,7 @@ export interface SessionSummary {
   losses: number;
   rating_change: number;
   games: SessionGame[];
+  worst_move?: MistakeOut | null;
 }
 
 export interface RatingDrop {
@@ -328,12 +331,23 @@ export interface RatingDrop {
   losses: number;
 }
 
+export interface LossBucket {
+  losses_before: "0" | "1" | "2" | "3+";
+  games: number;
+  big_mistakes: number;
+  per_game: number;
+}
+
 export interface TiltReport {
   streaks: StreakStats;
   blunder_by_losing_streak: Record<string, StreakBlunderData>;
   sessions: SessionSummary[];
   rating_drops: RatingDrop[];
   recommendations: string[];
+  by_losses?: LossBucket[];
+  stop_after?: number | null;
+  multiplier?: number | null;
+  tilt_verdict?: "stop" | "no_effect" | "not_enough";
 }
 
 // ── Scouting ──
