@@ -1281,5 +1281,56 @@
       "numLoss": "Average points lost per move (CPL)",
       "numTrouble": "Moves in time trouble (%)"
     }
+  },
+  "endgame": {
+    "title": "Endgames",
+    "question": "Do I win the games I should win?",
+    "unlocks": "how often you win the endgames where you start clearly ahead",
+    "empty": {
+      "title": "No endgame data yet",
+      "description": "Sync and analyze your games. Once some reach an endgame, you will see how often you win the ones you start ahead in, and where a lead slipped away."
+    },
+    "answer": {
+      "rate": "You won {won} of the {total, plural, one {# endgame} other {# endgames}} where you were clearly ahead.",
+      "none": "No endgames yet where you were clearly ahead."
+    },
+    "action": {
+      "learn": "Learn how to win won endgames"
+    },
+    "slipped": {
+      "title": "Endgames you let slip",
+      "subtitle": "You started these endgames clearly ahead, but did not win. Study the position, then play it out.",
+      "ahead": "You were ahead by {amount} here",
+      "aria": "The endgame position where you were ahead",
+      "more": "Show more",
+      "less": "Show fewer",
+      "empty": "No slipped endgames found. Nice."
+    },
+    "playItOut": "Play it out",
+    "types": {
+      "title": "By type",
+      "subtitle": "How you do in each kind of endgame.",
+      "cardTitle": "{type} endgames",
+      "won": "Won {converted} of {had}",
+      "notEnough": "Not enough games yet",
+      "practise": "Practise {type} endgames",
+      "grade": {
+        "good": "Strong",
+        "ok": "Getting there",
+        "needsWork": "Needs work"
+      },
+      "numGames": "Endgames played",
+      "numAhead": "Clearly ahead",
+      "numLoss": "Average points lost per move (CPL)",
+      "numBlunders": "Big mistakes"
+    },
+    "type": {
+      "rook": "rook",
+      "pawn": "pawn",
+      "minor": "bishop and knight",
+      "queen": "queen",
+      "mixed": "mixed-piece",
+      "other": "other"
+    }
   }
 }
