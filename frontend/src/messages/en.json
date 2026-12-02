@@ -1403,5 +1403,73 @@
       "eco": "Opening code",
       "cpl": "Average points lost per move (CPL)"
     }
+  },
+  "tilt": {
+    "title": "Losing streaks",
+    "question": "Do I play worse after losses, and when should I stop?",
+    "unlocks": "how losing runs change the way you play",
+    "empty": {
+      "title": "No losing-streak data yet",
+      "description": "Sync your recent games and run analysis. Once a few sessions are scored, this page shows how you play after losses and when to take a break."
+    },
+    "answer": {
+      "stopAfter": "After {n, plural, one {# loss} other {# losses}} in a row you make {times, select, onehalf {about 1.5 times} two {about twice} twohalf {about 2.5 times} other {about 3 times}} as many big mistakes. Take a break after {n}.",
+      "noEffect": "Losing runs don't change how you play. Nice.",
+      "notEnough": "Play and analyze more games to see how losing runs affect you."
+    },
+    "chart": {
+      "title": "Big mistakes per game",
+      "subtitle": "How many big mistakes you make per game, depending on how many games you just lost in a row.",
+      "after": {
+        "zero": "After a win or draw",
+        "one": "After 1 loss",
+        "two": "After 2 losses",
+        "three": "After 3+ losses"
+      },
+      "perGame": "{value} per game",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "stopHere": "Stop here",
+      "few": "Few games",
+      "aria": "{label}: {value} big mistakes per game, {games}"
+    },
+    "sessions": {
+      "title": "Your roughest sessions",
+      "subtitle": "Tap a game to see how it went.",
+      "empty": "No sessions with losses yet."
+    },
+    "session": {
+      "summary": "{wins} won, {losses} lost",
+      "rating": "{dir, select, up {Rating up {n}} down {Rating down {n}} other {Rating unchanged}}",
+      "showWorst": "See the worst move",
+      "hideWorst": "Hide the worst move",
+      "worstTitle": "Your worst move this session"
+    },
+    "game": {
+      "result": {
+        "win": "won",
+        "loss": "lost",
+        "draw": "drawn"
+      },
+      "letter": {
+        "win": "W",
+        "loss": "L",
+        "draw": "D"
+      },
+      "aria": "Game {n}: {result}, {mistakes, plural, =0 {no big mistakes} one {# big mistake} other {# big mistakes}}",
+      "detail": "Game {n}: {result}. {mistakes, plural, =0 {No big mistakes.} one {# big mistake.} other {# big mistakes.}}",
+      "open": "Open this game"
+    },
+    "streaks": {
+      "title": "Your streaks",
+      "longestLoss": "Longest losing run: {count, plural, one {# game} other {# games}} in a row",
+      "longestWin": "Longest winning run: {count, plural, one {# game} other {# games}} in a row",
+      "avgWin": "Average winning run",
+      "avgLoss": "Average losing run",
+      "share": "Share of moves that were big mistakes",
+      "afterStreak": "After {n, plural, one {# loss} other {# losses}} in a row",
+      "drops": "Biggest rating drops",
+      "dropRow": "{games, plural, one {# game} other {# games}}, {losses} lost",
+      "dropRange": "{peak} to {low}"
+    }
   }
 }
