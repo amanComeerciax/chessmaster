@@ -382,10 +382,13 @@ export interface EndgameFailure {
   opponent: string;
   played_at: string;
   fen: string;
+  player_color: string;
+  key_mistake: MistakeOut | null;
 }
 
 export interface EndgameReport {
   overall: EndgameOverall;
+  conversion: { won: number; total: number };
   by_type: EndgameTypeStats[];
   worst_games: EndgameFailure[];
   recommendations: string[];
