@@ -217,7 +217,11 @@ function SessionCard({ session }: { session: SessionSummary }) {
       <div>
         <p className="text-sm font-semibold text-white">{dateText}</p>
         <p className="text-sm text-white/75">
-          {t("session.summary", { wins: num(session.wins), losses: num(session.losses) })}
+          {t("session.summary", {
+            wins: num(session.wins),
+            losses: num(session.losses),
+            draws: Math.max(0, num(session.game_count) - num(session.wins) - num(session.losses)),
+          })}
         </p>
         <p className="text-sm text-white/60">
           {t("session.rating", { dir: change > 0 ? "up" : change < 0 ? "down" : "same", n: Math.abs(change) })}

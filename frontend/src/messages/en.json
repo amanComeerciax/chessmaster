@@ -1438,7 +1438,7 @@
       "empty": "No sessions with losses yet."
     },
     "session": {
-      "summary": "{wins} won, {losses} lost",
+      "summary": "{wins} won, {losses} lost{draws, plural, =0 {} one {, # drawn} other {, # drawn}}",
       "rating": "{dir, select, up {Rating up {n}} down {Rating down {n}} other {Rating unchanged}}",
       "showWorst": "See the worst move",
       "hideWorst": "Hide the worst move",

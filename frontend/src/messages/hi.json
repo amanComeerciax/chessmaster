@@ -1438,7 +1438,7 @@
       "empty": "हार वाला कोई सत्र अभी नहीं है।"
     },
     "session": {
-      "summary": "{wins} जीते, {losses} हारे",
+      "summary": "{wins} जीते, {losses} हारे{draws, plural, =0 {} one {, # ड्रॉ} other {, # ड्रॉ}}",
       "rating": "{dir, select, up {रेटिंग {n} बढ़ी} down {रेटिंग {n} घटी} other {रेटिंग वही रही}}",
       "showWorst": "सबसे बुरी चाल देखें",
       "hideWorst": "सबसे बुरी चाल छिपाएँ",

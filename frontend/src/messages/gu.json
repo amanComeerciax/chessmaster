@@ -1438,7 +1438,7 @@
       "empty": "હારવાળું કોઈ સત્ર હજી નથી."
     },
     "session": {
-      "summary": "{wins} જીત્યા, {losses} હાર્યા",
+      "summary": "{wins} જીત્યા, {losses} હાર્યા{draws, plural, =0 {} one {, # ડ્રો} other {, # ડ્રો}}",
       "rating": "{dir, select, up {રેટિંગ {n} વધ્યું} down {રેટિંગ {n} ઘટ્યું} other {રેટિંગ એટલું જ રહ્યું}}",
       "showWorst": "સૌથી ખરાબ ચાલ જુઓ",
       "hideWorst": "સૌથી ખરાબ ચાલ છુપાવો",
