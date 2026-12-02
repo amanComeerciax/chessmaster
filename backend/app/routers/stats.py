@@ -1,11 +1,20 @@
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Depends
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..auth.deps import current_verified_user
 from ..auth.models import User
 from ..database import get_db
-from ..models import Game
-from ..schemas import OverviewStats, RatingEstimate
+from ..models import Game, MoveAnalysis, PuzzleProgress
+from ..schemas import FocusOut, OverviewStats, RatingEstimate, WeaknessInputs
+from ..services.mistake_payload import build_mistakes
+from ..services.pattern_engine import PatternEngine
+from ..services.puzzle_service import MAX_PUZZLE_CPL
+
+MISTAKE_MIN_CPL = 150
+MISTAKE_WINDOWS_DAYS = (7, 30)
 
 router = APIRouter(tags=["stats"])
 
@@ -85,4 +94,68 @@ def get_overview(
         accuracy_games=len(accuracies),
         rating_history=rating_history,
         rating_estimates=rating_estimates,
+    )
+
+
+def _mistake_of_window(db: Session, user_id, days: int):
+    """Worst own move (>= MISTAKE_MIN_CPL, has best move) in games of the last `days`."""
+    since = datetime.utcnow() - timedelta(days=days)
+    row = (
+        db.query(MoveAnalysis.id)
+        .join(Game, Game.id == MoveAnalysis.game_id)
+        .filter(
+            Game.user_id == user_id,
+            Game.played_at >= since,
+            MoveAnalysis.is_player_move == 1,
+            MoveAnalysis.centipawn_loss >= MISTAKE_MIN_CPL,
+            MoveAnalysis.centipawn_loss <= MAX_PUZZLE_CPL,  # skip mate-score swings
+            MoveAnalysis.best_move_uci.isnot(None),
+        )
+        .order_by(
+            MoveAnalysis.centipawn_loss.desc(),
+            Game.played_at.desc(),
+            MoveAnalysis.move_number.asc(),
+        )
+        .first()
+    )
+    return row[0] if row else None
+
+
+@router.get("/stats/focus", response_model=FocusOut)
+def get_focus(
+    db: Session = Depends(get_db),
+    user: User = Depends(current_verified_user),
+):
+    """One request for the dashboard's focus, mistake-of-the-week and puzzles cards."""
+    subset = PatternEngine(db, user_id=user.id).generate_focus_subset()
+    games_analyzed = subset["games_analyzed"]
+
+    mistake = None
+    window = None
+    for days in MISTAKE_WINDOWS_DAYS:
+        mid = _mistake_of_window(db, user.id, days)
+        if mid is not None:
+            built = build_mistakes(db, user.id, [mid])
+            if built:
+                mistake, window = built[0], days
+                break
+
+    puzzles_due = (
+        db.query(func.count(PuzzleProgress.id))
+        .join(MoveAnalysis, PuzzleProgress.move_analysis_id == MoveAnalysis.id)
+        .filter(
+            PuzzleProgress.user_id == user.id,
+            PuzzleProgress.next_review <= datetime.utcnow(),
+            MoveAnalysis.centipawn_loss <= MAX_PUZZLE_CPL,
+        )
+        .scalar()
+        or 0
+    )
+
+    return FocusOut(
+        weakness=WeaknessInputs(**subset) if games_analyzed >= 1 else None,
+        mistake=mistake,
+        mistake_window_days=window,
+        puzzles_due=puzzles_due,
+        games_analyzed=games_analyzed,
     )

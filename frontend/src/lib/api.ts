@@ -207,6 +207,8 @@ export const api = {
   getOverview: () =>
     fetchAPI<import("./types").OverviewStats>("/stats/overview"),
 
+  getFocus: () => fetchAPI<import("./types").FocusOut>("/stats/focus"),
+
   // Patterns
   getPatterns: (filters?: import("./types").GameFilters) => {
     const query = filters ? "?" + new URLSearchParams(

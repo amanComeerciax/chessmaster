@@ -59,6 +59,22 @@ class PatternEngine:
             "games_analyzed": self._games_analyzed(),
         }
 
+    def generate_focus_subset(self) -> dict:
+        """Cheap subset of generate_report: only what the frontend weakness
+        headline selector reads (skips openings, examples, buckets)."""
+        self._platform = None
+        self._time_class = None
+        return {
+            "phase_accuracy": self._phase_accuracy(),
+            "missed_tactics": self._missed_tactics(),
+            "blunder_rate_normal": self._blunder_rate_by_time(trouble=False),
+            "blunder_rate_time_trouble": self._blunder_rate_by_time(trouble=True),
+            "white_stats": self._color_stats("white"),
+            "black_stats": self._color_stats("black"),
+            "endgame_conversion_rate": self._endgame_conversion(),
+            "games_analyzed": self._games_analyzed(),
+        }
+
     def _base_game_query(self):
         """Return a Game query pre-filtered by the authenticated user (always applied)."""
         return self.db.query(Game).filter(Game.user_id == self._user_id)

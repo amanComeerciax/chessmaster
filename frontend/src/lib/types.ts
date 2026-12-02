@@ -95,6 +95,27 @@ export interface OverviewStats {
   rating_estimates: RatingEstimate[];
 }
 
+/** Subset of PatternReport that weaknessHeadline.ts reads. */
+export type WeaknessInputs = Pick<
+  PatternReport,
+  | "phase_accuracy"
+  | "missed_tactics"
+  | "blunder_rate_normal"
+  | "blunder_rate_time_trouble"
+  | "white_stats"
+  | "black_stats"
+  | "endgame_conversion_rate"
+  | "games_analyzed"
+>;
+
+export interface FocusOut {
+  weakness: WeaknessInputs | null;
+  mistake: MistakeOut | null;
+  mistake_window_days: 7 | 30 | null;
+  puzzles_due: number;
+  games_analyzed: number;
+}
+
 export interface OpeningNode {
   eco: string;
   name: string;

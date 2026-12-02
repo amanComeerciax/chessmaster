@@ -172,6 +172,27 @@ class PatternReport(BaseModel):
     games_analyzed: int = 0
 
 
+class WeaknessInputs(BaseModel):
+    """Subset of PatternReport read by frontend/src/lib/weaknessHeadline.ts."""
+
+    phase_accuracy: dict[str, float]
+    missed_tactics: dict[str, int]
+    blunder_rate_normal: float
+    blunder_rate_time_trouble: float
+    white_stats: dict[str, float]
+    black_stats: dict[str, float]
+    endgame_conversion_rate: float
+    games_analyzed: int = 0
+
+
+class FocusOut(BaseModel):
+    weakness: WeaknessInputs | None
+    mistake: MistakeOut | None
+    mistake_window_days: int | None
+    puzzles_due: int
+    games_analyzed: int
+
+
 class ReportOut(BaseModel):
     id: int
     generated_at: datetime
