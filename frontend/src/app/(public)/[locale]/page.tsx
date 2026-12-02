@@ -246,8 +246,8 @@ function RatingTile({ month }: { month: ReturnType<typeof monthRatingChange> }) 
         {text}
       </p>
       {month && (
-        <p className="mt-1 text-xs text-gray-500 capitalize">
-          {month.platform === "chesscom" ? "Chess.com" : "Lichess"} {month.timeClass}
+        <p className="mt-1 text-xs text-gray-500">
+          {month.platform === "chesscom" ? "Chess.com" : "Lichess"} <span className="capitalize">{month.timeClass}</span>
         </p>
       )}
     </div>
