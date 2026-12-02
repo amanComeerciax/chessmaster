@@ -207,6 +207,7 @@ export interface PuzzleStats {
 
 export interface TimeTroubleZone {
   moves: number;
+  mistakes: number;
   blunder_rate: number;
   avg_cpl: number;
 }
@@ -252,6 +253,9 @@ export interface TimeManagementProfile {
   time_trouble_stats: Record<string, TimeTroubleZone>;
   overthink_moves: OverthinkMove[];
   underthink_blunders: UnderthinkBlunder[];
+  rushed_mistakes: MistakeOut[];
+  overthink_mistakes: MistakeOut[];
+  rushed_share: { rushed: number; total: number };
   avg_time_by_classification: Record<string, number>;
   time_class_breakdown: TimeClassBreakdown[];
   games_with_clock_data: number;

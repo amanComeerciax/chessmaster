@@ -179,6 +179,9 @@ class TestTimeManagementService:
             "avg_time_by_classification",
             "time_class_breakdown",
             "games_with_clock_data",
+            "rushed_mistakes",
+            "overthink_mistakes",
+            "rushed_share",
         }
         assert set(profile.keys()) == expected_keys
 
@@ -219,3 +222,138 @@ class TestTimeManagementAPI:
         assert "critical" in stats
         assert "normal" in stats
         assert stats["critical"]["moves"] == 1
+
+
+# ── MistakeOut rows / rushed share (phase 6a) ────────────────────────────────
+
+OTHER_USER_ID = "00000000-0000-0000-0000-0000000000ff"
+
+
+def _seed_clock_game(db, gid, clocks, *, mistakes=(), **game_kw):
+    """Player plies 0,2,4,... with given clocks; `mistakes` = indices that are big blunders.
+    Also adds opponent replies at odd plies so refutation exists."""
+    make_game(db, id=gid, platform_id=gid, **game_kw)
+    uid = game_kw.get("user_id", TEST_USER_ID)
+    assert uid
+    out = []
+    for i, tr in enumerate(clocks):
+        big = i in mistakes
+        out.append(make_move_analysis(
+            db, game_id=gid, move_number=i * 2, time_remaining=tr,
+            classification="blunder" if big else "good",
+            centipawn_loss=250.0 - i if big else 5.0,
+            game_phase="middlegame",
+        ))
+        make_move_analysis(db, game_id=gid, move_number=i * 2 + 1, is_player_move=0, time_remaining=None)
+    return out
+
+
+class TestRushedMistakes:
+
+    def test_rows_shape_and_legacy_unchanged(self, db):
+        rows = _seed_clock_game(db, "g1", [300, 290, 288], mistakes=(2,))
+        profile = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()
+
+        assert len(profile["rushed_mistakes"]) == 1
+        r = profile["rushed_mistakes"][0]
+        assert r["move_analysis_id"] == rows[2].id
+        assert r["fen_before"] and r["move_uci"] == "e2e4"
+        assert r["refutation_uci"] == "e2e4"  # next ply exists
+        assert r["time_spent"] == 2.0
+        assert r["time_remaining"] == 288
+        assert r["move_number"] == 4  # ply index, not legacy full-move
+
+        legacy = profile["underthink_blunders"]
+        assert len(legacy) == 1
+        assert set(legacy[0]) == {"game_id", "move_number", "move_san", "best_move_san",
+                                  "time_spent", "cpl", "phase", "opponent"}
+        assert legacy[0]["move_number"] == 3  # 4 // 2 + 1
+        assert legacy[0]["time_spent"] == 2.0
+
+    def test_no_refutation_when_last_ply(self, db):
+        make_game(db, id="g1", platform_id="g1")
+        make_move_analysis(db, game_id="g1", move_number=0, time_remaining=300)
+        make_move_analysis(db, game_id="g1", move_number=2, time_remaining=297,
+                           classification="blunder", centipawn_loss=300.0)
+        r = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()["rushed_mistakes"][0]
+        assert r["refutation_uci"] is None
+
+    def test_order_matches_legacy_cpl_desc(self, db):
+        _seed_clock_game(db, "g1", [300, 298, 296], mistakes=(1, 2))
+        make_game(db, id="g2", platform_id="g2")
+        make_move_analysis(db, game_id="g2", move_number=0, time_remaining=300)
+        make_move_analysis(db, game_id="g2", move_number=2, time_remaining=297,
+                           classification="blunder", centipawn_loss=900.0)
+        profile = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()
+        cpls = [r["centipawn_loss"] for r in profile["rushed_mistakes"]]
+        assert cpls == [u["cpl"] for u in profile["underthink_blunders"]]
+        assert cpls == sorted(cpls, reverse=True) and cpls[0] == 900.0
+        assert [r["game_id"] for r in profile["rushed_mistakes"]] == [
+            u["game_id"] for u in profile["underthink_blunders"]]
+
+    def test_limit_ten_but_share_counts_all(self, db):
+        for n in range(12):
+            _seed_clock_game(db, f"g{n}", [300, 298], mistakes=(1,))
+        profile = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()
+        assert len(profile["rushed_mistakes"]) == 10
+        assert profile["rushed_share"] == {"rushed": 12, "total": 12}
+
+    def test_overthink_mistakes_match_legacy(self, db):
+        make_game(db, id="g1", platform_id="g1")
+        make_move_analysis(db, game_id="g1", move_number=0, time_remaining=300, game_phase="opening")
+        make_move_analysis(db, game_id="g1", move_number=2, time_remaining=270, game_phase="opening")  # 30s
+        make_move_analysis(db, game_id="g1", move_number=4, time_remaining=250, game_phase="opening")  # 20s
+        make_move_analysis(db, game_id="g1", move_number=6, time_remaining=245, game_phase="opening")  # 5s, excluded
+        profile = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()
+        legacy = profile["overthink_moves"]
+        assert [o["time_spent"] for o in legacy] == [30.0, 20.0]
+        assert set(legacy[0]) == {"game_id", "move_number", "move_san", "time_spent", "cpl", "phase"}
+        new = profile["overthink_mistakes"]
+        assert [o["time_spent"] for o in new] == [30.0, 20.0]
+        assert new[0]["fen_before"] and new[0]["move_uci"] and new[0]["time_remaining"] == 270
+
+    def test_rushed_share_counts(self, db):
+        # g1: first-move mistake (not counted), 2s rushed, 12s slow
+        _seed_clock_game(db, "g1", [300, 298, 286], mistakes=(0, 1, 2))
+        # small cpl blunder ignored, plain good move ignored
+        make_game(db, id="g2", platform_id="g2")
+        make_move_analysis(db, game_id="g2", move_number=0, time_remaining=300)
+        make_move_analysis(db, game_id="g2", move_number=2, time_remaining=299,
+                           classification="blunder", centipawn_loss=50.0)
+        profile = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()
+        assert profile["rushed_share"] == {"rushed": 1, "total": 2}
+
+    def test_share_empty(self, db):
+        profile = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()
+        assert profile["rushed_share"] == {"rushed": 0, "total": 0}
+        assert profile["rushed_mistakes"] == [] and profile["overthink_mistakes"] == []
+
+    def test_filters_and_tenant_isolation(self, db):
+        from app.auth.models import User
+        db.add(User(id=OTHER_USER_ID, email="o@example.com", hashed_password="x"))
+        db.commit()
+        _seed_clock_game(db, "g1", [300, 298], mistakes=(1,), platform="chesscom", time_class="rapid")
+        _seed_clock_game(db, "g2", [300, 298], mistakes=(1,), platform="lichess", time_class="blitz")
+        _seed_clock_game(db, "g3", [300, 298], mistakes=(1,), user_id=OTHER_USER_ID)
+        svc = TimeManagementService(db, user_id=TEST_USER_ID)
+
+        all_ = svc.get_profile()
+        assert {r["game_id"] for r in all_["rushed_mistakes"]} == {"g1", "g2"}
+        assert all_["rushed_share"] == {"rushed": 2, "total": 2}
+
+        p = svc.get_profile(platform="lichess")
+        assert [r["game_id"] for r in p["rushed_mistakes"]] == ["g2"]
+        assert p["rushed_share"] == {"rushed": 1, "total": 1}
+
+        p = svc.get_profile(time_class="rapid")
+        assert [r["game_id"] for r in p["rushed_mistakes"]] == ["g1"]
+
+    def test_zone_mistakes_count(self, db):
+        make_game(db, id="g1")
+        make_move_analysis(db, game_id="g1", move_number=0, time_remaining=20, classification="blunder", centipawn_loss=200)
+        make_move_analysis(db, game_id="g1", move_number=2, time_remaining=15, classification="mistake", centipawn_loss=150)
+        make_move_analysis(db, game_id="g1", move_number=4, time_remaining=120, classification="good")
+        zones = TimeManagementService(db, user_id=TEST_USER_ID).get_profile()["time_trouble_stats"]
+        assert zones["critical"]["mistakes"] == 2
+        assert zones["normal"]["mistakes"] == 0
+        assert {"moves", "blunder_rate", "avg_cpl"} <= set(zones["critical"])
