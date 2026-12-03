@@ -28,6 +28,7 @@ class GameSummary(BaseModel):
     accuracy: float | None = None
     accuracy_source: Literal["chessint", "platform"] | None = None
     is_analyzed: bool = False
+    review_flag: Literal["threw_win", "comeback"] | None = None
 
     class Config:
         from_attributes = True

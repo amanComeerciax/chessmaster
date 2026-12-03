@@ -21,6 +21,7 @@ export interface GameSummary {
   accuracy: number | null;
   accuracy_source: "chessint" | "platform" | null;
   is_analyzed: boolean;
+  review_flag: "threw_win" | "comeback" | null;
 }
 
 export interface MoveAnalysis {
