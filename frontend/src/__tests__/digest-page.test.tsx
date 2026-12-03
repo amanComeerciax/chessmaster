@@ -199,4 +199,36 @@ describe("DigestPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Could not copy"));
   });
+
+  it("uses period wording, not week, when days is not 7", async () => {
+    (api.getDigest as jest.Mock).mockResolvedValue(report({ period_days: 30 }));
+    const { container } = render(<DigestPage />);
+    await screen.findByText("A better week: you won more and you played more accurately.");
+    fireEvent.change(screen.getByLabelText("Time period"), { target: { value: "30" } });
+    expect(await screen.findByText("A better period: you won more and you played more accurately.")).toBeInTheDocument();
+    expect(screen.getByText("How was this period?")).toBeInTheDocument();
+    expect(screen.getByText("Digest")).toBeInTheDocument();
+    expect(screen.getByTestId("tile-wins")).toHaveTextContent("3 more than the period before");
+    expect(container.textContent ?? "").not.toMatch(/week/i);
+  });
+
+  it("shows a load error with retry instead of the no-games state", async () => {
+    (api.getDigest as jest.Mock).mockRejectedValueOnce(new Error("boom")).mockResolvedValue(report());
+    render(<DigestPage />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load your digest. Please try again.");
+    expect(screen.queryByText(/No games/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("A better week: you won more and you played more accurately.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("a successful report with 0 games still shows the low-data state, not an error", async () => {
+    (api.getDigest as jest.Mock).mockResolvedValue(
+      report({ summary: { ...report().summary, total_games: 0, wins: 0, losses: 0, draws: 0 } }),
+    );
+    render(<DigestPage />);
+    await waitFor(() => expect(api.getDigest).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.queryByTestId("tiles-section")).not.toBeInTheDocument();
+  });
 });

@@ -79,13 +79,26 @@ export default function DigestPage() {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [failed, setFailed] = useState(false);
+  const reqId = useRef(0);
+
   const loadData = useCallback(() => {
+    const id = ++reqId.current;
     setLoading(true);
+    setFailed(false);
     api
       .getDigest({ days, ...filters })
-      .then(setReport)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .then((r) => {
+        if (id !== reqId.current) return;
+        setReport(r);
+      })
+      .catch(() => {
+        if (id !== reqId.current) return;
+        setFailed(true);
+      })
+      .finally(() => {
+        if (id === reqId.current) setLoading(false);
+      });
   }, [days, filters]);
 
   useEffect(() => {
@@ -99,9 +112,14 @@ export default function DigestPage() {
     [],
   );
 
+  const week = days === 7;
+  // Week wording for the 7-day default, period wording otherwise.
+  const w = (key: string, values?: Record<string, string | number>) =>
+    t(week ? key : `${key}Period`, values);
+
   const header = (subtitle?: string) => (
     <PageHeader
-      title={t("title")}
+      title={w("title")}
       subtitle={subtitle}
       action={
         <div className="flex flex-wrap items-center gap-3">
@@ -114,6 +132,24 @@ export default function DigestPage() {
 
   if (loading) return <DigestSkeleton />;
 
+  if (failed) {
+    return (
+      <div className="space-y-6">
+        {header()}
+        <div role="alert" className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+          <p className="text-sm text-white/70">{t("loadError.message")}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"
+          >
+            {t("loadError.retry")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const total = num(report?.summary?.total_games);
   if (!report || total === 0) {
     return (
@@ -123,7 +159,7 @@ export default function DigestPage() {
           have={0}
           need={ANALYZED_MIN}
           unit="analyzedGames"
-          unlocks={t("unlocks")}
+          unlocks={w("unlocks")}
           action={{ label: tn("syncMore"), href: "/games" }}
         />
       </div>
@@ -133,7 +169,6 @@ export default function DigestPage() {
   const s = report.summary;
   const a = report.accuracy;
   const imp = report.improvement;
-  const week = days === 7;
   const refThan = t(week ? "ref.weekThan" : "ref.periodThan");
   const refIn = t(week ? "ref.weekIn" : "ref.periodIn");
 
@@ -144,9 +179,9 @@ export default function DigestPage() {
     const side = h.kind === "better" ? "good" : "bad";
     const words = h.parts.map((p) => t(`answer.${side}.${p}`));
     const parts = words.length === 2 ? t("answer.join", { a: words[0], b: words[1] }) : words[0];
-    answer = t(`answer.${h.kind}`, { parts });
+    answer = w(`answer.${h.kind}`, { parts });
   } else {
-    answer = t(`answer.${h.kind}`);
+    answer = w(`answer.${h.kind}`);
   }
   const headlineAction: NextStepProps | undefined =
     h.kind === "notEnough" ? { label: tn("analyzeMore"), href: "/games" } : undefined;
@@ -173,7 +208,7 @@ export default function DigestPage() {
   if (mistake) {
     const motif = (mistake.tactical_motifs ?? []).find((m) => MOTIF_ID[m] && tm.has(`${MOTIF_ID[m]}.name`));
     const phase = PHASES.includes(mistake.game_phase) ? mistake.game_phase : null;
-    const reason = t("goal.fromMistake");
+    const reason = w("goal.fromMistake");
     if (motif) {
       goal = { label: tn("practiseMotif", { motif: tm(`${MOTIF_ID[motif]}.name`) }), href: puzzlesHref({ motif }), reason };
     } else if (phase) {
@@ -184,7 +219,7 @@ export default function DigestPage() {
   } else if (bmpg !== null && bmpg >= BIG_MISTAKES_GOAL_MIN) {
     goal = { label: tn("practise"), href: puzzlesHref(), reason: t("goal.manyBigMistakes", { n: one(bmpg) }) };
   } else {
-    goal = { label: t("goal.playMore"), href: "/games", reason: t("goal.moreGames") };
+    goal = { label: t("goal.playMore"), href: "/games", reason: w("goal.moreGames") };
   }
 
   // ---- copy summary ----
@@ -194,7 +229,7 @@ export default function DigestPage() {
 
   function summaryText(): string {
     const lines = [
-      t("copy.title", { start: fmtDate(report!.period_start), end: fmtDate(report!.period_end) }),
+      w("copy.title", { start: fmtDate(report!.period_start), end: fmtDate(report!.period_end) }),
       answer,
       t("copy.line", { label: t("vsLast.wins"), value: s.wins, delta: tileWords("wins", h.tiles.wins, imp?.wins_change) }),
       t("copy.line", {
@@ -239,12 +274,12 @@ export default function DigestPage() {
         have={num(a.analyzed_games)}
         need={ANALYZED_MIN}
         unit="analyzedGames"
-        unlocks={t("unlocks")}
+        unlocks={w("unlocks")}
         action={{ label: tn("analyzeMore"), href: "/games" }}
       />
 
       <div className="space-y-8">
-        <PageAnswer question={t("question")} answer={answer} tone={h.tone} action={headlineAction} />
+        <PageAnswer question={w("question")} answer={answer} tone={h.tone} action={headlineAction} />
 
         {/* Week-over-week tiles */}
         <section className="space-y-3" data-testid="tiles-section">
@@ -285,12 +320,12 @@ export default function DigestPage() {
         {/* Best moment / moment to learn from */}
         {(best || mistake) && (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-            {best && <BestMoment move={best} />}
+            {best && <BestMoment move={best} week={week} />}
             {mistake && (
               <section className="space-y-3" data-testid="learn-section">
                 <div>
                   <h2 className="text-lg font-semibold text-white">{t("learnMoment.title")}</h2>
-                  <p className="mt-0.5 text-sm text-white/60">{t("learnMoment.subtitle")}</p>
+                  <p className="mt-0.5 text-sm text-white/60">{w("learnMoment.subtitle")}</p>
                 </div>
                 <MistakeCard mistake={toCardMistake(mistake)} defaultMode="try" />
               </section>
@@ -301,7 +336,7 @@ export default function DigestPage() {
         {/* Openings */}
         {openings.length > 0 && (
           <section className="space-y-3" data-testid="openings-section">
-            <h2 className="text-lg font-semibold text-white">{t("openings.title")}</h2>
+            <h2 className="text-lg font-semibold text-white">{w("openings.title")}</h2>
             <ul className="surface-card divide-y divide-white/5 rounded-2xl">
               {openings.map((o, i) => (
                 <OpeningRow key={`${o.eco}-${i}`} o={o} result={wld(o)} />
@@ -312,7 +347,7 @@ export default function DigestPage() {
 
         {/* Goal */}
         <section className="space-y-3" data-testid="goal-section">
-          <h2 className="text-lg font-semibold text-white">{t("goal.title")}</h2>
+          <h2 className="text-lg font-semibold text-white">{w("goal.title")}</h2>
           <div className="surface-card rounded-2xl p-5">
             <NextStep {...goal} />
           </div>
@@ -323,7 +358,7 @@ export default function DigestPage() {
           <ShowNumbers>
             <div className="space-y-4 text-sm text-white/75">
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                <dt className="text-white/50">{t("numbers.games")}</dt>
+                <dt className="text-white/50">{w("numbers.games")}</dt>
                 <dd>{total}</dd>
                 <dt className="text-white/50">{t("numbers.blunders")}</dt>
                 <dd>{num(a.blunders)}</dd>
@@ -420,7 +455,7 @@ function Tile({
   );
 }
 
-function BestMoment({ move }: { move: MistakeOut }) {
+function BestMoment({ move, week }: { move: MistakeOut; week: boolean }) {
   const t = useTranslations("digest");
   const tc = useTranslations("mistakeCard");
   const from = (move.move_uci ?? "").slice(0, 2);
@@ -432,7 +467,7 @@ function BestMoment({ move }: { move: MistakeOut }) {
     <section className="space-y-3" data-testid="best-section">
       <div>
         <h2 className="text-lg font-semibold text-white">{t("bestMoment.title")}</h2>
-        <p className="mt-0.5 text-sm text-white/60">{t("bestMoment.subtitle")}</p>
+        <p className="mt-0.5 text-sm text-white/60">{t(week ? "bestMoment.subtitle" : "bestMoment.subtitlePeriod")}</p>
       </div>
       <div className="surface-card space-y-3 rounded-2xl p-4">
         <MoveBoard

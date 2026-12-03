@@ -1493,7 +1493,11 @@
         "wins": "you won less",
         "accuracy": "you played less accurately",
         "bigMistakes": "you made more big mistakes"
-      }
+      },
+      "betterPeriod": "A better period: {parts}.",
+      "worsePeriod": "A tougher period: {parts}.",
+      "samePeriod": "About the same as the period before.",
+      "notEnoughPeriod": "Not enough games yet to compare with the period before."
     },
     "ref": {
       "weekThan": "last week",
@@ -1534,25 +1538,31 @@
       "subtitle": "A strong move you played this week.",
       "great": "You found {move}, a great move.",
       "brilliant": "You found {move}, a brilliant move.",
-      "aria": "Board before your move {move}"
+      "aria": "Board before your move {move}",
+      "subtitlePeriod": "A strong move you played in this period."
     },
     "learnMoment": {
       "title": "Moment to learn from",
-      "subtitle": "Your costliest move this week. Can you find a better one?"
+      "subtitle": "Your costliest move this week. Can you find a better one?",
+      "subtitlePeriod": "Your costliest move in this period. Can you find a better one?"
     },
     "openings": {
       "title": "Openings this week",
       "games": "{count, plural, one {# game} other {# games}}",
       "result": "{wins} won, {draws} drawn, {losses} lost",
       "aria": "{name}: {result}",
-      "unknown": "Unknown opening"
+      "unknown": "Unknown opening",
+      "titlePeriod": "Openings in this period"
     },
     "goal": {
       "title": "This week's goal",
       "fromMistake": "Based on your costliest move this week.",
       "manyBigMistakes": "You averaged {n} big mistakes per game. Puzzles help you spot them sooner.",
       "moreGames": "Play and analyze a few more games so we can compare your weeks.",
-      "playMore": "Play and analyze more games"
+      "playMore": "Play and analyze more games",
+      "titlePeriod": "Your goal for the next period",
+      "fromMistakePeriod": "Based on your costliest move in this period.",
+      "moreGamesPeriod": "Play and analyze a few more games so we can compare your periods."
     },
     "numbers": {
       "blunders": "Blunders",
@@ -1563,7 +1573,8 @@
       "bestWin": "Best win",
       "upset": "Upset",
       "longestGame": "Longest game",
-      "open": "Open game"
+      "open": "Open game",
+      "gamesPeriod": "Games in this period"
     },
     "unlocks": "how your weeks compare",
     "empty": {
@@ -1576,7 +1587,15 @@
     "copy": {
       "title": "ChessInt weekly digest, {start} to {end}",
       "line": "{label}: {value} ({delta})",
-      "opening": "Most played opening: {name}, {games}"
+      "opening": "Most played opening: {name}, {games}",
+      "titlePeriod": "ChessInt digest, {start} to {end}"
+    },
+    "titlePeriod": "Digest",
+    "questionPeriod": "How was this period?",
+    "unlocksPeriod": "how your periods compare",
+    "loadError": {
+      "message": "We could not load your digest. Please try again.",
+      "retry": "Try again"
     }
   }
 }
