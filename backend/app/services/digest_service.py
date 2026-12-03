@@ -284,8 +284,9 @@ class DigestService:
 
         # Best win (highest rated opponent beaten)
         wins = [g for g in games if g.result == "win"]
-        if wins:
-            best_win = max(wins, key=lambda g: g.opponent_rating or 0)
+        rated_wins = [g for g in wins if g.opponent_rating]  # 0 = unknown
+        if rated_wins:
+            best_win = max(rated_wins, key=lambda g: g.opponent_rating)
             highlights.append({
                 "type": "best_win",
                 "game_id": best_win.id,

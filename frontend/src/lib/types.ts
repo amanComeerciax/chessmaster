@@ -326,7 +326,7 @@ export interface SessionGame {
   game_id?: string | null;
   game_number: number;
   result: string;
-  rating: number;
+  rating: number | null;
   blunder_rate: number;
   big_mistakes?: number;
   cumulative_losses: number;

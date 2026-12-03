@@ -266,14 +266,17 @@ class TiltDetector:
                     "game_id": g.id,
                     "game_number": i + 1,
                     "result": g.result,
-                    "rating": g.player_rating,
+                    "rating": g.player_rating or None,  # 0 = unknown
                     "blunder_rate": blunder_rate,
                     "big_mistakes": st.get("big", 0),
                     "cumulative_losses": cumulative_losses,
                 })
 
-            first_rating = session[0].player_rating
-            last_rating = session[-1].player_rating
+            rated = [g for g in session if g.player_rating]  # 0 = unknown
+            if len(rated) >= 2:
+                rating_change = rated[-1].player_rating - rated[0].player_rating
+            else:
+                rating_change = 0
             wins = sum(1 for g in session if g.result == "win")
             losses = sum(1 for g in session if g.result == "loss")
 
@@ -282,7 +285,7 @@ class TiltDetector:
                 "game_count": len(session),
                 "wins": wins,
                 "losses": losses,
-                "rating_change": last_rating - first_rating,
+                "rating_change": rating_change,
                 "games": games_data,
                 "worst_move": None,
                 "_game_ids": [g.id for g in session],
@@ -343,12 +346,16 @@ class TiltDetector:
             if len(session) < 3:
                 continue
 
-            peak_rating = session[0].player_rating
-            max_drop = 0
-            drop_start = session[0]
-            drop_end = session[0]
+            rated = [g for g in session if g.player_rating]  # 0 = unknown
+            if len(rated) < 2:
+                continue
 
-            for g in session:
+            peak_rating = rated[0].player_rating
+            max_drop = 0
+            drop_start = rated[0]
+            drop_end = rated[0]
+
+            for g in rated:
                 if g.player_rating > peak_rating:
                     peak_rating = g.player_rating
                     drop_start = g

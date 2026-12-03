@@ -268,6 +268,7 @@ class RatingPredictor:
         q = self.db.query(Game).filter(
             Game.played_at.isnot(None),
             Game.player_rating.isnot(None),
+            Game.player_rating > 0,  # 0 = unknown rating (e.g. imported PGN)
             Game.user_id == self._user_id,
         )
         if platform:

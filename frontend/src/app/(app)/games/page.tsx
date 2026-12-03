@@ -269,7 +269,7 @@ export default function GamesPage() {
                     {resultPill(game)}
                   </td>
                   <td className="p-4 text-center text-gray-300 font-mono text-sm">
-                    {game.player_rating}
+                    {game.player_rating || "–"}
                   </td>
                   <td className="p-4 text-center text-gray-400">
                     <div className="flex justify-center">{accuracyOrAnalyze(game)}</div>
@@ -301,7 +301,7 @@ export default function GamesPage() {
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
                 <span>{formatDate(game.played_at)}</span>
-                <span className="font-mono">{game.player_rating}</span>
+                <span className="font-mono">{game.player_rating || "–"}</span>
                 <span className="rounded bg-gray-800/50 px-1.5 py-0.5">
                   {platformName(game.platform)}
                 </span>

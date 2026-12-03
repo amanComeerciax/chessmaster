@@ -206,6 +206,7 @@ class PeerComparisonService:
             Game.user_id == self._user_id,
             Game.played_at.isnot(None),
             Game.player_rating.isnot(None),
+            Game.player_rating > 0,  # 0 = unknown rating
         )
         if platform:
             q = q.filter(Game.platform == platform)

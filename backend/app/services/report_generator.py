@@ -236,7 +236,7 @@ class ReportGenerator:
         if total_games == 0:
             raise RuntimeError("No games found. Sync games first.")
 
-        ratings = [g.player_rating for g in games]
+        ratings = [g.player_rating for g in games if g.player_rating]
         platforms = {}
         for g in games:
             platforms[g.platform] = platforms.get(g.platform, 0) + 1
@@ -247,8 +247,8 @@ class ReportGenerator:
 
         user_prompt = self._build_prompt(
             total_games=total_games,
-            min_rating=min(ratings),
-            max_rating=max(ratings),
+            min_rating=min(ratings) if ratings else None,
+            max_rating=max(ratings) if ratings else None,
             platforms=platforms,
             first_game=first_game,
             last_game=last_game,
@@ -406,8 +406,13 @@ class ReportGenerator:
         black = patterns.get("black_stats", {})
         blunder_buckets = patterns.get("blunder_by_move_bucket", {})
 
+        if kwargs.get("min_rating") and kwargs.get("max_rating"):
+            rating_range = f"{kwargs['min_rating']}-{kwargs['max_rating']}"
+        else:
+            rating_range = "unknown"
+
         return f"""## Player Profile
-- Rating range: {kwargs['min_rating']}-{kwargs['max_rating']}
+- Rating range: {rating_range}
 - Games analyzed: {kwargs['total_games']} ({', '.join(f'{p}: {c}' for p, c in kwargs['platforms'].items())})
 - Date range: {kwargs['first_game']} to {kwargs['last_game']}
 
