@@ -662,6 +662,32 @@ export interface PeerMetric {
   difference_pct: number;
   suffix: string;
   verdict: string;
+  key?: string;
+  higher_is_better?: boolean | null;
+}
+
+export type PeerVerdict = "ahead" | "same" | "behind" | "not_enough";
+
+export interface PeerRow {
+  key: string;
+  higher_is_better: boolean;
+  your_value: number | null;
+  peer_value: number;
+  score: number | null;
+  verdict: PeerVerdict;
+}
+
+export interface PeerBlock {
+  band: string;
+  band_low: number;
+  band_high: number | null;
+  rating: number;
+  games: number;
+  analyzed_games: number;
+  source: "estimate";
+  rows: PeerRow[];
+  edge: string[];
+  gap: string[];
 }
 
 export interface PeerComparisonReport {
@@ -672,4 +698,6 @@ export interface PeerComparisonReport {
   strengths: string[];
   weaknesses: string[];
   recommendations: string[];
+  pool?: { platform: string; time_class: string } | null;
+  peer?: PeerBlock | null;
 }

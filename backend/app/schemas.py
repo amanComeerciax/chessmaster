@@ -601,6 +601,35 @@ class PeerMetric(BaseModel):
     difference_pct: float
     suffix: str
     verdict: str
+    key: str = ""
+    higher_is_better: bool | None = None
+
+
+class PeerRow(BaseModel):
+    key: str
+    higher_is_better: bool
+    your_value: float | None = None
+    peer_value: float
+    score: float | None = None
+    verdict: str  # ahead / same / behind / not_enough
+
+
+class PeerPool(BaseModel):
+    platform: str
+    time_class: str
+
+
+class PeerBlock(BaseModel):
+    band: str
+    band_low: int
+    band_high: int | None = None
+    rating: int
+    games: int
+    analyzed_games: int
+    source: str = "estimate"
+    rows: list[PeerRow]
+    edge: list[str] = []
+    gap: list[str] = []
 
 
 class PeerComparisonReport(BaseModel):
@@ -611,3 +640,5 @@ class PeerComparisonReport(BaseModel):
     strengths: list[str]
     weaknesses: list[str]
     recommendations: list[str]
+    pool: PeerPool | None = None
+    peer: PeerBlock | None = None

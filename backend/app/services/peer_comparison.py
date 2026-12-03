@@ -1,8 +1,9 @@
 """Peer Comparison: compare user stats against typical players at their rating band."""
 
 from collections import defaultdict
+from datetime import timedelta
 
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from ..models import Game, MoveAnalysis
@@ -96,6 +97,43 @@ BENCHMARKS = {
 }
 
 
+POOL_WINDOW_DAYS = 180
+MIN_POOL_GAMES = 5
+MIN_PHASE_MOVES = 100
+MIN_WIN_GAMES = 20
+SAME_BAND = 0.10
+SAME_WIN_POINTS = 3.0
+SCORE_CAP = 0.5
+PEER_WIN_RATE = 50.0
+
+# (key, higher_is_better) for the legacy rows; None = neutral.
+LEGACY_DIRECTION = {
+    "blunder_rate": False,
+    "avg_cpl": False,
+    "opening_cpl": False,
+    "middlegame_cpl": False,
+    "endgame_cpl": False,
+    "win_rate": True,
+    "avg_game_length": None,
+}
+
+# Rows of the pool-aware peer comparison: (key, higher_is_better).
+PEER_ROWS = [
+    ("blunder_rate", False),
+    ("opening", False),
+    ("middlegame", False),
+    ("endgame", False),
+    ("win_rate", True),
+]
+
+
+def _band_bounds(band: str) -> tuple[int, int | None]:
+    if band.endswith("+"):
+        return int(band[:-1]), None
+    low, high = band.split("-")
+    return int(low), int(high)
+
+
 def _get_rating_band(rating: int) -> str:
     if rating < 600:
         return "0-600"
@@ -142,6 +180,8 @@ class PeerComparisonService:
         comparisons = self._build_comparisons(user_stats, benchmark)
         strengths, weaknesses = self._classify(comparisons)
 
+        pool, peer = self._build_peer(platform, time_class)
+
         return {
             "rating_band": band,
             "avg_rating": rating,
@@ -152,7 +192,155 @@ class PeerComparisonService:
             "recommendations": self._generate_recommendations(
                 comparisons, strengths, weaknesses, band
             ),
+            "pool": pool,
+            "peer": peer,
         }
+
+    # ── Pool-aware peer comparison ──
+
+    def _build_peer(
+        self, platform: str | None, time_class: str | None
+    ) -> tuple[dict | None, dict | None]:
+        q = self.db.query(Game).filter(Game.user_id == self._user_id)
+        if platform:
+            q = q.filter(Game.platform == platform)
+        if time_class:
+            q = q.filter(Game.time_class == time_class)
+        games = q.order_by(Game.played_at).all()
+        if not games:
+            return None, None
+
+        cutoff = games[-1].played_at - timedelta(days=POOL_WINDOW_DAYS)
+        groups: dict[tuple, list] = defaultdict(list)
+        for g in games:
+            if g.played_at >= cutoff:
+                groups[(g.platform, g.time_class)].append(g)
+        # most games; ties -> pool with the latest game
+        key = max(
+            groups,
+            key=lambda k: (len(groups[k]), groups[k][-1].played_at),
+        )
+        pool_games = groups[key]
+        pool = {"platform": key[0], "time_class": key[1]}
+        if len(pool_games) < MIN_POOL_GAMES:
+            return pool, None
+
+        rating = pool_games[-1].player_rating
+        band = _get_rating_band(rating)
+        low, high = _band_bounds(band)
+        benchmark = BENCHMARKS[band]
+
+        phase_stats, analyzed = self._pool_move_stats([g.id for g in pool_games])
+        wins = sum(1 for g in pool_games if g.result == "win")
+        win_rate = wins / len(pool_games) * 100
+
+        total_moves = sum(v["moves"] for v in phase_stats.values())
+        total_blunders = sum(v["blunders"] for v in phase_stats.values())
+
+        values: dict[str, tuple[float | None, float]] = {}
+        values["blunder_rate"] = (
+            round(total_blunders / total_moves * 100, 1)
+            if total_moves >= MIN_PHASE_MOVES else None,
+            benchmark["blunder_rate"],
+        )
+        for phase in ("opening", "middlegame", "endgame"):
+            st = phase_stats.get(phase)
+            values[phase] = (
+                round(st["cpl_sum"] / st["moves"], 1)
+                if st and st["moves"] >= MIN_PHASE_MOVES else None,
+                benchmark[f"{phase}_cpl"],
+            )
+        values["win_rate"] = (
+            round(win_rate, 1) if len(pool_games) >= MIN_WIN_GAMES else None,
+            PEER_WIN_RATE,
+        )
+
+        rows = [
+            self._peer_row(k, hib, *values[k]) for k, hib in PEER_ROWS
+        ]
+        ahead = sorted(
+            (r for r in rows if r["verdict"] == "ahead"),
+            key=lambda r: -r["score"],
+        )
+        behind = sorted(
+            (r for r in rows if r["verdict"] == "behind"),
+            key=lambda r: r["score"],
+        )
+        peer = {
+            "band": band,
+            "band_low": low,
+            "band_high": high,
+            "rating": rating,
+            "games": len(pool_games),
+            "analyzed_games": analyzed,
+            "source": "estimate",
+            "rows": rows,
+            "edge": [r["key"] for r in ahead[:3]],
+            "gap": [r["key"] for r in behind[:3]],
+        }
+        return pool, peer
+
+    @staticmethod
+    def _peer_row(
+        key: str, higher_is_better: bool, your: float | None, peer_value: float
+    ) -> dict:
+        row = {
+            "key": key,
+            "higher_is_better": higher_is_better,
+            "your_value": your,
+            "peer_value": peer_value,
+            "score": None,
+            "verdict": "not_enough",
+        }
+        if your is None:
+            return row
+        rel = (your - peer_value) / peer_value
+        if not higher_is_better:
+            rel = -rel
+        row["score"] = round(max(-1.0, min(1.0, rel / SCORE_CAP)), 2)
+        if key == "win_rate":
+            diff = your - peer_value
+            same = abs(diff) <= SAME_WIN_POINTS
+            better = diff > 0
+        else:
+            same = abs(rel) <= SAME_BAND
+            better = rel > 0
+        row["verdict"] = "same" if same else "ahead" if better else "behind"
+        return row
+
+    def _pool_move_stats(self, game_ids: list[str]) -> tuple[dict, int]:
+        """Player-move stats per phase in ONE grouped query (constant query count)."""
+        rows = (
+            self.db.query(
+                MoveAnalysis.game_phase,
+                func.count(MoveAnalysis.id),
+                func.sum(case((MoveAnalysis.classification == "blunder", 1), else_=0)),
+                func.sum(MoveAnalysis.centipawn_loss),
+            )
+            .filter(
+                MoveAnalysis.game_id.in_(game_ids),
+                MoveAnalysis.is_player_move == 1,
+            )
+            .group_by(MoveAnalysis.game_phase)
+            .all()
+        )
+        stats = {
+            (phase or ""): {
+                "moves": int(n or 0),
+                "blunders": int(b or 0),
+                "cpl_sum": float(c or 0),
+            }
+            for phase, n, b, c in rows
+        }
+        analyzed_q = (
+            self.db.query(func.count(func.distinct(MoveAnalysis.game_id)))
+            .filter(
+                MoveAnalysis.game_id.in_(game_ids),
+                MoveAnalysis.is_player_move == 1,
+            )
+            .scalar()
+        )
+        return stats, int(analyzed_q or 0)
 
     def _compute_user_stats(
         self,
@@ -267,6 +455,8 @@ class PeerComparisonService:
 
             comparisons.append({
                 "metric": label,
+                "key": key,
+                "higher_is_better": LEGACY_DIRECTION[key],
                 "your_value": user_val,
                 "peer_average": bench_val,
                 "difference_pct": diff_pct,
@@ -356,4 +546,6 @@ class PeerComparisonService:
             "recommendations": [
                 "Not enough analyzed games for comparison. Play and analyze at least 5 games."
             ],
+            "pool": None,
+            "peer": None,
         }

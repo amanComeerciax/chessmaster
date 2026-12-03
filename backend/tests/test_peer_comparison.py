@@ -180,3 +180,214 @@ class TestPeerAPI:
         resp = verified_user_client.get("/api/peer-comparison?time_class=rapid")
         assert resp.status_code == 200
         assert resp.json()["games_analyzed"] == 0
+
+
+
+# ── Pool-aware peer rows ──
+
+from datetime import datetime, timedelta  # noqa: E402
+
+from sqlalchemy import event  # noqa: E402
+
+BASE = datetime(2025, 6, 15, 12, 0)
+
+
+def _games(db, n, *, prefix="p", platform="chesscom", time_class="rapid",
+           rating=1100, wins=0, start=0, other_user=None, moves=None):
+    """n games; the first `wins` are wins. moves: (phase, cpl, classification, count) per game."""
+    kw = {"user_id": other_user} if other_user else {}
+    for i in range(n):
+        gid = f"{prefix}{i}"
+        make_game(
+            db, id=gid, platform_id=gid, platform=platform,
+            time_class=time_class, player_rating=rating,
+            result="win" if i < wins else "loss",
+            played_at=BASE + timedelta(days=start + i), **kw,
+        )
+        n_mv = 0
+        for phase, cpl, cls, count in (moves or []):
+            for _ in range(count):
+                make_move_analysis(
+                    db, game_id=gid, move_number=n_mv, game_phase=phase,
+                    centipawn_loss=cpl, classification=cls,
+                )
+                n_mv += 1
+
+
+def _row(report, key):
+    return next(r for r in report["peer"]["rows"] if r["key"] == key)
+
+
+def _svc(db):
+    return PeerComparisonService(db, user_id=TEST_USER_ID)
+
+
+class TestPeerPool:
+    def test_pool_is_most_games_in_window(self, db):
+        _games(db, 8, prefix="a", platform="chesscom", time_class="rapid", rating=1100)
+        _games(db, 6, prefix="b", platform="lichess", time_class="blitz", rating=1700, start=8)
+        rep = _svc(db).get_comparison()
+        assert rep["pool"] == {"platform": "chesscom", "time_class": "rapid"}
+        assert rep["peer"]["rating"] == 1100
+        assert rep["peer"]["games"] == 8
+        assert rep["peer"]["band"] == "1000-1200"
+        assert (rep["peer"]["band_low"], rep["peer"]["band_high"]) == (1000, 1200)
+        assert rep["peer"]["source"] == "estimate"
+
+    def test_old_games_outside_window_excluded(self, db):
+        _games(db, 10, prefix="old", platform="chesscom", rating=900)
+        _games(db, 6, prefix="new", platform="lichess", rating=1500, start=400)
+        rep = _svc(db).get_comparison()
+        assert rep["pool"]["platform"] == "lichess"
+        assert rep["peer"]["games"] == 6
+        assert rep["peer"]["band"] == "1400-1600"
+
+    def test_tie_goes_to_latest(self, db):
+        _games(db, 6, prefix="a", platform="chesscom", rating=1100)
+        _games(db, 6, prefix="b", platform="lichess", rating=1500, start=10)
+        assert _svc(db).get_comparison()["pool"]["platform"] == "lichess"
+
+    def test_small_pool_peer_null(self, db):
+        _games(db, 4, prefix="a", platform="chesscom", rating=1100)
+        _games(db, 4, prefix="b", platform="lichess", rating=1500, start=10)
+        rep = _svc(db).get_comparison()
+        assert rep["peer"] is None
+        assert rep["pool"] is not None
+
+    def test_empty_report_has_null_peer(self, db):
+        rep = _svc(db).get_comparison()
+        assert rep["peer"] is None and rep["pool"] is None
+
+    def test_top_band_has_null_high(self, db):
+        _games(db, 6, rating=2150)
+        peer = _svc(db).get_comparison()["peer"]
+        assert peer["band"] == "2000+"
+        assert (peer["band_low"], peer["band_high"]) == (2000, None)
+
+    def test_other_user_excluded(self, db, verified_user_client):
+        uid = verified_user_client.get("/api/users/me").json()["id"]
+        _games(db, 10, prefix="o", rating=1900, other_user=uid)
+        _games(db, 6, prefix="m", rating=1100)
+        peer = _svc(db).get_comparison()["peer"]
+        assert peer["games"] == 6
+        assert peer["rating"] == 1100
+
+
+class TestPeerRows:
+    # 1100 band: blunder 8.5, opening 35, middlegame 65, endgame 80
+    def _moves(self, ocpl, mcpl, ecpl, blunder_cls="good", count=34):
+        return [
+            ("opening", ocpl, blunder_cls, count),
+            ("middlegame", mcpl, "good", count),
+            ("endgame", ecpl, "good", count),
+        ]
+
+    def test_verdicts(self, db):
+        # opening 20 (ahead), middlegame 65 (same), endgame 120 (behind)
+        _games(db, 6, rating=1100, moves=self._moves(20, 65, 120))
+        rep = _svc(db).get_comparison()
+        assert _row(rep, "opening")["verdict"] == "ahead"
+        assert _row(rep, "middlegame")["verdict"] == "same"
+        assert _row(rep, "endgame")["verdict"] == "behind"
+        assert [r["key"] for r in rep["peer"]["rows"]] == [
+            "blunder_rate", "opening", "middlegame", "endgame", "win_rate",
+        ]
+
+    def test_direction_flip_lower_cpl_positive(self, db):
+        _games(db, 6, rating=1100, moves=self._moves(17.5, 65, 160))
+        rep = _svc(db).get_comparison()
+        assert _row(rep, "opening")["score"] == 1.0  # 50% lower, clamped
+        assert _row(rep, "endgame")["score"] == -1.0  # 100% higher, clamped
+        assert _row(rep, "middlegame")["score"] == 0.0
+        assert _row(rep, "opening")["higher_is_better"] is False
+
+    def test_score_scaling(self, db):
+        # opening 28 vs 35 -> -20% rel -> +0.4
+        _games(db, 6, rating=1100, moves=self._moves(28, 65, 80))
+        assert _row(_svc(db).get_comparison(), "opening")["score"] == 0.4
+
+    def test_below_move_threshold_not_enough(self, db):
+        _games(db, 6, rating=1100, moves=self._moves(20, 65, 120, count=5))  # 30 per phase, 90 total
+        rep = _svc(db).get_comparison()
+        for k in ("blunder_rate", "opening", "middlegame", "endgame"):
+            r = _row(rep, k)
+            assert r["your_value"] is None and r["score"] is None
+            assert r["verdict"] == "not_enough"
+        assert rep["peer"]["edge"] == [] and rep["peer"]["gap"] == []
+
+    def test_no_move_data_never_zero(self, db):
+        _games(db, 6, rating=1100)
+        rep = _svc(db).get_comparison()
+        assert rep["peer"]["analyzed_games"] == 0
+        assert all(r["your_value"] is None for r in rep["peer"]["rows"] if r["key"] != "win_rate")
+
+    def test_win_rate_needs_20_games(self, db):
+        _games(db, 19, rating=1100, wins=19)
+        assert _row(_svc(db).get_comparison(), "win_rate")["verdict"] == "not_enough"
+
+    def test_win_rate_verdicts(self, db):
+        _games(db, 20, rating=1100, wins=14)  # 70%
+        r = _row(_svc(db).get_comparison(), "win_rate")
+        assert (r["verdict"], r["peer_value"], r["your_value"]) == ("ahead", 50.0, 70.0)
+        assert r["score"] == 0.8
+
+    def test_win_rate_same_within_3_points(self, db):
+        _games(db, 40, rating=1100, wins=21)  # 52.5%
+        assert _row(_svc(db).get_comparison(), "win_rate")["verdict"] == "same"
+
+    def test_win_rate_behind(self, db):
+        _games(db, 20, rating=1100, wins=6)  # 30%
+        assert _row(_svc(db).get_comparison(), "win_rate")["verdict"] == "behind"
+
+    def test_blunder_rate_from_pool(self, db):
+        # 34 opening moves per game all blunders -> large rate, behind
+        _games(db, 6, rating=1100, moves=self._moves(20, 65, 80, blunder_cls="blunder"))
+        r = _row(_svc(db).get_comparison(), "blunder_rate")
+        assert r["verdict"] == "behind" and r["your_value"] == 33.3
+
+    def test_edge_gap_order(self, db):
+        # blunder 0% (+1.0), opening 17.5 (+1.0), middlegame 52 (+0.4), endgame 100 (-0.5)
+        _games(db, 6, rating=1100, moves=self._moves(17.5, 52, 100))
+        peer = _svc(db).get_comparison()["peer"]
+        assert peer["edge"] == ["blunder_rate", "opening", "middlegame"]
+        assert peer["gap"] == ["endgame"]
+
+    def test_legacy_values_unchanged(self, db):
+        _games(db, 6, rating=1100, wins=3, moves=self._moves(20, 40, 60))
+        rep = _svc(db).get_comparison()
+        assert rep["rating_band"] == "1000-1200"
+        assert rep["avg_rating"] == 1100
+        assert rep["games_analyzed"] == 6
+        by = {c["metric"]: c for c in rep["comparisons"]}
+        assert by["Opening CPL"]["your_value"] == 20.0
+        assert by["Opening CPL"]["peer_average"] == 35
+        assert by["Opening CPL"]["verdict"] == "better"
+        assert by["Win Rate"]["your_value"] == 50.0
+        assert by["Opening CPL"]["key"] == "opening_cpl"
+        assert by["Opening CPL"]["higher_is_better"] is False
+        assert by["Win Rate"]["higher_is_better"] is True
+        assert by["Avg Game Length"]["higher_is_better"] is None
+
+
+class TestPeerQueryCount:
+    def _count(self, db, n):
+        _games(db, n, prefix=f"q{n}_", rating=1100,
+               moves=[("opening", 20.0, "good", 2), ("middlegame", 40.0, "good", 2)])
+        stmts = []
+
+        def _cb(conn, cursor, statement, *a):
+            stmts.append(statement)
+
+        engine = db.get_bind()
+        event.listen(engine, "before_cursor_execute", _cb)
+        try:
+            _svc(db).get_comparison()
+        finally:
+            event.remove(engine, "before_cursor_execute", _cb)
+        return len(stmts)
+
+    def test_query_count_constant(self, db):
+        small = self._count(db, 10)
+        # reuse same db with more games: counts must not scale with game count
+        large = self._count(db, 40)
+        assert small == large
