@@ -445,12 +445,60 @@ class WeaknessTrends(BaseModel):
     endgame_cpl: list[CplTrend]
 
 
+class OutlookPool(BaseModel):
+    platform: str
+    time_class: str
+
+
+class OutlookMilestone(BaseModel):
+    target_rating: int
+    projected_date: str
+    date_early: str | None = None
+    date_late: str | None = None
+
+
+class OutlookPoint(BaseModel):
+    date: str
+    rating: int
+
+
+class ProjectionPoint(BaseModel):
+    date: str
+    rating: int
+    low: int
+    high: int
+
+
+class RatingOutlook(BaseModel):
+    pool: OutlookPool
+    games: int
+    days: int
+    current_rating: int
+    rate_per_month: float | None = None
+    rate_low: float | None = None
+    rate_high: float | None = None
+    verdict: str
+    next_milestone: OutlookMilestone | None = None
+    history: list[OutlookPoint] = []
+    projection: list[ProjectionPoint] = []
+
+
+class PhaseTrend(BaseModel):
+    phase: str
+    trend: str
+    recent_moves: int
+    prior_moves: int
+
+
 class RatingPredictionReport(BaseModel):
     trajectory: RatingTrajectory
     milestones: list[RatingMilestone]
     weakness_trends: WeaknessTrends
     monthly_performance: list[MonthlyPerformance]
     recommendations: list[str]
+    outlook: RatingOutlook | None = None
+    phase_trends: list[PhaseTrend] = []
+    stuck_phase: str | None = None
 
 
 # ── Digest ──

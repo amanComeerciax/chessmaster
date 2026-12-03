@@ -478,12 +478,41 @@ export interface WeaknessTrends {
   endgame_cpl: CplTrend[];
 }
 
+export interface RatingOutlook {
+  pool: { platform: string; time_class: string };
+  games: number;
+  days: number;
+  current_rating: number;
+  rate_per_month: number | null;
+  rate_low: number | null;
+  rate_high: number | null;
+  verdict: "not_enough" | "on_track" | "falling" | "flat";
+  next_milestone: {
+    target_rating: number;
+    projected_date: string;
+    date_early: string | null;
+    date_late: string | null;
+  } | null;
+  history: { date: string; rating: number }[];
+  projection: { date: string; rating: number; low: number; high: number }[];
+}
+
+export interface PhaseTrend {
+  phase: "opening" | "middlegame" | "endgame";
+  trend: "improving" | "steady" | "slipping" | "not_enough";
+  recent_moves: number;
+  prior_moves: number;
+}
+
 export interface RatingPredictionReport {
   trajectory: RatingTrajectory;
   milestones: RatingMilestone[];
   weakness_trends: WeaknessTrends;
   monthly_performance: MonthlyPerformance[];
   recommendations: string[];
+  outlook?: RatingOutlook | null;
+  phase_trends?: PhaseTrend[];
+  stuck_phase?: string | null;
 }
 
 // ── Digest ──
