@@ -1471,5 +1471,112 @@
       "dropRow": "{games, plural, one {# game} other {# games}}, {losses} lost",
       "dropRange": "{peak} to {low}"
     }
+  },
+  "digest": {
+    "title": "Weekly digest",
+    "subtitle": "{start} to {end}",
+    "question": "How was my week?",
+    "period": "Time period",
+    "periodOption": "Last {days} days",
+    "answer": {
+      "better": "A better week: {parts}.",
+      "worse": "A tougher week: {parts}.",
+      "same": "About the same as last week.",
+      "notEnough": "Not enough games yet to compare with last week.",
+      "join": "{a} and {b}",
+      "good": {
+        "wins": "you won more",
+        "accuracy": "you played more accurately",
+        "bigMistakes": "you made fewer big mistakes"
+      },
+      "bad": {
+        "wins": "you won less",
+        "accuracy": "you played less accurately",
+        "bigMistakes": "you made more big mistakes"
+      }
+    },
+    "ref": {
+      "weekThan": "last week",
+      "weekIn": "last week",
+      "periodThan": "the period before",
+      "periodIn": "in the period before"
+    },
+    "vsLast": {
+      "titleWeek": "This week vs last week",
+      "titlePeriod": "This period vs the one before",
+      "wins": "Wins",
+      "accuracy": "Accuracy",
+      "bigMistakes": "Big mistakes per game",
+      "better": "Better",
+      "worse": "Worse",
+      "words": {
+        "wins": {
+          "up": "{count} more than {ref}",
+          "down": "{count} fewer than {ref}",
+          "flat": "About the same as {ref}"
+        },
+        "accuracy": {
+          "up": "{count} points higher than {ref}",
+          "down": "{count} points lower than {ref}",
+          "flat": "About the same as {ref}"
+        },
+        "bigMistakes": {
+          "up": "{count} more than {ref}",
+          "down": "{count} fewer than {ref}",
+          "flat": "About the same as {ref}"
+        },
+        "none": "No games {ref}",
+        "noCompare": "Not enough analyzed games to compare"
+      }
+    },
+    "bestMoment": {
+      "title": "Best moment",
+      "subtitle": "A strong move you played this week.",
+      "great": "You found {move}, a great move.",
+      "brilliant": "You found {move}, a brilliant move.",
+      "aria": "Board before your move {move}"
+    },
+    "learnMoment": {
+      "title": "Moment to learn from",
+      "subtitle": "Your costliest move this week. Can you find a better one?"
+    },
+    "openings": {
+      "title": "Openings this week",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "result": "{wins} won, {draws} drawn, {losses} lost",
+      "aria": "{name}: {result}",
+      "unknown": "Unknown opening"
+    },
+    "goal": {
+      "title": "This week's goal",
+      "fromMistake": "Based on your costliest move this week.",
+      "manyBigMistakes": "You averaged {n} big mistakes per game. Puzzles help you spot them sooner.",
+      "moreGames": "Play and analyze a few more games so we can compare your weeks.",
+      "playMore": "Play and analyze more games"
+    },
+    "numbers": {
+      "blunders": "Blunders",
+      "mistakes": "Mistakes",
+      "missedTactics": "Missed tactics",
+      "rating": "Rating",
+      "games": "Games this week",
+      "bestWin": "Best win",
+      "upset": "Upset",
+      "longestGame": "Longest game",
+      "open": "Open game"
+    },
+    "unlocks": "how your weeks compare",
+    "empty": {
+      "title": "No games in this period",
+      "description": "We found no games in this period. Try a longer period, or sync more games."
+    },
+    "copySummary": "Copy summary",
+    "copied": "Copied",
+    "copyFailed": "Could not copy",
+    "copy": {
+      "title": "ChessInt weekly digest, {start} to {end}",
+      "line": "{label}: {value} ({delta})",
+      "opening": "Most played opening: {name}, {games}"
+    }
   }
 }
