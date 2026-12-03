@@ -8,8 +8,11 @@ from sqlalchemy.orm import Session
 
 from ..models import Game, MoveAnalysis
 from .mistake_payload import build_mistakes
+from .puzzle_service import MAX_PUZZLE_CPL
 
 MISTAKE_MIN_CPL = 150
+# A best moment must follow an opponent slip of at least this many centipawns.
+PUNISH_MIN_CPL = 150
 
 
 def _delta(cur, prev, nd):
@@ -40,10 +43,11 @@ class DigestService:
 
         summary = self._game_summary(games)
         openings = self._opening_summary(games)
-        accuracy = self._accuracy_summary(games)
+        moves = self._player_moves(games)
+        accuracy = self._accuracy_summary(games, moves)
         improvement = self._improvement_check(games, cutoff, platform, time_class)
         highlights = self._highlights(games)
-        mistake, best = self._board_moments(games)
+        mistake, best = self._board_moments(games, moves)
 
         return {
             "period_days": days,
@@ -117,7 +121,20 @@ class DigestService:
         result = sorted(openings.values(), key=lambda x: x["games"], reverse=True)
         return result[:5]
 
-    def _accuracy_summary(self, games: list) -> dict:
+    def _player_moves(self, games: list) -> list:
+        game_ids = [g.id for g in games]
+        if not game_ids:
+            return []
+        return (
+            self.db.query(MoveAnalysis)
+            .filter(
+                MoveAnalysis.game_id.in_(game_ids),
+                MoveAnalysis.is_player_move == 1,
+            )
+            .all()
+        )
+
+    def _accuracy_summary(self, games: list, moves: list | None = None) -> dict:
         """CPL, accuracy and big-mistake stats for the period."""
         accs = [g.accuracy for g in games if g.accuracy is not None]
         accuracy = round(sum(accs) / len(accs), 1) if accs else None
@@ -126,18 +143,8 @@ class DigestService:
             "accuracy": accuracy, "accuracy_games": len(accs),
             "analyzed_games": 0, "big_mistakes": 0, "big_mistakes_per_game": None,
         }
-        game_ids = [g.id for g in games]
-        if not game_ids:
-            return base
-
-        moves = (
-            self.db.query(MoveAnalysis)
-            .filter(
-                MoveAnalysis.game_id.in_(game_ids),
-                MoveAnalysis.is_player_move == 1,
-            )
-            .all()
-        )
+        if moves is None:
+            moves = self._player_moves(games)
 
         if not moves:
             return base
@@ -163,38 +170,28 @@ class DigestService:
             "big_mistakes_per_game": round(big / analyzed, 2),
         }
 
-    def _board_moments(self, games: list) -> tuple[dict | None, dict | None]:
-        """Worst move (>=150cp loss) and best moment of the period."""
+    def _board_moments(
+        self, games: list, moves: list | None = None
+    ) -> tuple[dict | None, dict | None]:
+        """Worst move (>=150cp loss, mate swings excluded) and best moment."""
         played = {g.id: g.played_at for g in games}
         if not played:
             return None, None
-        moves = (
-            self.db.query(MoveAnalysis)
-            .filter(
-                MoveAnalysis.game_id.in_(list(played)),
-                MoveAnalysis.is_player_move == 1,
-            )
-            .all()
-        )
+        if moves is None:
+            moves = self._player_moves(games)
         epoch = datetime.min
 
         def recency(m):
             # most recent game first, then lowest move number
             return (played[m.game_id] or epoch, -m.move_number)
 
-        worst = [m for m in moves if (m.centipawn_loss or 0) >= MISTAKE_MIN_CPL]
+        worst = [
+            m for m in moves
+            if MISTAKE_MIN_CPL <= (m.centipawn_loss or 0) <= MAX_PUZZLE_CPL
+        ]
         worst_m = max(worst, key=lambda m: (m.centipawn_loss, *recency(m)), default=None)
 
-        # Evals are from the mover's perspective (see accuracy.move_accuracy).
-        top = [
-            m for m in moves
-            if m.classification in ("brilliant", "great")
-            and m.eval_before is not None and m.eval_after is not None
-            and m.eval_after - m.eval_before > 0
-        ]
-        best_m = max(
-            top, key=lambda m: (m.eval_after - m.eval_before, *recency(m)), default=None
-        )
+        best_m = self._best_moment(moves, recency)
 
         ids = [m.id for m in (worst_m, best_m) if m is not None]
         built = {
@@ -205,6 +202,41 @@ class DigestService:
             built.get(worst_m.id) if worst_m else None,
             built.get(best_m.id) if best_m else None,
         )
+
+    def _best_moment(self, moves: list, recency):
+        """A brilliant/great move that punished a real opponent slip.
+
+        Opponent rows store centipawn_loss 0, but their evals are kept in the
+        player's perspective, so the slip is eval_after - eval_before.
+        """
+        top = [m for m in moves if m.classification in ("brilliant", "great")]
+        if not top:
+            return None
+        opp_rows = (
+            self.db.query(MoveAnalysis)
+            .filter(
+                MoveAnalysis.game_id.in_({m.game_id for m in top}),
+                MoveAnalysis.is_player_move == 0,
+            )
+            .all()
+        )
+        opp_loss = {
+            (o.game_id, o.move_number): o.eval_after - o.eval_before
+            for o in opp_rows
+            if o.eval_before is not None and o.eval_after is not None
+        }
+
+        def punished(m):
+            return opp_loss.get((m.game_id, m.move_number - 1), 0)
+
+        cands = [m for m in top if punished(m) >= PUNISH_MIN_CPL]
+        if cands:
+            return max(
+                cands,
+                key=lambda m: (m.classification == "brilliant", punished(m), *recency(m)),
+            )
+        brilliant = [m for m in top if m.classification == "brilliant"]
+        return max(brilliant, key=recency, default=None)
 
     def _improvement_check(
         self,

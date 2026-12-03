@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from app.services.digest_service import DigestService
+from app.services.puzzle_service import MAX_PUZZLE_CPL
 
 from .conftest import TEST_USER_ID, make_game, make_move_analysis
 
@@ -324,16 +325,70 @@ class TestDigestPlainLanguage:
         assert d["mistake"] is None
         assert d["best"] is None
 
-    def test_best_pick(self, db):
+    def test_best_punishes_opponent_slip(self, db):
         _acc_game(db, "a", 1)
-        make_move_analysis(db, game_id="a", move_number=0, classification="great",
-                           centipawn_loss=0, eval_before=0, eval_after=100)
+        # plain great, opponent played fine
+        make_move_analysis(db, game_id="a", move_number=1, is_player_move=0,
+                           eval_before=0, eval_after=-10)
         make_move_analysis(db, game_id="a", move_number=2, classification="great",
-                           centipawn_loss=0, eval_before=-100, eval_after=300)
-        make_move_analysis(db, game_id="a", move_number=4, classification="good",
-                           centipawn_loss=0, eval_before=-500, eval_after=500)
+                           centipawn_loss=0, eval_before=-10, eval_after=500)
+        # great after a 200cp opponent slip
+        make_move_analysis(db, game_id="a", move_number=3, is_player_move=0,
+                           eval_before=50, eval_after=250)
+        make_move_analysis(db, game_id="a", move_number=4, classification="great",
+                           centipawn_loss=0, eval_before=250, eval_after=260)
         b = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["best"]
-        assert b is not None and b["move_number"] == 2
+        assert b is not None and b["move_number"] == 4
+
+    def test_best_ranks_brilliant_then_opp_loss(self, db):
+        _acc_game(db, "a", 1)
+        make_move_analysis(db, game_id="a", move_number=1, is_player_move=0,
+                           eval_before=0, eval_after=900)
+        make_move_analysis(db, game_id="a", move_number=2, classification="great",
+                           centipawn_loss=0)
+        make_move_analysis(db, game_id="a", move_number=3, is_player_move=0,
+                           eval_before=0, eval_after=200)
+        make_move_analysis(db, game_id="a", move_number=4, classification="brilliant",
+                           centipawn_loss=0)
+        b = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["best"]
+        assert b["move_number"] == 4
+
+    def test_plain_great_without_opponent_error_not_picked(self, db):
+        _acc_game(db, "a", 1)
+        make_move_analysis(db, game_id="a", move_number=1, is_player_move=0,
+                           eval_before=0, eval_after=100)
+        make_move_analysis(db, game_id="a", move_number=2, classification="great",
+                           centipawn_loss=0, eval_before=-100, eval_after=900)
+        assert DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["best"] is None
+
+    def test_best_brilliant_fallback_most_recent(self, db):
+        _acc_game(db, "a", 2)
+        _acc_game(db, "b", 1)
+        make_move_analysis(db, game_id="a", move_number=2, classification="brilliant",
+                           centipawn_loss=0)
+        make_move_analysis(db, game_id="b", move_number=6, classification="brilliant",
+                           centipawn_loss=0)
+        b = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["best"]
+        assert b["game_id"] == "b"
+
+    def test_best_black_player(self, db):
+        _acc_game(db, "a", 1, player_color="black")
+        # black player: opponent (white) move is odd-numbered? ply 0 is white
+        make_move_analysis(db, game_id="a", move_number=0, is_player_move=0,
+                           eval_before=0, eval_after=300)
+        make_move_analysis(db, game_id="a", move_number=1, classification="great",
+                           centipawn_loss=0)
+        b = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["best"]
+        assert b is not None and b["move_number"] == 1
+
+    def test_mistake_cap_excludes_mate_swings(self, db):
+        _acc_game(db, "a", 1)
+        make_move_analysis(db, game_id="a", move_number=0, classification="blunder",
+                           centipawn_loss=MAX_PUZZLE_CPL + 500)
+        make_move_analysis(db, game_id="a", move_number=2, classification="blunder",
+                           centipawn_loss=300)
+        m = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["mistake"]
+        assert m["centipawn_loss"] == 300
 
     def test_other_user_excluded(self, db):
         other = "00000000-0000-0000-0000-0000000000ff"
