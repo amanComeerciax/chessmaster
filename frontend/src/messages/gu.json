@@ -219,7 +219,9 @@
     "apiKeyRemove": "દૂર કરો",
     "apiKeyPlaceholder": "sk-ant-...",
     "apiKeySave": "કી સેવ કરો",
-    "apiKeySavedMsg": "API કી સેવ થઈ ગઈ."
+    "apiKeySavedMsg": "API કી સેવ થઈ ગઈ.",
+    "alwaysShowNumbers": "આંકડા હંમેશા બતાવો",
+    "alwaysShowNumbersHint": "દરેક કાર્ડ પર વિગતવાર આંકડા બટન પાછળ છુપાવવાને બદલે ખુલ્લા રાખો."
   },
   "glossary": {
     "accuracy": {

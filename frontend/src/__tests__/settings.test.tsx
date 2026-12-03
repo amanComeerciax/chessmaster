@@ -302,3 +302,52 @@ describe("Sidebar SyncButton — with linked accounts", () => {
     expect(syncBtn).not.toBeDisabled();
   });
 });
+
+// =============================================================================
+// "Always show numbers" switch
+// =============================================================================
+
+describe("SettingsPage — always show numbers", () => {
+  const ShowNumbers = require("@/components/insight/ShowNumbers").default;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    window.localStorage.clear();
+    mockUser = { ...defaultUser };
+  });
+
+  it("is a labelled switch, off by default, at least 44px tall", () => {
+    render(<SettingsPage />);
+    const sw = screen.getByRole("switch", { name: "Always show numbers" });
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    expect(sw.className).toContain("h-11");
+    expect(sw).toHaveAccessibleDescription(/detailed numbers/);
+  });
+
+  it("persists to localStorage and survives a remount", () => {
+    const { unmount } = render(<SettingsPage />);
+    fireEvent.click(screen.getByRole("switch", { name: "Always show numbers" }));
+    expect(window.localStorage.getItem("chessint.showNumbers")).toBe("1");
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    unmount();
+    render(<SettingsPage />);
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("syncs with an open card on the same page", () => {
+    render(
+      <>
+        <SettingsPage />
+        <ShowNumbers>
+          <span>deep numbers</span>
+        </ShowNumbers>
+      </>,
+    );
+    const card = screen.getByRole("button", { name: "Show numbers" });
+    expect(card).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("switch", { name: "Always show numbers" }));
+    expect(screen.getByRole("button", { name: "Hide numbers" })).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("switch", { name: "Always show numbers" }));
+    expect(screen.getByRole("button", { name: "Show numbers" })).toHaveAttribute("aria-expanded", "false");
+  });
+});

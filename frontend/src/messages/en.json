@@ -219,7 +219,9 @@
     "apiKeyRemove": "Remove",
     "apiKeyPlaceholder": "sk-ant-...",
     "apiKeySave": "Save key",
-    "apiKeySavedMsg": "API key saved."
+    "apiKeySavedMsg": "API key saved.",
+    "alwaysShowNumbers": "Always show numbers",
+    "alwaysShowNumbersHint": "Open the detailed numbers on every card instead of hiding them behind a button."
   },
   "glossary": {
     "accuracy": {
