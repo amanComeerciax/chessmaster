@@ -12,9 +12,10 @@ from ..models import Game, MoveAnalysis
 OUTLOOK_WINDOW_DAYS = 180
 MIN_GAMES = 20
 MIN_DAYS = 28
-MIN_WEEKS = 4
+MIN_WEEKS = 6
+STALE_DAYS = 60
 ON_TRACK_RATE = 5.0
-MAX_MILESTONE_MONTHS = 24
+MAX_MILESTONE_MONTHS = 12
 PROJECTION_MONTHS = 6
 MIN_RATING = 100
 PHASE_WINDOW_DAYS = 60
@@ -107,9 +108,12 @@ class RatingPredictor:
             for w in weeks
         ]
 
+        stale = (now - last.played_at).days > STALE_DAYS
+
         rate = low = high = None
         if (
-            len(pool) >= MIN_GAMES
+            not stale
+            and len(pool) >= MIN_GAMES
             and days >= MIN_DAYS
             and len(weeks) >= MIN_WEEKS
         ):
@@ -178,6 +182,7 @@ class RatingPredictor:
             "rate_low": low,
             "rate_high": high,
             "verdict": verdict,
+            "stale": stale,
             "next_milestone": next_milestone,
             "history": history,
             "projection": projection,
@@ -191,13 +196,18 @@ class RatingPredictor:
             (MoveAnalysis.centipawn_loss > CPL_CAP, CPL_CAP),
             else_=MoveAnalysis.centipawn_loss,
         )
-        period = case((Game.played_at > recent_start, "recent"), else_="prior")
+        in_recent = Game.played_at > recent_start
+        recent_n = func.sum(case((in_recent, 1), else_=0))
+        recent_sum = func.sum(case((in_recent, capped), else_=0))
+        total_n = func.count(MoveAnalysis.id)
+        total_sum = func.sum(capped)
         rows = (
             self.db.query(
                 MoveAnalysis.game_phase,
-                period,
-                func.count(MoveAnalysis.id),
-                func.avg(capped),
+                recent_n,
+                recent_sum,
+                total_n,
+                total_sum,
             )
             .join(Game, Game.id == MoveAnalysis.game_id)
             .filter(
@@ -208,12 +218,15 @@ class RatingPredictor:
                 Game.played_at <= anchor,
                 MoveAnalysis.is_player_move == 1,
             )
-            .group_by(MoveAnalysis.game_phase, period)
+            .group_by(MoveAnalysis.game_phase)
             .all()
         )
-        stats: dict[tuple, tuple[int, float]] = {
-            (ph, per): (int(cnt), float(avg or 0)) for ph, per, cnt, avg in rows
-        }
+        stats: dict[tuple, tuple[int, float]] = {}
+        for ph, rn, rs, tn, ts in rows:
+            rn, rs, tn, ts = int(rn or 0), float(rs or 0), int(tn or 0), float(ts or 0)
+            pn, ps = tn - rn, ts - rs
+            stats[(ph, "recent")] = (rn, rs / rn if rn else 0.0)
+            stats[(ph, "prior")] = (pn, ps / pn if pn else 0.0)
         out = []
         slipping: list[tuple[float, str]] = []
         for phase in PHASES:

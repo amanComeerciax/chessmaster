@@ -113,14 +113,34 @@ class TestVerdicts:
         assert o["projection"] == []
         assert o["next_milestone"] is None
 
+    def test_stale_pool_gives_no_forecast(self, db):
+        _series(db, [1000 + 4 * i for i in range(60)], end=NOW - timedelta(days=90))
+        o = _outlook(db)["outlook"]
+        assert o["stale"] is True
+        assert o["verdict"] == "not_enough"
+        assert o["rate_per_month"] is None and o["rate_low"] is None
+        assert o["rate_high"] is None
+        assert o["next_milestone"] is None
+        assert o["projection"] == []
+        assert o["history"]
+
+    def test_fresh_pool_not_stale(self, db):
+        _series(db, [1000 + 4 * i for i in range(60)], end=NOW - timedelta(days=60))
+        assert _outlook(db)["outlook"]["stale"] is False
+
+    def test_five_weeks_not_enough(self, db):
+        # 30 games over ~5 weeks: enough games and days, but under 6 weekly points
+        _series(db, [1000 + 4 * i for i in range(30)], every=1.0)
+        assert _outlook(db)["outlook"]["verdict"] == "not_enough"
+
     def test_short_span_not_enough(self, db):
         _series(db, [1000 + i for i in range(30)], every=0.5)  # 14.5 days
         assert _outlook(db)["outlook"]["verdict"] == "not_enough"
 
     def test_date_late_null_when_far(self, db):
-        # slow noisy climb: central milestone within 24 months, pessimistic edge beyond
+        # slow noisy climb: central milestone within 12 months, pessimistic edge beyond
         rng = random.Random(20)
-        _series(db, [round(1000 + 0.3 * i + rng.randint(-45, 45)) for i in range(120)])
+        _series(db, [round(1000 + 0.5 * i + rng.randint(-60, 60)) for i in range(120)])
         o = _outlook(db)["outlook"]
         assert o["verdict"] == "on_track"
         m = o["next_milestone"]

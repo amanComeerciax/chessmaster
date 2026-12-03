@@ -487,6 +487,7 @@ export interface RatingOutlook {
   rate_low: number | null;
   rate_high: number | null;
   verdict: "not_enough" | "on_track" | "falling" | "flat";
+  stale: boolean;
   next_milestone: {
     target_rating: number;
     projected_date: string;

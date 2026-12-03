@@ -478,6 +478,7 @@ class RatingOutlook(BaseModel):
     rate_low: float | None = None
     rate_high: float | None = None
     verdict: str
+    stale: bool = False
     next_milestone: OutlookMilestone | None = None
     history: list[OutlookPoint] = []
     projection: list[ProjectionPoint] = []
