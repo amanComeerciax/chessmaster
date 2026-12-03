@@ -93,6 +93,20 @@ describe("runAnalysis — limited to one game (opts.gameId)", () => {
   });
 });
 
+describe("runAnalysis — limited to several games (opts.gameIds)", () => {
+  it("analyzes only the listed games and reports their count as the total", async () => {
+    mockGetPending.mockResolvedValue([
+      { game_id: "a", pgn: SHORT_PGN, player_color: "white" },
+      { game_id: "b", pgn: SHORT_PGN, player_color: "white" },
+      { game_id: "c", pgn: SHORT_PGN, player_color: "white" },
+    ] as PendingGame[]);
+    const onProgress = jest.fn();
+    await runAnalysis(onProgress, { engine: makeFakeEngine([]), gameIds: ["a", "c"] });
+    expect(mockPostResults.mock.calls.map((c) => c[0].game_id)).toEqual(["a", "c"]);
+    expect(onProgress).toHaveBeenCalledWith(expect.any(Number), 2);
+  });
+});
+
 describe("runAnalysis — one game (3 half-moves)", () => {
   const GAME_ID = "test-game-42";
 

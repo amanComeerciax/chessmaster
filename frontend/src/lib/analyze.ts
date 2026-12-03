@@ -23,6 +23,15 @@ export { AnalysisBusyError, isAnalysisBusyError } from "./analysisBusy";
 
 const DEFAULT_DEPTH = 14;
 
+export type AnalysisOpts = {
+  depth?: number;
+  engine?: Engine;
+  /** Limit the run to one game. */
+  gameId?: string;
+  /** Limit the run to these games (e.g. the ones just imported). */
+  gameIds?: string[];
+};
+
 // One run at a time per tab: Sidebar, games page and import page share this.
 let running = false;
 
@@ -32,7 +41,7 @@ export function isAnalysisRunning(): boolean {
 
 export async function runAnalysis(
   onProgress: (done: number, total: number) => void,
-  opts?: { depth?: number; engine?: Engine; gameId?: string }
+  opts?: AnalysisOpts
 ): Promise<void> {
   if (running) throw new AnalysisBusyError();
   running = true;
@@ -45,13 +54,16 @@ export async function runAnalysis(
 
 async function runAnalysisUnlocked(
   onProgress: (done: number, total: number) => void,
-  opts?: { depth?: number; engine?: Engine; gameId?: string }
+  opts?: AnalysisOpts
 ): Promise<void> {
   const allPending = await api.getPending();
   // Optionally limit the run to one game (same queue, same engine path).
+  const wanted = opts?.gameIds ? new Set(opts.gameIds) : null;
   const pending = opts?.gameId
     ? allPending.filter((p) => p.game_id === opts.gameId)
-    : allPending;
+    : wanted
+      ? allPending.filter((p) => wanted.has(p.game_id))
+      : allPending;
   const total = pending.length;
 
   if (total === 0) {

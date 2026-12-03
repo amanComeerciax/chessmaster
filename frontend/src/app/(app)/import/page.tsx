@@ -7,12 +7,23 @@ import { Upload, FileText, CheckCircle, AlertCircle, Loader2 } from "lucide-reac
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { runAnalysis } from "@/lib/analyze";
+import type { ImportResult } from "@/lib/types";
 import { isAnalysisBusyError } from "@/lib/analysisBusy";
 import { emitDataRefresh } from "@/lib/useDataRefresh";
 import { PageHeader } from "@/components/ui/page-kit";
 import NextStep from "@/components/insight/NextStep";
 
-type ImportResult = { imported: number; skipped: number; errors: string[] };
+/** A second submit (with a player name) re-sends the same file; the server skips what
+ *  the first one added, so fold the two answers into one. */
+function mergeResults(prev: ImportResult, next: ImportResult): ImportResult {
+  return {
+    ...next,
+    imported: prev.imported + next.imported,
+    skipped: Math.max(0, next.skipped - prev.imported),
+    imported_ids: [...(prev.imported_ids ?? []), ...(next.imported_ids ?? [])],
+  };
+}
+
 type AnalysisState =
   | { status: "idle" }
   | { status: "running"; done: number; total: number }
@@ -28,6 +39,8 @@ export default function ImportPage() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [connectionFailed, setConnectionFailed] = useState(false);
+  const [chosenName, setChosenName] = useState("");
+  const [typedName, setTypedName] = useState("");
   const [analysis, setAnalysis] = useState<AnalysisState>({ status: "idle" });
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -41,30 +54,41 @@ export default function ImportPage() {
     setFileName(file.name);
   };
 
-  const handleImport = async () => {
+  const handleImport = async (playerName?: string) => {
     if (!pgnText.trim()) return;
+    const carry = playerName && result ? result : null;
     setLoading(true);
     setResult(null);
     setConnectionFailed(false);
     setAnalysis({ status: "idle" });
 
     try {
-      setResult(await api.importPgnText(pgnText));
+      const next = await api.importPgnText(pgnText, playerName);
+      setResult(carry ? mergeResults(carry, next) : next);
+      setChosenName("");
+      setTypedName("");
     } catch {
       setConnectionFailed(true);
+      if (carry) setResult(carry);
     } finally {
       setLoading(false);
     }
   };
 
+  const pickedName = (typedName.trim() || chosenName).trim();
+
   const handleAnalyze = async () => {
     setAnalysis({ status: "running", done: 0, total: 0 });
     let total = 0;
     try {
-      await runAnalysis((done, tot) => {
-        total = tot;
-        setAnalysis({ status: "running", done, total: tot });
-      });
+      await runAnalysis(
+        (done, tot) => {
+          total = tot;
+          setAnalysis({ status: "running", done, total: tot });
+        },
+        // Only the games just added, not the whole backlog.
+        result?.imported_ids ? { gameIds: result.imported_ids } : undefined,
+      );
       emitDataRefresh();
       setAnalysis({ status: "done", total });
     } catch (err) {
@@ -160,9 +184,9 @@ export default function ImportPage() {
         </div>
       </div>
 
-      {/* Which side did you play? */}
+      {/* How we tell which side you played */}
       <p className="text-xs text-white/55 max-w-2xl">
-        {hasNames ? t("sideNote") : t("noNames")}{" "}
+        {t("matchNote")}{" "}
         {!hasNames && (
           <Link
             href="/settings"
@@ -176,7 +200,7 @@ export default function ImportPage() {
       {/* Import button */}
       <div className="flex flex-wrap items-center gap-4">
         <button
-          onClick={handleImport}
+          onClick={() => handleImport()}
           disabled={loading || !pgnText.trim()}
           className="min-h-11 px-6 py-2.5 bg-accent-600 hover:bg-accent-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg btn-press"
         >
@@ -207,6 +231,12 @@ export default function ImportPage() {
             {result.skipped > 0 && (
               <li className="text-white/70">{t("skipped", { skipped: result.skipped })}</li>
             )}
+            {(result.unfinished ?? 0) > 0 && (
+              <li className="text-white/70">{t("unfinished", { count: result.unfinished ?? 0 })}</li>
+            )}
+            {(result.unmatched ?? 0) > 0 && (
+              <li className="text-amber-400">{t("unmatched", { count: result.unmatched ?? 0 })}</li>
+            )}
             {problemCount > 0 && (
               <li className="flex items-center gap-2 text-red-400">
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -217,6 +247,55 @@ export default function ImportPage() {
               <li className="text-white/70">{t("nothingAdded")}</li>
             )}
           </ul>
+
+          {(result.unmatched ?? 0) > 0 && (
+            <div className="border-t border-white/5 pt-4 space-y-3">
+              <h3 className="text-sm font-semibold text-white">{t("whichTitle")}</h3>
+              <p className="text-xs text-white/55">{t("whichBody")}</p>
+              {(result.names ?? []).length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {(result.names ?? []).map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={chosenName === name && !typedName.trim()}
+                      onClick={() => {
+                        setChosenName(name);
+                        setTypedName("");
+                      }}
+                      className={`min-h-11 rounded-lg border px-3 text-sm ${
+                        chosenName === name && !typedName.trim()
+                          ? "border-accent-500 bg-accent-500/15 text-white"
+                          : "border-white/10 text-white/80 hover:bg-white/5"
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div>
+                <label htmlFor="player-name" className="block text-xs text-white/55 mb-1">
+                  {t("whichOther")}
+                </label>
+                <input
+                  id="player-name"
+                  type="text"
+                  value={typedName}
+                  onChange={(e) => setTypedName(e.target.value)}
+                  className="w-full max-w-xs min-h-11 bg-ink-800 border border-white/10 rounded-lg px-3 text-sm text-gray-300 focus:outline-none focus:border-accent-500"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => handleImport(pickedName)}
+                disabled={loading || !pickedName}
+                className="min-h-11 px-5 py-2 bg-accent-600 hover:bg-accent-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg btn-press"
+              >
+                {t("whichSubmit")}
+              </button>
+            </div>
+          )}
 
           {parseErrors.length > 0 && (
             <details className="border-t border-white/5 pt-3">

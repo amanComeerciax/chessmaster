@@ -747,3 +747,13 @@ export interface PeerComparisonReport {
   pool?: { platform: string; time_class: string } | null;
   peer?: PeerBlock | null;
 }
+
+export interface ImportResult {
+  imported: number;
+  skipped: number;
+  unfinished?: number;
+  unmatched?: number;
+  names?: string[];
+  imported_ids?: string[];
+  errors: string[];
+}

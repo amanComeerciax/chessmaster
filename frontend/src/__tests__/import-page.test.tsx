@@ -61,10 +61,11 @@ describe("ImportPage", () => {
     expect(screen.getByRole("button", { name: "Add games" })).toBeEnabled();
   });
 
-  it("warns that White is assumed when no account name is saved", () => {
+  it("states one truthful line about matching and links to Settings when no name is saved", () => {
     mockUser = { lichess_username: null, chesscom_username: null };
     render(<ImportPage />);
-    expect(screen.getByText(/we assume you played White/)).toBeInTheDocument();
+    expect(screen.getByText(/we ask you instead of guessing/)).toBeInTheDocument();
+    expect(screen.queryByText(/assume/)).toBeNull();
     expect(screen.getByRole("link", { name: "Open Settings" })).toHaveAttribute("href", "/settings");
   });
 
@@ -146,5 +147,61 @@ describe("ImportPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Analyze this game/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't finish the analysis");
     expect(screen.queryByText(/wasm exploded/)).toBeNull();
+  });
+
+  it("asks which player you are, then resends with the name and merges the answers", async () => {
+    importMock
+      .mockResolvedValueOnce({
+        imported: 1, skipped: 0, unfinished: 1, unmatched: 2, names: ["Zed", "Bob"],
+        imported_ids: ["a"], errors: [],
+      })
+      .mockResolvedValueOnce({
+        imported: 2, skipped: 1, unfinished: 1, unmatched: 0, names: [],
+        imported_ids: ["b", "c"], errors: [],
+      });
+    render(<ImportPage />);
+    paste();
+    await add();
+    expect(await screen.findByText("1 game was left out because it has no final result")).toBeInTheDocument();
+    expect(screen.getByText("2 games were not added because we could not tell which player you are")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Which player are you?" })).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Add these games" });
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Zed" }));
+    expect(screen.getByRole("button", { name: "Zed" })).toHaveAttribute("aria-pressed", "true");
+    await act(async () => {
+      fireEvent.click(submit);
+    });
+    expect(importMock).toHaveBeenLastCalledWith(expect.any(String), "Zed");
+    expect(await screen.findByText("3 games added")).toBeInTheDocument();
+    expect(screen.queryByText("1 game skipped because it was already here")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Which player are you?" })).toBeNull();
+  });
+
+  it("typed name wins over a chosen one", async () => {
+    importMock.mockResolvedValueOnce({
+      imported: 0, skipped: 0, unmatched: 1, names: ["Zed"], imported_ids: [], errors: [],
+    });
+    importMock.mockResolvedValueOnce({ imported: 1, skipped: 0, unmatched: 0, imported_ids: ["x"], errors: [] });
+    render(<ImportPage />);
+    paste();
+    await add();
+    fireEvent.click(await screen.findByRole("button", { name: "Zed" }));
+    fireEvent.change(screen.getByLabelText("Or type your name"), { target: { value: "Me" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add these games" }));
+    });
+    expect(importMock).toHaveBeenLastCalledWith(expect.any(String), "Me");
+  });
+
+  it("analyzes only the games just imported", async () => {
+    importMock.mockResolvedValue({ imported: 2, skipped: 0, imported_ids: ["a", "b"], errors: [] });
+    run.mockResolvedValue(undefined);
+    render(<ImportPage />);
+    paste();
+    await add();
+    fireEvent.click(await screen.findByRole("button", { name: /Analyze these 2 games/ }));
+    await waitFor(() => expect(run).toHaveBeenCalled());
+    expect(run.mock.calls[0][1]).toEqual({ gameIds: ["a", "b"] });
   });
 });

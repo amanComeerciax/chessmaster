@@ -322,10 +322,10 @@ export const api = {
     }),
 
   // Import
-  importPgnText: (pgn: string) =>
-    fetchAPI<{ imported: number; skipped: number; errors: string[] }>("/import/pgn-text", {
+  importPgnText: (pgn: string, playerName?: string) =>
+    fetchAPI<import("./types").ImportResult>("/import/pgn-text", {
       method: "POST",
-      body: JSON.stringify({ pgn }),
+      body: JSON.stringify(playerName ? { pgn, player_name: playerName } : { pgn }),
     }),
 
   // Export
