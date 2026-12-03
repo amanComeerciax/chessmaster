@@ -4,7 +4,7 @@ from datetime import datetime
 
 from sqlalchemy import event
 
-from app.models import AnalysisJob, Game
+from app.models import AnalysisJob
 
 from .conftest import TEST_ENGINE, make_game, make_move_analysis
 

@@ -22,9 +22,13 @@ const DEFAULT_DEPTH = 14;
 
 export async function runAnalysis(
   onProgress: (done: number, total: number) => void,
-  opts?: { depth?: number; engine?: Engine }
+  opts?: { depth?: number; engine?: Engine; gameId?: string }
 ): Promise<void> {
-  const pending = await api.getPending();
+  const allPending = await api.getPending();
+  // Optionally limit the run to one game (same queue, same engine path).
+  const pending = opts?.gameId
+    ? allPending.filter((p) => p.game_id === opts.gameId)
+    : allPending;
   const total = pending.length;
 
   if (total === 0) {

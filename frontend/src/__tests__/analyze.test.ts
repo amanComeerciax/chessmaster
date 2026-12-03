@@ -66,6 +66,33 @@ describe("runAnalysis — empty pending list", () => {
   });
 });
 
+describe("runAnalysis — limited to one game (opts.gameId)", () => {
+  it("analyzes only the requested game from the pending queue", async () => {
+    mockGetPending.mockResolvedValue([
+      { game_id: "a", pgn: SHORT_PGN, player_color: "white" },
+      { game_id: "b", pgn: SHORT_PGN, player_color: "white" },
+    ] as PendingGame[]);
+    const onProgress = jest.fn();
+    await runAnalysis(onProgress, {
+      engine: makeFakeEngine([]),
+      gameId: "b",
+    });
+    expect(mockPostResults).toHaveBeenCalledTimes(1);
+    expect(mockPostResults.mock.calls[0][0].game_id).toBe("b");
+    expect(onProgress).toHaveBeenCalledWith(1, 1);
+  });
+
+  it("does nothing when the game is not pending (already analyzed)", async () => {
+    mockGetPending.mockResolvedValue([
+      { game_id: "a", pgn: SHORT_PGN, player_color: "white" },
+    ] as PendingGame[]);
+    const onProgress = jest.fn();
+    await runAnalysis(onProgress, { engine: makeFakeEngine([]), gameId: "zzz" });
+    expect(mockPostResults).not.toHaveBeenCalled();
+    expect(onProgress).toHaveBeenCalledWith(0, 0);
+  });
+});
+
 describe("runAnalysis — one game (3 half-moves)", () => {
   const GAME_ID = "test-game-42";
 

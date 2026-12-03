@@ -1862,5 +1862,57 @@
       "alt": "Position before your move. You played {played}; a better move was {best}.",
       "altNoBest": "Position before your move. You played {played}."
     }
+  },
+  "games": {
+    "title": "Games",
+    "subtitle": "Browse your games and find the ones worth reviewing.",
+    "answer": {
+      "question": "Which game should I look at?",
+      "threwWin": "Your game against {opponent} is worth a look: you were winning and lost.",
+      "comeback": "Your game against {opponent} is worth a look: you came back from a losing position to win.",
+      "newest": "Nothing stands out on this page. Your latest analyzed game was against {opponent}.",
+      "analyze": "None of these games is analyzed yet. Analyze one to find out which are worth a review.",
+      "review": "Review this game",
+      "analyzeNow": "Analyze my latest game"
+    },
+    "filters": {
+      "platform": "Filter by platform",
+      "result": "Filter by result",
+      "allPlatforms": "All platforms",
+      "allResults": "All results",
+      "wins": "Wins",
+      "losses": "Losses",
+      "draws": "Draws"
+    },
+    "columns": {
+      "date": "Date",
+      "opponent": "Opponent",
+      "opening": "Opening",
+      "result": "Result",
+      "rating": "Rating",
+      "accuracy": "Accuracy",
+      "platform": "Platform"
+    },
+    "worthALook": {
+      "label": "Worth a look",
+      "threwWin": "You were winning",
+      "comeback": "You came back from losing"
+    },
+    "analyze": "Analyze",
+    "analyzing": "Analyzing…",
+    "analyzeAria": "Analyze your game against {opponent}",
+    "analyzeFailed": "We couldn't analyze this game. Please try again.",
+    "openGame": "Open review of game against {opponent}",
+    "empty": {
+      "title": "No games yet",
+      "body": "Link a Chess.com or Lichess account in Settings, then use Sync Games in the sidebar to pull in your history.",
+      "filteredTitle": "No games match these filters",
+      "filteredBody": "Try clearing the filters, or sync more games to widen the pool."
+    },
+    "loadFailed": {
+      "title": "We couldn't load your games",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    }
   }
 }
