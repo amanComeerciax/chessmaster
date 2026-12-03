@@ -1984,5 +1984,72 @@
     "loadFailed": "We couldn't load your export summary. Please try again.",
     "retry": "Try again",
     "downloadFailed": "The download didn't start. Allow pop-ups for this site and try again."
+  },
+  "positionAnalyzer": {
+    "title": "Position Analyzer",
+    "badgeOwnKey": "Using your own API key",
+    "badgePremium": "Premium",
+    "locked": {
+      "title": "This feature uses the Claude API",
+      "body": "Reading a position from a photo costs real AI-API money per use, so it's unlocked two ways. Pick whichever suits you:",
+      "keyTitle": "Use your own Anthropic API key",
+      "keyBody": "Free forever. The cost goes to your own key, not ours.",
+      "keyLink": "Add key in Settings",
+      "premiumTitle": "Upgrade to Premium",
+      "premiumBody": "One-time payment, 30 days of unlimited position analysis on us.",
+      "upgrade": "Upgrade — ₹149",
+      "starting": "Starting checkout…"
+    },
+    "upload": {
+      "title": "Upload a screenshot or photo of a position",
+      "hint": "PNG, JPEG, WEBP, or GIF — up to 10MB"
+    },
+    "reading": "Reading the position…",
+    "errors": {
+      "read": "We couldn't read that image. Try a clearer screenshot or photo of the board.",
+      "checkout": "We couldn't start the checkout. Please try again in a moment.",
+      "verify": "We couldn't confirm your payment. If money was taken, please get in touch with us.",
+      "illegal": "This position isn't legal yet. Check that each side has exactly one king and no pawns on the back rank."
+    },
+    "confirm": {
+      "title": "Confirm the position",
+      "help": "Drag any misread piece to fix it. The AI reads a still image, so it can't always tell whose turn it is. Use the toggle if it guessed wrong.",
+      "noteLabel": "Note from the reader:",
+      "whiteToMove": "White to move — click to flip",
+      "blackToMove": "Black to move — click to flip",
+      "analyze": "Looks right — analyze",
+      "another": "Analyze another position"
+    },
+    "palette": {
+      "hint": "Misread a piece type, not just its square? Pick one below, then click the square to fix it.",
+      "whitePieces": "White pieces",
+      "blackPieces": "Black pieces",
+      "placeWhite": "Place white {piece}",
+      "placeBlack": "Place black {piece}",
+      "erase": "Erase piece"
+    },
+    "result": {
+      "question": "What should I play in this position?",
+      "coachTitle": "Your coach",
+      "thinking": "Finding the best move…",
+      "offline": "The engine didn't load, so there's no best-move suggestion. The three-question checklist still works.",
+      "gameOverMate": "This position is already checkmate, so there is no move to play.",
+      "gameOverDraw": "This game is already over in a draw, so there is no move to play.",
+      "noMove": "The engine couldn't find a move in this position.",
+      "boardLabel": "The position with the best move shown as a green arrow",
+      "reasonTitle": "Why this move",
+      "notation": "The move in chess notation: {san}"
+    },
+    "move": {
+      "normal": "Move your {piece} to {square}.",
+      "capture": "Take the {captured} on {square} with your {piece}.",
+      "castleShort": "Castle on the king's side.",
+      "castleLong": "Castle on the queen's side.",
+      "enPassant": "Take the pawn \"en passant\": move your pawn to {square}.",
+      "promotion": "Move your pawn to {square} and turn it into a {promotion}.",
+      "promotionCapture": "Take the {captured} on {square} with your pawn and turn it into a {promotion}.",
+      "check": "This gives check.",
+      "mate": "This is checkmate."
+    }
   }
 }
