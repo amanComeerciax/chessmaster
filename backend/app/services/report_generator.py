@@ -60,7 +60,14 @@ PRIORITIES_SCHEMA = {
 PRIORITIES_SYSTEM_PROMPT = """You turn a chess coaching report into a short list of what the
 player should work on first. Output at most 3 priorities, most important first.
 - title: at most 8 words.
-- why: at most 2 short, plain sentences. No jargon, no "CPL" or "centipawns".
+- why: at most 2 short, plain sentences. No jargon, no "CPL" or "centipawns". Never quote
+  centipawn-scale numbers such as "34 avg loss"; talk in pawns or plain words.
+- Use at most ONE percentage or number per priority (title and why together). The title is
+  something the player can DO (start with a verb), not a topic label.
+- Missed tactics: the "Tactical Blind Spots" counts are tactics the player COULD HAVE PLAYED
+  and did not, found by a pattern detector in the best move they missed. Describe them as the
+  player's own missed chances, never as threats by the opponent and never as the player's own
+  pieces being forked, pinned or skewered. The fix is looking for your own forcing moves.
 - action_key: the best next step. One of: puzzles (tactics practice), openings (opening
   repertoire), endgame (endgame practice), time_management (clock and time trouble),
   weaknesses (overall weakness breakdown), games (review their own games).
@@ -73,14 +80,22 @@ def normalize_locale(locale) -> str:
     return locale if isinstance(locale, str) and locale in SUPPORTED_LOCALES else "en"
 
 
-def _language_instruction(locale: str) -> str:
+_PIECE_WORDS = {"hi": "मोहरा", "gu": "મહોરું"}
+_ADDRESS_WORDS = {"hi": "आप", "gu": "તમે"}
+
+
+def _language_instruction(locale: str, what: str = "the entire report") -> str:
     lang = _LANGUAGE_NAMES.get(locale)
     if not lang:
         return ""
     return (
-        f"\n\nLanguage: write the entire report in plain, everyday {lang}, the way a friendly "
+        f"\n\nLanguage: write {what} in plain, everyday {lang}, the way a friendly "
         f"coach would speak. Keep chess moves in SAN (e.g. Nf3, exd5) and opening names in "
-        f"Latin script, unchanged. Keep the [[pos:<id>]] tokens exactly as specified."
+        f"Latin script, unchanged. Keep the [[pos:<id>]] tokens exactly as specified. "
+        f"The word for a chess piece is {_PIECE_WORDS[locale]}; never use the word for a "
+        f"fragment or chunk for a piece. Write section headings entirely in {lang}; do NOT "
+        f"add English translations in brackets after headings. Address the player as "
+        f"{_ADDRESS_WORDS[locale]} (gender-neutral) and avoid gendered verb forms for the player."
     )
 
 
@@ -152,7 +167,8 @@ Citing positions: each example position in the data has an id. To show one, put 
 data. Never print a FEN, and never invent an id.
 
 Plain words: write for a club player. Do not use the terms "CPL" or "centipawns" in the
-report; say things like "you lost about 2 pawns of advantage" or "a big mistake" instead.
+report, and never quote centipawn-scale numbers (like "34 avg loss"); the data gives average
+loss in pawns per move, so quote that or say things like "you lost about 2 pawns of advantage" or "a big mistake" instead.
 
 Grounding rules (strict):
 - Do NOT describe piece placement, pins, or lines that are not stated in the data. You only
@@ -161,9 +177,22 @@ Grounding rules (strict):
   swing, side to move, move number, and detected motifs.
 - Never invent opening variation names, book titles, or chapters. If unsure, name the
   opening only.
-- Tactic counts are heuristic detector counts. Describe them as "detected in positions where
-  you erred", not as exact facts.
+- Tactic counts are heuristic detector counts. They were counted by a pattern
+  detector and may be imperfect: hedge ("the detector counted", "appears"), not exact facts.
+- Missed-tactic motifs (fork, pin, back_rank, discovered_attack, skewer) describe the BEST
+  move the player missed, i.e. a tactic the player could have played and did not. Say "you
+  missed a chance to play a fork", never that the opponent forks you, never that your own
+  pieces are forked, pinned or skewered. Root causes and exercises must follow from this:
+  looking for your own forcing moves (checks, captures, threats) before every move.
 - Do not call pawn-endgame mistakes "back-rank" mistakes."""
+
+
+def _pawns(cpl) -> str:
+    """Average centipawn loss as pawns per move, 2dp (never shown in centipawns)."""
+    try:
+        return f"{float(cpl) / 100:.2f}"
+    except (TypeError, ValueError):
+        return "n/a"
 
 
 def _fmt_eval(cp) -> str:
@@ -278,7 +307,8 @@ class ReportGenerator:
                 response = await client.messages.create(
                     model=settings.report_model,
                     max_tokens=4000,
-                    system=PRIORITIES_SYSTEM_PROMPT,
+                    system=PRIORITIES_SYSTEM_PROMPT
+                    + _language_instruction(self._locale, "the title and why fields"),
                     messages=[{"role": "user", "content": content}],
                     output_config={
                         "format": {"type": "json_schema", "schema": PRIORITIES_SCHEMA}
@@ -328,12 +358,12 @@ class ReportGenerator:
             cpl = o.get("avg_cpl", "N/A")
             opening_lines.append(
                 f"  {o['eco']} {o['name']}: {o['games']} games, "
-                f"{wr:.0f}% win rate, {cpl} avg CPL"
+                f"{wr:.0f}% win rate, average loss per move {_pawns(cpl)} pawns"
             )
 
         # Format missed tactics
         tactics = patterns.get("missed_tactics", {})
-        tactic_lines = [f"  {k}: {v} times" for k, v in sorted(tactics.items(), key=lambda x: -x[1])]
+        tactic_lines = [f"  missed chance: {k}: {v} times" for k, v in sorted(tactics.items(), key=lambda x: -x[1])]
 
         # Format example positions
         examples, motif_list, _ids = self._listed_examples(patterns)
@@ -346,13 +376,14 @@ class ReportGenerator:
                 f"  {tag}Player ({side}) to move, move {e.get('fullmove', '?')}. "
                 f"Played: {e.get('player_move')}, Best: {e.get('best_move')}, "
                 f"Eval before: {_fmt_eval(e.get('eval_before'))}, after: {_fmt_eval(e.get('eval_after'))} "
-                f"(player POV), CPL: {(e.get('centipawn_loss') or 0):.0f}, Phase: {e.get('game_phase')}, "
-                f"Motifs detected: {', '.join(e.get('tactical_motifs') or []) or 'none'}"
+                f"(player POV), loss on this move: {_pawns(e.get('centipawn_loss') or 0)} pawns, Phase: {e.get('game_phase')}, "
+                f"Missed chance (tactic the player could have played): "
+                f"{', '.join(e.get('tactical_motifs') or []) or 'none'}"
             )
         for motif, m in motif_list:
             ply = m.get("move_number") or 0
             example_lines.append(
-                f"  id {m['move_analysis_id']}: [{motif} example] Player "
+                f"  id {m['move_analysis_id']}: [missed chance: {motif}] Player "
                 f"({m.get('player_color') or '?'}) to move, move {ply // 2 + 1}. "
                 f"Played: {m.get('move_san')}, Best: {m.get('best_move_san')}, "
                 f"Eval before: {_fmt_eval(m.get('eval_before'))}, after: {_fmt_eval(m.get('eval_after'))} "
@@ -376,17 +407,17 @@ class ReportGenerator:
 ## Worst Openings (min 3 games, by win rate)
 {chr(10).join(f"  {o['eco']} {o['name']}: {o['games']} games, {o['wins']}/{o['losses']}/{o['draws']} W/L/D" for o in patterns.get('worst_openings', []))}
 
-## Phase-by-Phase Accuracy (avg centipawn loss per player move)
-- Opening: {phase.get('opening', 0)} CPL
-- Middlegame: {phase.get('middlegame', 0)} CPL
-- Endgame: {phase.get('endgame', 0)} CPL
+## Phase-by-Phase Accuracy (average loss per move, in pawns)
+- Opening: {_pawns(phase.get('opening', 0))} pawns
+- Middlegame: {_pawns(phase.get('middlegame', 0))} pawns
+- Endgame: {_pawns(phase.get('endgame', 0))} pawns
 
 ## Phase Blunder Rates (% of player moves that are blunders)
 - Opening: {phase_blunder.get('opening', 0)}%
 - Middlegame: {phase_blunder.get('middlegame', 0)}%
 - Endgame: {phase_blunder.get('endgame', 0)}%
 
-## Tactical Blind Spots (heuristic motif counts detected in positions where the player blundered or erred)
+## Tactical Blind Spots (tactics the player could have played and did not: a pattern detector counted these in the best move the player missed; they are the player's own chances, not opponent threats)
 {chr(10).join(tactic_lines) if tactic_lines else '  No tactical data yet'}
 
 ## Time Trouble Analysis
@@ -394,8 +425,8 @@ class ReportGenerator:
 - Blunder rate in time trouble (<60s): {patterns.get('blunder_rate_time_trouble', 0)}%
 
 ## Color Performance
-- As White: {white.get('win_rate', 0)}% win rate, {white.get('avg_cpl', 0)} avg CPL ({white.get('games', 0)} games)
-- As Black: {black.get('win_rate', 0)}% win rate, {black.get('avg_cpl', 0)} avg CPL ({black.get('games', 0)} games)
+- As White: {white.get('win_rate', 0)}% win rate, average loss per move {_pawns(white.get('avg_cpl', 0))} pawns ({white.get('games', 0)} games)
+- As Black: {black.get('win_rate', 0)}% win rate, average loss per move {_pawns(black.get('avg_cpl', 0))} pawns ({black.get('games', 0)} games)
 
 ## Endgame Conversion
 - Won positions entering endgame successfully converted: {patterns.get('endgame_conversion_rate', 0)}%

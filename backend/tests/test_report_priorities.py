@@ -282,3 +282,70 @@ def test_latest_other_users_data_not_visible(verified_user_client, db):
     _seed(db, OTHER, {**PATTERNS_STUB, "priorities": [
         {"title": "A", "why": "w", "action_key": "puzzles", "example_move_analysis_id": 11}]})
     assert verified_user_client.get("/api/report/latest").json() is None
+
+
+# ---- brief 15c: prompt content ----
+
+_DATA_PATTERNS = {
+    **PATTERNS_STUB,
+    "phase_accuracy": {"opening": 34.0, "middlegame": 51.0, "endgame": 120.0},
+    "opening_stats": [{"eco": "B01", "name": "Scandi", "games": 4, "wins": 2, "avg_cpl": 47.0}],
+    "white_stats": {"win_rate": 50, "avg_cpl": 38.0, "games": 5},
+    "black_stats": {"win_rate": 40, "avg_cpl": 62.0, "games": 5},
+    "missed_tactics": {"fork": 7},
+}
+
+
+def _prompts(db, locale="en"):
+    _, client, _ = _run(db, [_msg(PROSE), _prio(_p())], locale=locale, patterns=_DATA_PATTERNS)
+    first, second = client.messages.create.call_args_list
+    return first.kwargs, second.kwargs
+
+
+def test_missed_tactics_are_players_own_chances(db):
+    first, second = _prompts(db)
+    for system in (first["system"], second["system"]):
+        assert "could have played" in system.lower() or "COULD HAVE PLAYED" in system
+        assert "never as threats by the opponent" in system or "never that the opponent forks" in system
+    assert "detected in positions where" not in first["system"]
+    assert "pattern" in first["system"] and "detector" in first["system"]
+    user = first["messages"][0]["content"]
+    assert "could have played and did not" in user
+    assert "missed chance: fork: 7 times" in user
+    assert "Missed chance (tactic the player could have played): fork" in user
+    assert "[missed chance: pin]" in user
+    assert "Motifs detected" not in user
+
+
+def test_losses_in_pawns_not_centipawns(db):
+    first, second = _prompts(db)
+    user = first["messages"][0]["content"]
+    assert "Opening: 0.34 pawns" in user and "Endgame: 1.20 pawns" in user
+    assert "average loss per move 0.47 pawns" in user  # openings
+    assert "average loss per move 0.38 pawns" in user and "0.62 pawns" in user  # colours
+    assert "average loss per move, in pawns" in user
+    assert "CPL" not in user and "avg CPL" not in user
+    assert "never quote centipawn-scale numbers" in first["system"]
+    assert "centipawn-scale" in second["system"]
+
+
+@pytest.mark.parametrize("locale,piece,address", [("hi", "मोहरा", "आप"), ("gu", "મહોરું", "તમે")])
+def test_language_instruction_both_calls(db, locale, piece, address):
+    first, second = _prompts(db, locale)
+    for system in (first["system"], second["system"]):
+        assert piece in system and address in system
+        assert "do NOT add English translations in brackets" in system
+        assert "entirely in" in system and "gendered" in system
+    assert "title and why fields" in second["system"]
+
+
+def test_priorities_one_number_and_actionable_title(db):
+    _, second = _prompts(db)
+    s = second["system"]
+    assert "at most ONE percentage or number" in s
+    assert "something the player can DO" in s
+
+
+def test_priorities_english_has_no_language_block(db):
+    _, second = _prompts(db)
+    assert "Language:" not in second["system"]
