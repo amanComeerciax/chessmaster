@@ -327,9 +327,18 @@ class OpponentProfile(BaseModel):
     platform: str
     games_analyzed: int
     rating: int
+    latest_rating: int | None = None
     white_win_rate: float
     black_win_rate: float
     favorite_time_class: str
+
+
+class YourRecord(BaseModel):
+    games: int = 0
+    wins: int = 0
+    draws: int = 0
+    losses: int = 0
+    score_pct: float | None = None
 
 
 class OpponentOpening(BaseModel):
@@ -340,6 +349,8 @@ class OpponentOpening(BaseModel):
     losses: int
     draws: int
     frequency_pct: float
+    sample_moves_san: list[str] = []
+    your_record: YourRecord = YourRecord()
 
 
 class CrossReferenceEntry(BaseModel):
@@ -355,12 +366,36 @@ class CrossReference(BaseModel):
     your_record_vs_their_black_openings: list[CrossReferenceEntry]
 
 
+class FirstMove(BaseModel):
+    move: str
+    games: int
+    pct: float
+
+
+class FirstMoves(BaseModel):
+    white: list[FirstMove] = []
+
+
+class PlanItem(BaseModel):
+    kind: Literal["expect", "avoid", "none"] = "none"
+    eco: str = ""
+    name: str = ""
+
+
+class ScoutPlan(BaseModel):
+    as_white: PlanItem = PlanItem()
+    as_black: PlanItem = PlanItem()
+
+
 class ScoutReport(BaseModel):
+    status: Literal["ok", "not_found", "no_games", "unavailable"] = "ok"
     opponent: OpponentProfile
     opponent_white_openings: list[OpponentOpening]
     opponent_black_openings: list[OpponentOpening]
     cross_reference: CrossReference
     recommendations: list[str]
+    first_moves: FirstMoves = FirstMoves()
+    plan: ScoutPlan = ScoutPlan()
 
 
 # ── Endgame ──

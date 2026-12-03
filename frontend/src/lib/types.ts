@@ -357,9 +357,18 @@ export interface OpponentProfile {
   platform: string;
   games_analyzed: number;
   rating: number;
+  latest_rating?: number | null;
   white_win_rate: number;
   black_win_rate: number;
   favorite_time_class: string;
+}
+
+export interface YourRecord {
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  score_pct: number | null;
 }
 
 export interface OpponentOpening {
@@ -370,6 +379,8 @@ export interface OpponentOpening {
   losses: number;
   draws: number;
   frequency_pct: number;
+  sample_moves_san?: string[];
+  your_record?: YourRecord;
 }
 
 export interface CrossReferenceEntry {
@@ -385,12 +396,27 @@ export interface CrossReference {
   your_record_vs_their_black_openings: CrossReferenceEntry[];
 }
 
+export interface FirstMove {
+  move: string;
+  games: number;
+  pct: number;
+}
+
+export interface ScoutPlanItem {
+  kind: "expect" | "avoid" | "none";
+  eco: string;
+  name: string;
+}
+
 export interface ScoutReport {
+  status?: "ok" | "not_found" | "no_games" | "unavailable";
   opponent: OpponentProfile;
   opponent_white_openings: OpponentOpening[];
   opponent_black_openings: OpponentOpening[];
   cross_reference: CrossReference;
   recommendations: string[];
+  first_moves?: { white: FirstMove[] };
+  plan?: { as_white: ScoutPlanItem; as_black: ScoutPlanItem };
 }
 
 // ── Endgame ──
