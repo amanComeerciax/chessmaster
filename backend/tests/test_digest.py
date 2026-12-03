@@ -228,3 +228,128 @@ class TestDigestAPI:
         resp = verified_user_client.get("/api/digest?time_class=rapid")
         assert resp.status_code == 200
         assert resp.json()["summary"]["total_games"] == 0
+
+
+def _acc_game(db, gid, days_ago, accuracy=None, **kw):
+    g = make_game(db, id=gid, platform_id=gid, played_at=_recent_date(days_ago), **kw)
+    g.accuracy = accuracy
+    db.commit()
+    return g
+
+
+class TestDigestPlainLanguage:
+    def test_accuracy_mean_and_counts(self, db):
+        _acc_game(db, "a", 1, 80.0)
+        _acc_game(db, "b", 2, 71.0)
+        _acc_game(db, "c", 3, None)
+        make_move_analysis(db, game_id="a", move_number=0, classification="blunder",
+                           centipawn_loss=300)
+        make_move_analysis(db, game_id="a", move_number=2, classification="mistake",
+                           centipawn_loss=100)
+        make_move_analysis(db, game_id="b", move_number=0)
+        d = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)
+        acc = d["accuracy"]
+        assert acc["accuracy"] == 75.5
+        assert acc["accuracy_games"] == 2
+        assert acc["analyzed_games"] == 2
+        assert acc["big_mistakes"] == 2
+        assert acc["big_mistakes_per_game"] == 1.0
+        assert "digest_text" in d and "avg_cpl" in acc
+
+    def test_no_analysis_nulls(self, db):
+        _acc_game(db, "a", 1)
+        acc = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["accuracy"]
+        assert acc["accuracy"] is None
+        assert acc["analyzed_games"] == 0
+        assert acc["big_mistakes_per_game"] is None
+
+    def test_improvement_deltas(self, db):
+        _acc_game(db, "c1", 1, 80.0, result="win")
+        _acc_game(db, "p1", 10, 70.0, result="loss")
+        _acc_game(db, "p2", 9, 60.0, result="win")
+        make_move_analysis(db, game_id="c1", move_number=0, classification="blunder",
+                           centipawn_loss=300)
+        make_move_analysis(db, game_id="p1", move_number=0, classification="blunder",
+                           centipawn_loss=300)
+        make_move_analysis(db, game_id="p1", move_number=2, classification="mistake",
+                           centipawn_loss=100)
+        make_move_analysis(db, game_id="p2", move_number=0)
+        imp = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["improvement"]
+        assert imp["has_comparison"] is True
+        assert imp["prev_wins"] == 1
+        assert imp["wins_change"] == 0
+        assert imp["prev_accuracy"] == 65.0
+        assert imp["accuracy_change"] == 15.0
+        assert imp["prev_big_mistakes_per_game"] == 1.0
+        assert imp["big_mistakes_per_game_change"] == 0.0
+
+    def test_improvement_null_when_side_missing(self, db):
+        _acc_game(db, "c1", 1, 80.0)
+        _acc_game(db, "p1", 10, None)
+        imp = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["improvement"]
+        assert imp["has_comparison"] is True
+        assert imp["prev_accuracy"] is None
+        assert imp["accuracy_change"] is None
+        assert imp["big_mistakes_per_game_change"] is None
+
+    def test_opening_draws(self, db):
+        _acc_game(db, "a", 1, result="win", opening_eco="B20")
+        _acc_game(db, "b", 2, result="draw", opening_eco="B20")
+        _acc_game(db, "c", 3, result="loss", opening_eco="B20")
+        o = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["openings"][0]
+        assert (o["wins"], o["losses"], o["draws"]) == (1, 1, 1)
+
+    def test_mistake_pick_and_threshold(self, db):
+        _acc_game(db, "a", 2)
+        _acc_game(db, "b", 1)
+        make_move_analysis(db, game_id="a", move_number=4, classification="blunder",
+                           centipawn_loss=400)
+        make_move_analysis(db, game_id="b", move_number=6, classification="blunder",
+                           centipawn_loss=400)
+        make_move_analysis(db, game_id="b", move_number=2, classification="blunder",
+                           centipawn_loss=400)
+        make_move_analysis(db, game_id="b", move_number=8, classification="blunder",
+                           centipawn_loss=200)
+        m = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["mistake"]
+        assert m is not None
+        assert m["centipawn_loss"] == 400
+        assert m["game_id"] == "b"
+        assert m["move_number"] == 2
+
+    def test_mistake_null_under_150(self, db):
+        _acc_game(db, "a", 1)
+        make_move_analysis(db, game_id="a", move_number=0, classification="mistake",
+                           centipawn_loss=149)
+        d = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)
+        assert d["mistake"] is None
+        assert d["best"] is None
+
+    def test_best_pick(self, db):
+        _acc_game(db, "a", 1)
+        make_move_analysis(db, game_id="a", move_number=0, classification="great",
+                           centipawn_loss=0, eval_before=0, eval_after=100)
+        make_move_analysis(db, game_id="a", move_number=2, classification="great",
+                           centipawn_loss=0, eval_before=-100, eval_after=300)
+        make_move_analysis(db, game_id="a", move_number=4, classification="good",
+                           centipawn_loss=0, eval_before=-500, eval_after=500)
+        b = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)["best"]
+        assert b is not None and b["move_number"] == 2
+
+    def test_other_user_excluded(self, db):
+        other = "00000000-0000-0000-0000-0000000000ff"
+        _acc_game(db, "x", 1, 90.0, user_id=other)
+        make_move_analysis(db, game_id="x", move_number=0, classification="blunder",
+                           centipawn_loss=900)
+        d = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)
+        assert d["summary"]["total_games"] == 0
+        assert d["mistake"] is None and d["best"] is None
+
+    def test_legacy_keys_and_empty(self, db):
+        d = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)
+        assert d["mistake"] is None and d["best"] is None
+        assert d["accuracy"]["accuracy"] is None
+        _acc_game(db, "a", 1)
+        make_move_analysis(db, game_id="a", move_number=0, centipawn_loss=20)
+        d = DigestService(db, user_id=TEST_USER_ID).get_digest(days=7)
+        assert d["accuracy"]["avg_cpl"] == 20.0
+        assert "Average CPL" in d["digest_text"]

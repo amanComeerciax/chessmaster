@@ -504,6 +504,11 @@ export interface DigestAccuracy {
   blunders: number;
   mistakes: number;
   missed_tactics: number;
+  accuracy: number | null;
+  accuracy_games: number;
+  analyzed_games: number;
+  big_mistakes: number;
+  big_mistakes_per_game: number | null;
 }
 
 export interface DigestOpening {
@@ -512,6 +517,7 @@ export interface DigestOpening {
   games: number;
   wins: number;
   losses: number;
+  draws: number;
 }
 
 export interface DigestImprovement {
@@ -521,6 +527,12 @@ export interface DigestImprovement {
   games_change: number;
   prev_win_rate: number;
   prev_avg_cpl: number;
+  prev_wins: number;
+  wins_change: number;
+  prev_accuracy: number | null;
+  accuracy_change: number | null;
+  prev_big_mistakes_per_game: number | null;
+  big_mistakes_per_game_change: number | null;
 }
 
 export interface DigestHighlight {
@@ -538,6 +550,8 @@ export interface DigestReport {
   accuracy: DigestAccuracy;
   improvement: DigestImprovement;
   highlights: DigestHighlight[];
+  mistake: MistakeOut | null;
+  best: MistakeOut | null;
   digest_text: string;
 }
 

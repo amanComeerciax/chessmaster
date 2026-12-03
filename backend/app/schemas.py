@@ -471,6 +471,11 @@ class DigestAccuracy(BaseModel):
     blunders: int
     mistakes: int
     missed_tactics: int
+    accuracy: float | None = None
+    accuracy_games: int = 0
+    analyzed_games: int = 0
+    big_mistakes: int = 0
+    big_mistakes_per_game: float | None = None
 
 
 class DigestOpening(BaseModel):
@@ -479,6 +484,7 @@ class DigestOpening(BaseModel):
     games: int
     wins: int
     losses: int
+    draws: int = 0
 
 
 class DigestImprovement(BaseModel):
@@ -488,6 +494,12 @@ class DigestImprovement(BaseModel):
     games_change: int = 0
     prev_win_rate: float = 0
     prev_avg_cpl: float = 0
+    prev_wins: int = 0
+    wins_change: int = 0
+    prev_accuracy: float | None = None
+    accuracy_change: float | None = None
+    prev_big_mistakes_per_game: float | None = None
+    big_mistakes_per_game_change: float | None = None
 
 
 class DigestHighlight(BaseModel):
@@ -505,6 +517,8 @@ class DigestReport(BaseModel):
     accuracy: DigestAccuracy
     improvement: DigestImprovement
     highlights: list[DigestHighlight]
+    mistake: MistakeOut | None = None
+    best: MistakeOut | None = None
     digest_text: str
 
 
