@@ -1597,5 +1597,87 @@
       "message": "We could not load your digest. Please try again.",
       "retry": "Try again"
     }
+  },
+  "ratingPredictor": {
+    "title": "Rating predictor",
+    "subtitle": "Where your rating is heading, and what is helping or holding it back.",
+    "question": "Am I improving, and when will I reach my next milestone?",
+    "answer": {
+      "onTrack": "At your current pace you'll reach {target} around {date} in {pool}.",
+      "onTrackFar": "Your {pool} rating is rising, but your next milestone is more than a year away at this pace.",
+      "flat": "Your {pool} rating has stayed about the same lately. There is no clear climb or drop yet.",
+      "falling": "Your {pool} rating has been drifting down lately.",
+      "stale": "You haven't played {pool} for a while, so we can't say where your rating is heading.",
+      "notEnough": "There are not enough {pool} games yet to say where your rating is heading.",
+      "noGames": "There are no games to forecast from yet."
+    },
+    "range": {
+      "between": "Somewhere between {early} and {late}.",
+      "open": "Could be as early as {early}, or later."
+    },
+    "caveat": "Based on {games, plural, one {# game} other {# games}} over {months, plural, one {# month} other {# months}}; treat as a rough guide.",
+    "pool": {
+      "label": "{platform} {timeClass}",
+      "platform": {
+        "chesscom": "Chess.com",
+        "lichess": "Lichess"
+      }
+    },
+    "filterNote": "Each forecast covers one kind of game. Use the filters above to switch.",
+    "chart": {
+      "title": "Your rating and where it may go",
+      "summary": "Your {pool} rating is now {current}. At this pace it could reach about {middle} in six months, most likely between {low} and {high}.",
+      "summaryHistory": "Your {pool} rating is now {current}.",
+      "legendHistory": "The solid line is your rating so far.",
+      "legendProjection": "The dashed line is where it is heading at this pace. The shaded area is the range it could fall in.",
+      "series": {
+        "rating": "Your rating",
+        "projected": "Projected",
+        "range": "Likely range"
+      },
+      "milestone": "{rating} milestone"
+    },
+    "trend": {
+      "title": "What's improving, what's stuck",
+      "improving": "Improving",
+      "steady": "Steady",
+      "slipping": "Slipping",
+      "notEnough": "Not enough games yet",
+      "improvingBody": "You are making fewer costly mistakes here than before.",
+      "steadyBody": "About the same as before.",
+      "slippingBody": "You are making more costly mistakes here than before.",
+      "notEnoughBody": "Play and analyze more games to see a trend."
+    },
+    "next": {
+      "reasonStuck": "Your {phase} play has slipped lately, so this is the best place to practise.",
+      "reasonSync": "A forecast needs steady, recent games.",
+      "reasonGeneral": "Short puzzle sessions help most when they are regular."
+    },
+    "numbers": {
+      "rate": "Change per month",
+      "rateValue": "{rate} points",
+      "rateRange": "Likely between {low} and {high} points a month",
+      "peak": "Highest weekly average",
+      "lowest": "Lowest weekly average",
+      "winRate": "Recent win rate",
+      "games": "Games in this forecast"
+    },
+    "monthly": {
+      "title": "Month by month",
+      "needed": "Month by month figures appear once you have games from more than one month.",
+      "month": "Month",
+      "games": "Games",
+      "won": "Won",
+      "lost": "Lost",
+      "drawn": "Drawn",
+      "winRate": "Win rate",
+      "avgRating": "Average rating",
+      "change": "Rating change"
+    },
+    "loadError": {
+      "message": "We could not load your rating forecast. Please try again.",
+      "retry": "Try again"
+    },
+    "unlocks": "where your rating is heading"
   }
 }

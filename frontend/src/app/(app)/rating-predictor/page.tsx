@@ -1,16 +1,28 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar, Legend,
+  ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, ReferenceLine,
 } from "recharts";
-import { TrendingUp } from "lucide-react";
+import { Minus, CircleSlash, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
-import type { RatingPredictionReport, GameFilters } from "@/lib/types";
+import type { RatingOutlook, RatingPredictionReport, GameFilters, PhaseTrend } from "@/lib/types";
 import GameFilterBar from "@/components/GameFilterBar";
-import { PageHeader, EmptyState, Stat } from "@/components/ui/page-kit";
+import { PageHeader } from "@/components/ui/page-kit";
+import PageAnswer from "@/components/insight/PageAnswer";
+import LowData from "@/components/insight/LowData";
+import ShowNumbers from "@/components/insight/ShowNumbers";
+import type { NextStepProps } from "@/components/insight/NextStep";
+import { puzzlesHref } from "@/lib/nextStep";
+import { ratingHeadline } from "@/lib/ratingHeadline";
+
+/** Games needed in one pool before the forecast is attempted. */
+const MIN_GAMES = 20;
+const PHASES = ["opening", "middlegame", "endgame"] as const;
+type Phase = (typeof PHASES)[number];
 
 const tooltipStyle = {
   backgroundColor: "#101c27",
@@ -19,17 +31,59 @@ const tooltipStyle = {
   color: "#eaf0f3",
 };
 
+const TREND_STYLE: Record<string, { icon: LucideIcon; text: string }> = {
+  improving: { icon: TrendingUp, text: "text-green-400" },
+  steady: { icon: Minus, text: "text-accent-300" },
+  slipping: { icon: TrendingDown, text: "text-yellow-400" },
+  not_enough: { icon: CircleSlash, text: "text-white/55" },
+};
+
+const isPhase = (p: unknown): p is Phase => PHASES.includes(p as Phase);
+const ts = (iso: string) => new Date(iso).getTime();
+
+interface ChartRow {
+  ts: number;
+  rating?: number;
+  projected?: number;
+  band?: [number, number];
+}
+
+function chartRows(o: RatingOutlook): ChartRow[] {
+  const rows: ChartRow[] = o.history.map((h) => ({ ts: ts(h.date), rating: h.rating }));
+  for (const p of o.projection) {
+    rows.push({ ts: ts(p.date), projected: p.rating, band: [p.low, p.high] });
+  }
+  return rows.filter((r) => Number.isFinite(r.ts)).sort((a, b) => a.ts - b.ts);
+}
+
 export default function RatingPredictorPage() {
+  const t = useTranslations("ratingPredictor");
+  const tn = useTranslations("nextStep");
+  const tp = useTranslations("plain");
+  const tc = useTranslations("timeManagement");
+  const locale = useLocale();
+
   const [report, setReport] = useState<RatingPredictionReport | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [filters, setFilters] = useState<GameFilters>({});
+  const reqId = useRef(0);
 
   const loadData = useCallback(() => {
+    const id = ++reqId.current;
     setLoading(true);
-    api.getRatingPrediction(filters)
-      .then(setReport)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    setFailed(false);
+    api
+      .getRatingPrediction(filters)
+      .then((r) => {
+        if (id === reqId.current) setReport(r);
+      })
+      .catch(() => {
+        if (id === reqId.current) setFailed(true);
+      })
+      .finally(() => {
+        if (id === reqId.current) setLoading(false);
+      });
   }, [filters]);
 
   useEffect(() => {
@@ -37,311 +91,384 @@ export default function RatingPredictorPage() {
   }, [loadData]);
   useDataRefresh(loadData);
 
-  if (loading) return <PredictorSkeleton />;
-  if (!report || report.trajectory.games_played === 0) return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Rating Predictor"
-        subtitle="Track your improvement trajectory and projected milestones."
-      />
-      <EmptyState
-        icon={TrendingUp}
-        title="Not enough data yet"
-        description="Play and analyze at least 5 games so we can model your trajectory. The more analyzed games you have, the tighter the rating projection becomes."
-      />
-    </div>
+  const monthYear = useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
+    [locale],
+  );
+  const shortDate = useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: "short", year: "2-digit", timeZone: "UTC" }),
+    [locale],
+  );
+  const fmtMonth = (iso: string | null | undefined): string => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : monthYear.format(d);
+  };
+
+  const header = (
+    <PageHeader
+      title={t("title")}
+      subtitle={t("subtitle")}
+      action={<GameFilterBar filters={filters} onChange={setFilters} />}
+    />
   );
 
-  const t = report.trajectory;
+  if (loading) return <PredictorSkeleton />;
 
-  const monthlyChartData = report.monthly_performance.map((m) => ({
-    month: m.month,
-    avg_rating: m.avg_rating,
-    peak_rating: m.peak_rating,
-    win_rate: m.win_rate,
-    games: m.games,
-  }));
+  if (failed) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <div role="alert" className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+          <p className="text-sm text-white/70">{t("loadError.message")}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"
+          >
+            {t("loadError.retry")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
-  // Merge CPL trends into a single chart dataset
-  const cplMonths = new Set<string>();
-  for (const phase of ["opening_cpl", "middlegame_cpl", "endgame_cpl"] as const) {
-    for (const d of report.weakness_trends[phase]) {
-      cplMonths.add(d.month);
+  const outlook = report?.outlook ?? null;
+  const headline = ratingHeadline(outlook);
+  const syncAction: NextStepProps = { label: tn("syncMore"), href: "/games" };
+
+  const poolName = (pool: { platform: string; time_class: string } | null): string => {
+    if (!pool) return "";
+    const platform = t.has(`pool.platform.${pool.platform}`)
+      ? t(`pool.platform.${pool.platform}`)
+      : pool.platform;
+    const timeClass = tc.has(`byControl.class.${pool.time_class}`)
+      ? tc(`byControl.class.${pool.time_class}`)
+      : pool.time_class;
+    return t("pool.label", { platform, timeClass });
+  };
+
+  if (!outlook || !report) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <PageAnswer
+          question={t("question")}
+          answer={t("answer.noGames")}
+          tone={headline.tone}
+          action={syncAction}
+        />
+        <LowData have={0} need={MIN_GAMES} unit="games" unlocks={t("unlocks")} />
+      </div>
+    );
+  }
+
+  // ---- headline + range ----
+  const pool = poolName(headline.params.pool);
+  const p = headline.params;
+  const answer = t(`answer.${headline.key}`, {
+    pool,
+    target: p.target ?? "",
+    date: fmtMonth(p.projectedDate),
+  });
+
+  let range: string | null = null;
+  if (headline.kind === "onTrack" && p.dateEarly) {
+    const early = fmtMonth(p.dateEarly);
+    if (!p.dateLate) range = t("range.open", { early });
+    else if (fmtMonth(p.dateLate) !== early) {
+      range = t("range.between", { early, late: fmtMonth(p.dateLate) });
     }
   }
-  const cplMap: Record<string, Record<string, number>> = {};
-  for (const phase of ["opening_cpl", "middlegame_cpl", "endgame_cpl"] as const) {
-    for (const d of report.weakness_trends[phase]) {
-      if (!cplMap[d.month]) cplMap[d.month] = {};
-      cplMap[d.month][phase.replace("_cpl", "")] = d.avg_cpl;
-    }
+
+  const hasForecast = !outlook.stale && outlook.verdict !== "not_enough";
+  const months = Math.max(1, Math.round(outlook.days / 30));
+
+  // ---- next step ----
+  const stuck = isPhase(report.stuck_phase) ? report.stuck_phase : null;
+  let action: NextStepProps;
+  if (stuck) {
+    action = {
+      label: tn("practisePhase", { phase: tn(`phase.${stuck}`) }),
+      href: puzzlesHref({ phase: stuck }),
+      reason: t("next.reasonStuck", { phase: tn(`phase.${stuck}`) }),
+    };
+  } else if (!hasForecast) {
+    action = { ...syncAction, reason: t("next.reasonSync") };
+  } else {
+    action = { label: tn("practise"), href: puzzlesHref(), reason: t("next.reasonGeneral") };
   }
-  const cplChartData = [...cplMonths].sort().map((month) => ({
-    month,
-    opening: cplMap[month]?.opening ?? null,
-    middlegame: cplMap[month]?.middlegame ?? null,
-    endgame: cplMap[month]?.endgame ?? null,
-  }));
+
+  const phaseTrends = report.phase_trends ?? [];
+  const trendFor = (ph: Phase): PhaseTrend["trend"] =>
+    phaseTrends.find((x) => x.phase === ph)?.trend ?? "not_enough";
+
+  // ---- chart ----
+  const rows = chartRows(outlook);
+  const showChart = outlook.history.length >= 2;
+  const withProjection = hasForecast && outlook.projection.length > 0;
+  const last = outlook.projection[outlook.projection.length - 1];
+  const chartSummary = withProjection && last
+    ? t("chart.summary", {
+        pool,
+        current: outlook.current_rating,
+        middle: last.rating,
+        low: last.low,
+        high: last.high,
+      })
+    : t("chart.summaryHistory", { pool, current: outlook.current_rating });
+  const minTs = rows.length ? rows[0].ts : 0;
+  const maxTs = rows.length ? rows[rows.length - 1].ts : 0;
+  const ticks = rows.length > 1 ? [0, 1, 2, 3].map((i) => minTs + ((maxTs - minTs) * i) / 3) : undefined;
+  const target = headline.kind === "onTrack" ? p.target : undefined;
+
+  const history = outlook.history.map((h) => h.rating);
+  const winRate =
+    report.trajectory.games_played >= 5 ? report.trajectory.recent_win_rate : null;
+  const monthly = report.monthly_performance.slice().reverse();
+  const signed = (n: number) => `${n >= 0 ? "+" : ""}${n}`;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Rating Predictor"
-        subtitle="Track your improvement trajectory and projected milestones."
-        action={<GameFilterBar filters={filters} onChange={setFilters} />}
+      {header}
+
+      <PageAnswer
+        question={t("question")}
+        answer={answer}
+        tone={headline.tone}
+        action={action}
       />
 
-      {/* Recommendations */}
-      {report.recommendations.length > 0 && (
-        <div className="space-y-2 stagger-children">
-          {report.recommendations.map((rec, i) => (
-            <div
-              key={i}
-              className="bg-accent-500/10 border border-accent-500/20 rounded-lg px-4 py-3"
-            >
-              <p className="text-accent-200 text-sm">{rec}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* KPI strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 stagger-children">
-        <Stat label="Current Rating" value={t.current_rating} />
-        <Stat
-          label="Total Change"
-          value={`${t.total_change >= 0 ? "+" : ""}${t.total_change}`}
-          valueClassName={t.total_change >= 0 ? "text-green-400" : "text-red-400"}
-        />
-        <Stat
-          label="Rate / Month"
-          value={`${t.rate_per_month >= 0 ? "+" : ""}${t.rate_per_month}`}
-          valueClassName={t.rate_per_month >= 0 ? "text-green-400" : "text-red-400"}
-        />
-        <Stat label="Peak Rating" value={t.peak_rating} valueClassName="text-yellow-400" />
-        <Stat
-          label="Recent Win Rate"
-          value={`${t.recent_win_rate}%`}
-          valueClassName={t.recent_win_rate >= 50 ? "text-green-400" : "text-red-400"}
-        />
+      <div className="space-y-1 text-sm text-white/65">
+        {range && <p data-testid="range">{range}</p>}
+        {hasForecast && (
+          <p data-testid="caveat">
+            {t("caveat", { games: outlook.games, months })}
+          </p>
+        )}
+        <p className="text-xs text-white/50">{t("filterNote")}</p>
       </div>
 
-      {/* Milestones */}
-      {report.milestones.length > 0 && (
-        <div className="surface-card p-5 animate-fade-in-up">
-          <h2 className="text-base font-semibold text-white">Projected Milestones</h2>
-          <p className="mt-0.5 mb-4 text-xs text-white/50">
-            Based on your current improvement rate of {t.rate_per_month > 0 ? "+" : ""}{t.rate_per_month} points/month.
+      {!outlook.stale && outlook.verdict === "not_enough" && (
+        <LowData
+          have={outlook.games}
+          need={MIN_GAMES}
+          unit="games"
+          unlocks={t("unlocks")}
+          action={syncAction}
+        />
+      )}
+
+      {showChart && (
+        <section className="surface-card rounded-2xl p-5 sm:p-6" data-testid="rating-chart">
+          <h2 className="text-base font-semibold text-white">{t("chart.title")}</h2>
+          <p className="mt-1 text-sm text-white/70">{chartSummary}</p>
+          <div className="mt-4" role="img" aria-label={chartSummary}>
+            <ResponsiveContainer width="100%" height={260}>
+              <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#263a49" />
+                <XAxis
+                  dataKey="ts"
+                  type="number"
+                  scale="time"
+                  domain={["dataMin", "dataMax"]}
+                  ticks={ticks}
+                  tickFormatter={(v: number) => shortDate.format(new Date(v))}
+                  stroke="#90a2b1"
+                  fontSize={11}
+                />
+                <YAxis
+                  width={40}
+                  stroke="#90a2b1"
+                  fontSize={11}
+                  domain={[
+                    (m: number) => Math.floor((m - 20) / 10) * 10,
+                    (m: number) => Math.ceil((m + 20) / 10) * 10,
+                  ]}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  labelFormatter={(v) => monthYear.format(new Date(Number(v)))}
+                  formatter={(value) =>
+                    Array.isArray(value) ? `${value[0]} - ${value[1]}` : String(value ?? "")
+                  }
+                />
+                {withProjection && (
+                  <Area
+                    dataKey="band"
+                    name={t("chart.series.range")}
+                    stroke="none"
+                    fill="#a78368"
+                    fillOpacity={0.22}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                )}
+                <Line
+                  dataKey="rating"
+                  name={t("chart.series.rating")}
+                  type="monotone"
+                  stroke="#eaf0f3"
+                  strokeWidth={2}
+                  dot={false}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+                {withProjection && (
+                  <Line
+                    dataKey="projected"
+                    name={t("chart.series.projected")}
+                    type="monotone"
+                    stroke="#a78368"
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                    dot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                )}
+                {target !== undefined && (
+                  <ReferenceLine
+                    y={target}
+                    stroke="#22c55e"
+                    strokeDasharray="2 4"
+                    ifOverflow="extendDomain"
+                    label={{
+                      value: t("chart.milestone", { rating: target }),
+                      fill: "#22c55e",
+                      fontSize: 11,
+                      position: "insideTopLeft",
+                    }}
+                  />
+                )}
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="mt-3 text-xs text-white/60">
+            {t("chart.legendHistory")}
+            {withProjection ? ` ${t("chart.legendProjection")}` : ""}
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {report.milestones.map((m) => (
+        </section>
+      )}
+
+      <section data-testid="phase-section" className="space-y-3">
+        <h2 className="text-base font-semibold text-white">{t("trend.title")}</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {PHASES.map((ph) => {
+            const trend = trendFor(ph);
+            const style = TREND_STYLE[trend] ?? TREND_STYLE.not_enough;
+            const Icon = style.icon;
+            const k = trend === "not_enough" ? "notEnough" : trend;
+            return (
               <div
-                key={m.target_rating}
-                className="bg-ink-800 rounded-lg p-4 card-hover text-center"
+                key={ph}
+                data-testid={`phase-${ph}`}
+                className="surface-card rounded-2xl p-4"
               >
-                <p className="text-2xl font-bold text-accent-400 font-mono">{m.target_rating}</p>
-                <p className="text-xs text-white/55 mt-1">
-                  ~{m.months_away} months
+                <p className="text-sm font-semibold text-white">{tp(`phase.${ph}`)}</p>
+                <p className={`mt-2 flex items-center gap-2 text-base font-bold ${style.text}`}>
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  {t(`trend.${k}`)}
                 </p>
-                <p className="text-xs text-white/45">
-                  {m.projected_date}
-                </p>
+                <p className="mt-1 text-xs text-white/60">{t(`trend.${k}Body`)}</p>
               </div>
-            ))}
+            );
+          })}
+        </div>
+      </section>
+
+      <ShowNumbers>
+        <div className="surface-card space-y-4 rounded-2xl p-5" data-testid="numbers">
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            {outlook.rate_per_month !== null && (
+              <div>
+                <dt className="text-white/60">{t("numbers.rate")}</dt>
+                <dd className="font-mono text-white">
+                  {t("numbers.rateValue", { rate: signed(outlook.rate_per_month) })}
+                </dd>
+                {outlook.rate_low !== null && outlook.rate_high !== null && (
+                  <dd className="text-xs text-white/55">
+                    {t("numbers.rateRange", { low: outlook.rate_low, high: outlook.rate_high })}
+                  </dd>
+                )}
+              </div>
+            )}
+            {history.length > 0 && (
+              <>
+                <div>
+                  <dt className="text-white/60">{t("numbers.peak")}</dt>
+                  <dd className="font-mono text-white">{Math.max(...history)}</dd>
+                </div>
+                <div>
+                  <dt className="text-white/60">{t("numbers.lowest")}</dt>
+                  <dd className="font-mono text-white">{Math.min(...history)}</dd>
+                </div>
+              </>
+            )}
+            {winRate !== null && (
+              <div>
+                <dt className="text-white/60">{t("numbers.winRate")}</dt>
+                <dd className="font-mono text-white">{winRate}%</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-white/60">{t("numbers.games")}</dt>
+              <dd className="font-mono text-white">{outlook.games}</dd>
+            </div>
+          </dl>
+
+          <div>
+            <h3 className="text-sm font-semibold text-white">{t("monthly.title")}</h3>
+            {monthly.length < 2 ? (
+              <p className="mt-1 text-sm text-white/60">{t("monthly.needed")}</p>
+            ) : (
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-white/10 text-xs text-white/60">
+                      {(["month", "games", "won", "lost", "drawn", "winRate", "avgRating", "change"] as const).map(
+                        (c) => (
+                          <th key={c} scope="col" className={`px-3 py-2 font-medium ${c === "month" ? "text-left" : "text-center"}`}>
+                            {t(`monthly.${c}`)}
+                          </th>
+                        ),
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {monthly.map((m) => (
+                      <tr key={m.month} className="border-b border-white/5">
+                        <td className="px-3 py-2 font-medium text-white">{fmtMonth(m.month)}</td>
+                        <td className="px-3 py-2 text-center font-mono text-white/70">{m.games}</td>
+                        <td className="px-3 py-2 text-center font-mono text-white/70">{m.wins}</td>
+                        <td className="px-3 py-2 text-center font-mono text-white/70">{m.losses}</td>
+                        <td className="px-3 py-2 text-center font-mono text-white/70">{m.draws}</td>
+                        <td className="px-3 py-2 text-center font-mono text-white/80">{m.win_rate}%</td>
+                        <td className="px-3 py-2 text-center font-mono text-white/80">{m.avg_rating}</td>
+                        <td className="px-3 py-2 text-center font-mono text-white/80">{signed(m.rating_change)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
-      )}
-
-      {/* Rating over time chart */}
-      {monthlyChartData.length > 1 && (
-        <div className="surface-card p-5 animate-fade-in-up">
-          <h2 className="text-base font-semibold text-white">Rating Over Time</h2>
-          <p className="mt-0.5 mb-4 text-xs text-white/50">
-            Monthly average and peak rating.
-          </p>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={monthlyChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#263a49" />
-              <XAxis dataKey="month" stroke="#90a2b1" fontSize={11} />
-              <YAxis stroke="#90a2b1" fontSize={12} domain={["auto", "auto"]} />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                formatter={(value, name) => {
-                  if (name === "avg_rating") return [`${value ?? 0}`, "Avg Rating"];
-                  if (name === "peak_rating") return [`${value ?? 0}`, "Peak Rating"];
-                  return [`${value ?? 0}`, name ?? ""];
-                }}
-              />
-              <Legend />
-              <Line
-                type="monotone"
-                dataKey="avg_rating"
-                stroke="#a78368"
-                strokeWidth={2}
-                dot={{ fill: "#a78368", r: 3 }}
-                name="avg_rating"
-              />
-              <Line
-                type="monotone"
-                dataKey="peak_rating"
-                stroke="#22c55e"
-                strokeWidth={1.5}
-                strokeDasharray="5 5"
-                dot={{ fill: "#22c55e", r: 2 }}
-                name="peak_rating"
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      {/* Two column layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Monthly performance */}
-        {monthlyChartData.length > 1 && (
-          <div className="surface-card p-5 animate-fade-in-up">
-            <h2 className="text-base font-semibold text-white">Monthly Win Rate</h2>
-            <p className="mt-0.5 mb-4 text-xs text-white/50">
-              Win percentage by month.
-            </p>
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={monthlyChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#263a49" />
-                <XAxis dataKey="month" stroke="#90a2b1" fontSize={11} />
-                <YAxis stroke="#90a2b1" fontSize={12} unit="%" domain={[0, 100]} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  formatter={(value, name) => {
-                    if (name === "win_rate") return [`${value ?? 0}%`, "Win Rate"];
-                    return [`${value ?? 0}`, "Games"];
-                  }}
-                />
-                <Bar dataKey="win_rate" fill="#a78368" radius={[4, 4, 0, 0]} name="win_rate" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-
-        {/* CPL trends */}
-        {cplChartData.length > 1 && (
-          <div className="surface-card p-5 animate-fade-in-up">
-            <h2 className="text-base font-semibold text-white">Weakness Trends</h2>
-            <p className="mt-0.5 mb-4 text-xs text-white/50">
-              Average CPL by game phase over time. Lower is better.
-            </p>
-            <ResponsiveContainer width="100%" height={250}>
-              <LineChart data={cplChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#263a49" />
-                <XAxis dataKey="month" stroke="#90a2b1" fontSize={11} />
-                <YAxis stroke="#90a2b1" fontSize={12} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  formatter={(value, name) => {
-                    return [`${value ?? 0}`, String(name ?? "")];
-                  }}
-                />
-                <Legend />
-                <Line
-                  type="monotone"
-                  dataKey="opening"
-                  stroke="#22c55e"
-                  strokeWidth={2}
-                  dot={{ r: 2 }}
-                  connectNulls
-                />
-                <Line
-                  type="monotone"
-                  dataKey="middlegame"
-                  stroke="#eab308"
-                  strokeWidth={2}
-                  dot={{ r: 2 }}
-                  connectNulls
-                />
-                <Line
-                  type="monotone"
-                  dataKey="endgame"
-                  stroke="#ef4444"
-                  strokeWidth={2}
-                  dot={{ r: 2 }}
-                  connectNulls
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
-
-      {/* Monthly breakdown table */}
-      {report.monthly_performance.length > 0 && (
-        <div className="surface-card p-5 animate-fade-in-up">
-          <h2 className="text-base font-semibold text-white">Monthly Breakdown</h2>
-          <p className="mt-0.5 mb-4 text-xs text-white/50">
-            Detailed stats for each month.
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-gray-400 text-xs uppercase tracking-wider border-b border-gray-700/50">
-                  <th className="text-left py-2 px-3 font-medium">Month</th>
-                  <th className="text-center py-2 px-3 font-medium">Games</th>
-                  <th className="text-center py-2 px-3 font-medium">W/L/D</th>
-                  <th className="text-center py-2 px-3 font-medium">Win Rate</th>
-                  <th className="text-center py-2 px-3 font-medium">Avg Rating</th>
-                  <th className="text-center py-2 px-3 font-medium">Rating Change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.monthly_performance.slice().reverse().map((m) => (
-                  <tr key={m.month} className="border-b border-gray-800/50 hover:bg-white/[0.02] transition-colors">
-                    <td className="py-2 px-3 text-white font-medium">{m.month}</td>
-                    <td className="py-2 px-3 text-center text-white/55 font-mono">{m.games}</td>
-                    <td className="py-2 px-3 text-center font-mono">
-                      <span className="text-green-400">{m.wins}</span>
-                      <span className="text-white/30">/</span>
-                      <span className="text-red-400">{m.losses}</span>
-                      <span className="text-white/30">/</span>
-                      <span className="text-yellow-400">{m.draws}</span>
-                    </td>
-                    <td className={`py-2 px-3 text-center font-mono ${
-                      m.win_rate >= 50 ? "text-green-400" : "text-red-400"
-                    }`}>
-                      {m.win_rate}%
-                    </td>
-                    <td className="py-2 px-3 text-center text-white/80 font-mono">{m.avg_rating}</td>
-                    <td className={`py-2 px-3 text-center font-mono ${
-                      m.rating_change >= 0 ? "text-green-400" : "text-red-400"
-                    }`}>
-                      {m.rating_change >= 0 ? "+" : ""}{m.rating_change}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      </ShowNumbers>
     </div>
   );
 }
 
 function PredictorSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy="true">
       <div>
         <div className="skeleton" style={{ height: 32, width: 200, borderRadius: 6 }} />
-        <div className="skeleton mt-2" style={{ height: 16, width: 380, borderRadius: 4 }} />
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[...Array(5)].map((_, i) => (
-          <div key={i} className="surface-card p-4">
-            <div className="skeleton" style={{ height: 12, width: 80, borderRadius: 4 }} />
-            <div className="skeleton mt-2" style={{ height: 32, width: 60, borderRadius: 6 }} />
-          </div>
-        ))}
+        <div className="skeleton mt-2" style={{ height: 16, width: 380, maxWidth: "100%", borderRadius: 4 }} />
       </div>
       <div className="surface-card p-5">
-        <div className="skeleton" style={{ height: 20, width: 200, borderRadius: 4 }} />
-        <div className="skeleton mt-4" style={{ height: 300, width: "100%", borderRadius: 8 }} />
+        <div className="skeleton" style={{ height: 20, width: 260, maxWidth: "100%", borderRadius: 4 }} />
+        <div className="skeleton mt-4" style={{ height: 260, width: "100%", borderRadius: 8 }} />
       </div>
     </div>
   );
