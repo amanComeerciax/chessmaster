@@ -1818,5 +1818,49 @@
       "yoursFew": "You have only {games, plural, one {# game} other {# games}} against it",
       "yoursNone": "You have no games against it"
     }
+  },
+  "report": {
+    "title": "AI Coach Report",
+    "subtitle": "Personalized analysis of your recurring patterns and weaknesses.",
+    "question": "What would a coach tell me?",
+    "answerFallback": "Your coach has written up what to work on",
+    "priorities": {
+      "title": "{count, plural, one {The thing to work on first} other {# things to work on}}",
+      "action": {
+        "puzzles": "Practise puzzles",
+        "openings": "Work on my openings",
+        "endgame": "Practise endgames",
+        "time_management": "Look at my time use",
+        "weaknesses": "See my mistakes",
+        "games": "Review my games"
+      }
+    },
+    "fullReport": "Full report",
+    "generate": "Generate report",
+    "regenerate": "Generate a new report",
+    "generating": "Writing your report…",
+    "generatingNote": "Analyzing your games and writing your coaching report. This can take up to a minute.",
+    "quota": "{remaining} of {limit} reports left this month",
+    "empty": {
+      "title": "Your coaching report starts here",
+      "body": "Sync and analyze your games, then generate a report to get personalized coaching insights powered by AI."
+    },
+    "generatedOn": "Generated {date}",
+    "gamesAnalyzed": "{count, plural, one {# game analyzed} other {# games analyzed}}",
+    "downloadPdf": "Download PDF",
+    "share": "Share",
+    "copied": "Copied",
+    "shareTitle": "ChessInt AI Coach Report",
+    "otherLanguage": "This report was written in {language}. Generate a new one to get it in {current}.",
+    "errors": {
+      "failed": "We couldn't write your report. Make sure your games have been analyzed, then try again.",
+      "quota": "You've used {used} of {limit} reports in the last 30 days. You can make another once your oldest report is 30 days old."
+    },
+    "position": {
+      "caption": "Move {n}: you played {played}, a better move was {best}",
+      "captionNoBest": "Move {n}: you played {played}",
+      "alt": "Position before your move. You played {played}; a better move was {best}.",
+      "altNoBest": "Position before your move. You played {played}."
+    }
   }
 }
