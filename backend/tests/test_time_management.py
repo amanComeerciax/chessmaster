@@ -65,10 +65,10 @@ class TestTimeManagementService:
 
     def test_time_vs_move_number(self, db):
         make_game(db, id="g1")
-        # Ply 0 = move 1, ply 2 = move 2, ply 4 = move 3
-        make_move_analysis(db, game_id="g1", move_number=0, time_remaining=300, centipawn_loss=5)
-        make_move_analysis(db, game_id="g1", move_number=2, time_remaining=290, centipawn_loss=10)
-        make_move_analysis(db, game_id="g1", move_number=4, time_remaining=275, centipawn_loss=20)
+        # move_number is a 1-based ply: ply 1 = move 1, ply 3 = move 2, ply 5 = move 3
+        make_move_analysis(db, game_id="g1", move_number=1, time_remaining=300, centipawn_loss=5)
+        make_move_analysis(db, game_id="g1", move_number=3, time_remaining=290, centipawn_loss=10)
+        make_move_analysis(db, game_id="g1", move_number=5, time_remaining=275, centipawn_loss=20)
 
         service = TimeManagementService(db, user_id=TEST_USER_ID)
         data = service.get_profile()["time_vs_move_number"]
@@ -140,6 +140,17 @@ class TestTimeManagementService:
         assert len(underthinks) == 1
         assert underthinks[0]["time_spent"] == 3.0
         assert underthinks[0]["cpl"] == 250
+        # ply 2 is Black's first move: full move 1, not 2
+        assert underthinks[0]["move_number"] == 1
+
+    def test_overthink_move_number_is_full_move(self, db):
+        make_game(db, id="g1")
+        make_move_analysis(db, game_id="g1", move_number=35, game_phase="opening", time_remaining=300, centipawn_loss=0)
+        make_move_analysis(db, game_id="g1", move_number=36, game_phase="opening", time_remaining=280, centipawn_loss=5)
+
+        service = TimeManagementService(db, user_id=TEST_USER_ID)
+        overthinks = service.get_profile()["overthink_moves"]
+        assert overthinks[0]["move_number"] == 18  # ply 36 = Black's move 18
 
     def test_underthink_not_triggered_for_slow_blunders(self, db):
         make_game(db, id="g1")
@@ -267,7 +278,7 @@ class TestRushedMistakes:
         assert len(legacy) == 1
         assert set(legacy[0]) == {"game_id", "move_number", "move_san", "best_move_san",
                                   "time_spent", "cpl", "phase", "opponent"}
-        assert legacy[0]["move_number"] == 3  # 4 // 2 + 1
+        assert legacy[0]["move_number"] == 2  # ply 4 = Black's move 2 ((4 + 1) // 2)
         assert legacy[0]["time_spent"] == 2.0
 
     def test_no_refutation_when_last_ply(self, db):

@@ -180,7 +180,7 @@ export default function MistakeCard({
   const metaParts: string[] = [];
   if (mistake.opponent) metaParts.push(t("meta.opponent", { opponent: mistake.opponent }));
   if (mistake.date) metaParts.push(mistake.date);
-  if (mistake.move_number != null) metaParts.push(t("meta.move", { n: mistake.move_number }));
+  if (mistake.move_number != null) metaParts.push(t("meta.move", { n: Math.ceil(mistake.move_number / 2) })); // move_number is a 1-based ply
 
   const gameHref =
     `/games/${mistake.game_id}` + (mistake.move_number != null ? `?move=${mistake.move_number}` : "");
@@ -354,7 +354,7 @@ export default function MistakeCard({
             )}
             {metaParts.length > 0 && <p className="text-xs text-white/55">{metaParts.join(" · ")}</p>}
             {context && <div className="text-sm text-white/70">{context}</div>}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
               {canTry && (
                 <button type="button" className={BTN_PRIMARY} onClick={enterTry}>
                   {t("tryIt")}

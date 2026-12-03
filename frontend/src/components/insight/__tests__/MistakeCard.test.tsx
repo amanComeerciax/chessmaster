@@ -51,7 +51,7 @@ describe("MistakeCard view mode", () => {
     expect(container.querySelector('[data-arrow="good"]')).toBeInTheDocument();
     expect(screen.getAllByText("This cost you about a knight or bishop.").length).toBeGreaterThan(0);
     expect(screen.getByText("About a knight or bishop")).toBeInTheDocument();
-    expect(screen.getByText(/vs Magnus · 2026-11-01 · move 7/)).toBeInTheDocument();
+    expect(screen.getByText(/vs Magnus · 2026-11-01 · move 4/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /See it in the game/ })).toHaveAttribute("href", "/games/g1?move=7");
     expect(screen.getByRole("img")).toHaveAccessibleName("This cost you about a knight or bishop.");
   });

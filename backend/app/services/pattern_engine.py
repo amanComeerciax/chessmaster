@@ -353,7 +353,7 @@ class PatternEngine:
             try:
                 fullmove = int(parts[5])
             except (IndexError, ValueError):
-                fullmove = b.move_number // 2 + 1
+                fullmove = (b.move_number + 1) // 2
             payload = m.model_dump(mode="json")
             # Legacy keys (additive; removed in phase 17). Consumed by the AI coach prompt.
             payload.update({

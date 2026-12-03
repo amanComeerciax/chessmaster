@@ -101,7 +101,7 @@ class TimeManagementService:
         for game_id, moves in games.items():
             moves.sort(key=lambda x: x[0])
             for i, (move_num, time_rem, cpl) in enumerate(moves):
-                actual_move = move_num // 2 + 1
+                actual_move = (move_num + 1) // 2
                 if i == 0:
                     # First player move — can't compute time spent
                     continue
@@ -239,7 +239,7 @@ class TimeManagementService:
         return [
             {
                 "game_id": m.game_id,
-                "move_number": m.move_number // 2 + 1,
+                "move_number": (m.move_number + 1) // 2,
                 "move_san": m.move_san,
                 "time_spent": round(spent, 1),
                 "cpl": m.centipawn_loss,
@@ -255,7 +255,7 @@ class TimeManagementService:
             game = self.db.query(Game).filter(Game.id == m.game_id, Game.user_id == self._user_id).first()
             underthinks.append({
                 "game_id": m.game_id,
-                "move_number": m.move_number // 2 + 1,
+                "move_number": (m.move_number + 1) // 2,
                 "move_san": m.move_san,
                 "best_move_san": m.best_move_san,
                 "time_spent": round(spent, 1),

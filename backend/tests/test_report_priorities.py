@@ -317,6 +317,16 @@ def test_missed_tactics_are_players_own_chances(db):
     assert "Motifs detected" not in user
 
 
+def test_motif_line_uses_full_move_number(db):
+    # move_number is a 1-based ply: ply 36 is Black's move 18, ply 31 is White's move 16.
+    patterns = {**_DATA_PATTERNS, "motif_examples": {
+        "fork": _mistake(15, move_number=36), "pin": _mistake(13, move_number=31)}}
+    _, client, _ = _run(db, [_msg(PROSE), _prio(_p())], patterns=patterns)
+    user = client.messages.create.call_args_list[0].kwargs["messages"][0]["content"]
+    assert "move 18." in user
+    assert "move 16." in user and "move 19." not in user
+
+
 def test_losses_in_pawns_not_centipawns(db):
     first, second = _prompts(db)
     user = first["messages"][0]["content"]

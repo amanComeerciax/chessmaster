@@ -394,7 +394,7 @@ class ReportGenerator:
             ply = m.get("move_number") or 0
             example_lines.append(
                 f"  id {m['move_analysis_id']}: [missed chance: {motif}] Player "
-                f"({m.get('player_color') or '?'}) to move, move {ply // 2 + 1}. "
+                f"({m.get('player_color') or '?'}) to move, move {(ply + 1) // 2}. "
                 f"Played: {m.get('move_san')}, Best: {m.get('best_move_san')}, "
                 f"Eval before: {_fmt_eval(m.get('eval_before'))}, after: {_fmt_eval(m.get('eval_after'))} "
                 f"(player POV)"
