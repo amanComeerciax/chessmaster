@@ -194,12 +194,22 @@ class FocusOut(BaseModel):
     latest_game_id: str | None = None
 
 
+class ReportPriorityOut(BaseModel):
+    title: str
+    why: str
+    action_key: str
+    example: MistakeOut | None = None
+
+
 class ReportOut(BaseModel):
     id: int
     generated_at: datetime
     games_count: int
     report_text: str
     report_json: dict
+    priorities: list[ReportPriorityOut] = []
+    locale: str = "en"
+    positions: dict[str, MistakeOut] = {}
 
     class Config:
         from_attributes = True

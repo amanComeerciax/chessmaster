@@ -229,8 +229,16 @@ export const api = {
   },
 
   // Report
-  generateReport: () =>
-    fetchAPI("/report/generate", { method: "POST" }),
+  generateReport: (locale?: string) =>
+    fetchAPI<{
+      message: string;
+      quota_exceeded?: boolean;
+      used?: number;
+      limit?: number;
+    }>("/report/generate", {
+      method: "POST",
+      ...(locale ? { body: JSON.stringify({ locale }) } : {}),
+    }),
   getReportStatus: () =>
     fetchAPI<{ status: string; error: string | null }>("/report/status"),
   getLatestReport: () =>

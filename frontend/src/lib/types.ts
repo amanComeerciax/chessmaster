@@ -187,6 +187,25 @@ export interface ReportData {
   games_count: number;
   report_text: string;
   report_json: Record<string, unknown>;
+  priorities?: ReportPriority[];
+  locale?: string;
+  /** Keyed by move_analysis_id as a string, for [[pos:<id>]] tokens in report_text. */
+  positions?: Record<string, MistakeOut>;
+}
+
+export type ReportActionKey =
+  | "puzzles"
+  | "openings"
+  | "endgame"
+  | "time_management"
+  | "weaknesses"
+  | "games";
+
+export interface ReportPriority {
+  title: string;
+  why: string;
+  action_key: ReportActionKey | string;
+  example: MistakeOut | null;
 }
 
 export interface Puzzle {
