@@ -336,6 +336,9 @@ def test_language_instruction_both_calls(db, locale, piece, address):
         assert piece in system and address in system
         assert "do NOT add English translations in brackets" in system
         assert "entirely in" in system and "gendered" in system
+        assert "headings, terms or labels" in system and "Use 0-9 digits" in system
+        assert ("स्क्यूअर" if locale == "hi" else "સ્ક્યૂઅર") in system
+        assert 'Do not mention a "detector"' in system
     assert "title and why fields" in second["system"]
 
 

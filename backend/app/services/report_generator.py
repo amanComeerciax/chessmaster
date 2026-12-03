@@ -82,6 +82,13 @@ def normalize_locale(locale) -> str:
 
 _PIECE_WORDS = {"hi": "मोहरा", "gu": "મહોરું"}
 _ADDRESS_WORDS = {"hi": "आप", "gu": "તમે"}
+# Same spellings as the app's own glossary and puzzle pages.
+_TERM_WORDS = {
+    "hi": "skewer = स्क्यूअर, fork = फोर्क, pawn = प्यादा, puzzle = पहेली, "
+    "game = खेल, opponent = प्रतिद्वंद्वी",
+    "gu": "skewer = સ્ક્યૂઅર, fork = ફોર્ક, pawn = પ્યાદું, puzzle = કોયડો, "
+    "game = રમત, opponent = પ્રતિસ્પર્ધી",
+}
 
 
 def _language_instruction(locale: str, what: str = "the entire report") -> str:
@@ -94,8 +101,11 @@ def _language_instruction(locale: str, what: str = "the entire report") -> str:
         f"Latin script, unchanged. Keep the [[pos:<id>]] tokens exactly as specified. "
         f"The word for a chess piece is {_PIECE_WORDS[locale]}; never use the word for a "
         f"fragment or chunk for a piece. Write section headings entirely in {lang}; do NOT "
-        f"add English translations in brackets after headings. Address the player as "
-        f"{_ADDRESS_WORDS[locale]} (gender-neutral) and avoid gendered verb forms for the player."
+        f"add English translations in brackets after headings, terms or labels. Use these terms: "
+        f"{_TERM_WORDS[locale]}. Use 0-9 digits everywhere, including headings. Do not mention "
+        f"a \"detector\"; say the analysis found it. Address the player as "
+        f"{_ADDRESS_WORDS[locale]} (gender-neutral) and avoid gendered verb forms for the player: prefer "
+        f"imperatives and impersonal phrasing about the player's moves and games."
     )
 
 
