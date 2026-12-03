@@ -141,7 +141,7 @@ describe("DigestPage", () => {
       }),
     );
     const { container } = render(<DigestPage />);
-    expect(await screen.findByText(/A tougher week: you won less and you played less accurately/)).toBeInTheDocument();
+    expect(await screen.findByText(/A tougher week: you won fewer games and you played less accurately/)).toBeInTheDocument();
     expect(screen.queryByTestId("best-section")).not.toBeInTheDocument();
     expect(screen.queryByTestId("learn-section")).not.toBeInTheDocument();
     expect(screen.queryByTestId("move-board")).not.toBeInTheDocument();

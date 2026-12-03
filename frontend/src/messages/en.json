@@ -1490,7 +1490,7 @@
         "bigMistakes": "you made fewer big mistakes"
       },
       "bad": {
-        "wins": "you won less",
+        "wins": "you won fewer games",
         "accuracy": "you played less accurately",
         "bigMistakes": "you made more big mistakes"
       },
@@ -1520,8 +1520,8 @@
           "flat": "About the same as {ref}"
         },
         "accuracy": {
-          "up": "{count} points higher than {ref}",
-          "down": "{count} points lower than {ref}",
+          "up": "{count, plural, one {# point} other {# points}} higher than {ref}",
+          "down": "{count, plural, one {# point} other {# points}} lower than {ref}",
           "flat": "About the same as {ref}"
         },
         "bigMistakes": {
