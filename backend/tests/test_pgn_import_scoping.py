@@ -29,7 +29,7 @@ SAMPLE_PGN = """[Event "Casual Game"]
 class TestImportRequiresAuth:
     def test_import_requires_auth_pgn_text(self, client):
         """Unauthenticated POST /api/import/pgn-text → 401."""
-        r = client.post("/api/import/pgn-text", json={"pgn": SAMPLE_PGN})
+        r = client.post("/api/import/pgn-text", json={"pgn": SAMPLE_PGN, "player_name": "testuser"})
         assert r.status_code == 401
 
     def test_import_requires_auth_pgn_file(self, client):
@@ -37,6 +37,7 @@ class TestImportRequiresAuth:
         r = client.post(
             "/api/import/pgn",
             files={"file": ("test.pgn", SAMPLE_PGN.encode(), "text/plain")},
+            data={"player_name": "testuser"},
         )
         assert r.status_code == 401
 
@@ -52,7 +53,7 @@ class TestImportedGamesBelongToUser:
         # Import a small valid PGN
         resp = verified_user_client.post(
             "/api/import/pgn-text",
-            json={"pgn": SAMPLE_PGN},
+            json={"pgn": SAMPLE_PGN, "player_name": "testuser"},
         )
         assert resp.status_code == 200
         data = resp.json()
@@ -93,7 +94,7 @@ class TestImportedGamesBelongToUser:
 
         with TestClient(app) as ca:
             ca.post("/api/auth/login", data={"username": "pgn_user_a@test.com", "password": "pw12345678"})
-            resp = ca.post("/api/import/pgn-text", json={"pgn": SAMPLE_PGN})
+            resp = ca.post("/api/import/pgn-text", json={"pgn": SAMPLE_PGN, "player_name": "testuser"})
             assert resp.status_code == 200
             assert resp.json()["imported"] == 1
             uid_a = ca.get("/api/users/me").json()["id"]
@@ -113,7 +114,7 @@ class TestImportedGamesBelongToUser:
 
         resp = verified_user_client.post(
             "/api/import/pgn-text",
-            json={"pgn": SAMPLE_PGN},
+            json={"pgn": SAMPLE_PGN, "player_name": "testuser"},
         )
         assert resp.status_code == 200
         assert resp.json()["imported"] == 1
@@ -132,6 +133,7 @@ class TestImportedGamesBelongToUser:
         resp = verified_user_client.post(
             "/api/import/pgn",
             files={"file": ("test.pgn", SAMPLE_PGN.encode(), "text/plain")},
+            data={"player_name": "testuser"},
         )
         assert resp.status_code == 200
         assert resp.json()["imported"] == 1
@@ -146,17 +148,12 @@ class TestDedupePerUser:
         """Service-layer dedup: inserting the same (user_id, platform, platform_id) twice
         results in exactly one Game row; the second insert is skipped.
 
-        Strategy: pin uuid.uuid4 to a fixed value so both import_pgn calls generate
-        the same platform_id, exercising the filter_by(user_id, platform, platform_id)
-        dedup branch in _import_single_game.  Without that branch the second call would
-        produce a duplicate row and the len==1 assertion would fail.
+        The platform_id is a fingerprint of the game, so a re-import is skipped.
         """
-        FIXED_UUID = "aaaabbbbcccc-dddd-eeee-ffff-000000000001"
         FIXED_USER_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
 
-        with patch("app.services.pgn_import.uuid.uuid4", return_value=FIXED_UUID):
-            result1 = import_pgn(db, SAMPLE_PGN, ["testuser"], FIXED_USER_ID)
-            result2 = import_pgn(db, SAMPLE_PGN, ["testuser"], FIXED_USER_ID)
+        result1 = import_pgn(db, SAMPLE_PGN, ["testuser"], FIXED_USER_ID)
+        result2 = import_pgn(db, SAMPLE_PGN, ["testuser"], FIXED_USER_ID)
 
         assert result1["imported"] == 1, "first import must succeed"
         assert result1["skipped"] == 0

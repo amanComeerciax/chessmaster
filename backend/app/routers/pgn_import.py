@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, UploadFile, File
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -12,6 +12,7 @@ router = APIRouter(tags=["import"])
 @router.post("/import/pgn")
 async def upload_pgn(
     file: UploadFile = File(...),
+    player_name: str | None = Form(None),
     db: Session = Depends(get_db),
     user: User = Depends(current_verified_user),
 ):
@@ -20,7 +21,7 @@ async def upload_pgn(
     pgn_text = content.decode("utf-8", errors="replace")
     # Resolve player usernames from the authenticated user's linked accounts
     usernames = _resolve_usernames(user)
-    result = import_pgn(db, pgn_text, usernames, user.id)
+    result = import_pgn(db, pgn_text, usernames, user.id, player_name)
     return result
 
 
@@ -32,9 +33,12 @@ def import_pgn_text(
 ):
     """Import games from raw PGN text. Requires authentication."""
     pgn_text = body.get("pgn", "")
+    player_name = body.get("player_name")
+    if not isinstance(player_name, str):
+        player_name = None
     # Resolve player usernames from the authenticated user's linked accounts
     usernames = _resolve_usernames(user)
-    result = import_pgn(db, pgn_text, usernames, user.id)
+    result = import_pgn(db, pgn_text, usernames, user.id, player_name)
     return result
 
 
