@@ -1679,5 +1679,73 @@
       "retry": "Try again"
     },
     "unlocks": "where your rating is heading"
+  },
+  "peerComparison": {
+    "title": "Peer comparison",
+    "subtitle": "How your play compares with our estimate for your rating range.",
+    "question": "How do I compare with players at my level?",
+    "answer": {
+      "noData": "We need more games before we can compare you with players at your level.",
+      "notEnough": "We need more analyzed games in {pool} before we can compare you with our estimate for {range} players.",
+      "mixed": "Next to our estimate for {range} players ({pool}): {edge}, but {gap}.",
+      "allAhead": "Next to our estimate for {range} players ({pool}): {edge}, and you are not behind anywhere.",
+      "allBehind": "Next to our estimate for {range} players ({pool}): {gap}, and you are not ahead anywhere.",
+      "same": "Next to our estimate for {range} players ({pool}), your level is about the same.",
+      "edge": {
+        "blunder_rate": "you make fewer big mistakes",
+        "opening": "your openings are stronger",
+        "middlegame": "your middlegames are stronger",
+        "endgame": "your endgames are stronger",
+        "win_rate": "you win more often"
+      },
+      "gap": {
+        "blunder_rate": "you make more big mistakes",
+        "opening": "your openings are weaker",
+        "middlegame": "your middlegames are weaker",
+        "endgame": "your endgames are weaker",
+        "win_rate": "you win less often"
+      }
+    },
+    "ahead": "Ahead",
+    "same": "About the same",
+    "behind": "Behind",
+    "needed": "Not enough games yet",
+    "typical": "Typical",
+    "row": {
+      "aria": "{label}: {verdict}, compared with our estimate for {range} players.",
+      "ariaNone": "{label}: {verdict}."
+    },
+    "metric": {
+      "blunder_rate": "Big mistakes",
+      "opening": "Opening",
+      "middlegame": "Middle of the game",
+      "endgame": "Endgame",
+      "win_rate": "Winning games"
+    },
+    "edge": {
+      "title": "Your edge"
+    },
+    "gap": {
+      "title": "Where you are behind the estimate"
+    },
+    "source": "These are our own rough estimates for each rating range, not measured from real players.",
+    "next": {
+      "games": "Look through your games"
+    },
+    "unlocks": "how you compare with players at your level",
+    "numbers": {
+      "line": "You: {you}. Our estimate: {peer}.",
+      "percent": "{value}%",
+      "pawns": "{value} pawns",
+      "note": "Big mistakes shows the share of your moves; winning games shows the share you won. For the three stages of the game the figure is the average loss per move, in pawns. Lower is better, except for winning games.",
+      "games": "Games in this comparison",
+      "analyzed": "Analyzed games",
+      "rating": "Your rating",
+      "range": "Rating range of our estimate"
+    },
+    "loadError": {
+      "message": "We could not load your comparison. Please try again.",
+      "retry": "Try again"
+    }
   }
 }
