@@ -165,6 +165,25 @@ def test_first_call_refusal_saves_nothing(db):
     assert db.query(Report).count() == before
 
 
+@pytest.mark.parametrize("text", ["", "   \n\t "])
+@pytest.mark.parametrize("stop", ["end_turn", "max_tokens"])
+def test_empty_report_saves_nothing(db, text, stop):
+    before = db.query(Report).count()
+    with pytest.raises(RuntimeError, match="empty"):
+        _run(db, [_msg(text, stop)])
+    assert db.query(Report).count() == before
+
+
+@pytest.mark.parametrize("locale,marker", [
+    ("en", "Report truncated"), ("hi", "रिपोर्ट अधूरी"), ("gu", "રિપોર્ટ અધૂરો"),
+])
+def test_truncation_note_localised(db, locale, marker):
+    r, _, _ = _run(db, [_msg(PROSE, "max_tokens"), _prio(_p())], locale=locale)
+    assert r.report_text.startswith(PROSE) and marker in r.report_text
+    if locale != "en":
+        assert "Report truncated" not in r.report_text
+
+
 @pytest.mark.parametrize("locale,expect", [("hi", "Hindi"), ("gu", "Gujarati")])
 def test_locale_prompt_hi_gu(db, locale, expect):
     r, client, _ = _run(db, [_msg(PROSE), _prio(_p())], locale=locale)

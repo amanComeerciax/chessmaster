@@ -16,6 +16,12 @@ logger = logging.getLogger(__name__)
 SUPPORTED_LOCALES = ("en", "hi", "gu")
 _LANGUAGE_NAMES = {"hi": "Hindi", "gu": "Gujarati"}
 
+_TRUNCATION_NOTES = {
+    "en": "_Report truncated — regenerate for the full plan._",
+    "hi": "_रिपोर्ट अधूरी रह गई — पूरी योजना के लिए दोबारा बनाएँ।_",
+    "gu": "_રિપોર્ટ અધૂરો રહી ગયો — પૂરી યોજના માટે ફરીથી બનાવો._",
+}
+
 # Closed set; each maps to a real frontend route (see frontend/src/lib/nextStep.ts).
 ACTION_KEYS = (
     "puzzles",
@@ -228,8 +234,12 @@ class ReportGenerator:
         report_text = "".join(
             b.text for b in response.content if isinstance(getattr(b, "text", None), str)
         )
+        # An empty report must not be saved (it would consume quota for nothing).
+        if not report_text.strip():
+            raise RuntimeError("The AI coach returned an empty report. Please try again.")
         if response.stop_reason == "max_tokens":
-            report_text = report_text.rstrip() + "\n\n_Report truncated — regenerate for the full plan._"
+            note = _TRUNCATION_NOTES.get(self._locale, _TRUNCATION_NOTES["en"])
+            report_text = report_text.rstrip() + "\n\n" + note
 
         # Second call: structured priorities. Never allowed to lose the prose report.
         _, _, sent_ids = self._listed_examples(patterns)
