@@ -105,6 +105,7 @@ SAME_BAND = 0.10
 SAME_WIN_POINTS = 3.0
 SCORE_CAP = 0.5
 PEER_WIN_RATE = 50.0
+MAX_MOVE_LOSS = 500  # cap per-move loss so one mate-score swing can't dominate
 
 # (key, higher_is_better) for the legacy rows; None = neutral.
 LEGACY_DIRECTION = {
@@ -201,7 +202,11 @@ class PeerComparisonService:
     def _build_peer(
         self, platform: str | None, time_class: str | None
     ) -> tuple[dict | None, dict | None]:
-        q = self.db.query(Game).filter(Game.user_id == self._user_id)
+        q = self.db.query(Game).filter(
+            Game.user_id == self._user_id,
+            Game.played_at.isnot(None),
+            Game.player_rating.isnot(None),
+        )
         if platform:
             q = q.filter(Game.platform == platform)
         if time_class:
@@ -315,7 +320,10 @@ class PeerComparisonService:
                 MoveAnalysis.game_phase,
                 func.count(MoveAnalysis.id),
                 func.sum(case((MoveAnalysis.classification == "blunder", 1), else_=0)),
-                func.sum(MoveAnalysis.centipawn_loss),
+                func.sum(case(
+                    (MoveAnalysis.centipawn_loss > MAX_MOVE_LOSS, MAX_MOVE_LOSS),
+                    else_=MoveAnalysis.centipawn_loss,
+                )),
             )
             .filter(
                 MoveAnalysis.game_id.in_(game_ids),

@@ -369,6 +369,19 @@ class TestPeerRows:
         assert by["Avg Game Length"]["higher_is_better"] is None
 
 
+class TestPeerHardening:
+    def test_per_move_loss_capped_at_500(self, db):
+        # 100 moves per game: 99 at 0 loss + ... use one huge move per phase set
+        _games(db, 6, rating=1100, moves=[("opening", 0.0, "good", 33)])
+        for i in range(6):
+            make_move_analysis(
+                db, game_id=f"p{i}", move_number=99, game_phase="opening",
+                centipawn_loss=100000.0, classification="good",
+            )
+        # 6*34 = 204 moves; capped sum = 6*500 = 3000 -> 14.7
+        assert _row(_svc(db).get_comparison(), "opening")["your_value"] == 14.7
+
+
 class TestPeerQueryCount:
     def _count(self, db, n):
         _games(db, n, prefix=f"q{n}_", rating=1100,
