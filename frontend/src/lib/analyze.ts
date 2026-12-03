@@ -17,10 +17,33 @@ import { Chess } from "chess.js";
 import { api, AuthError } from "./api";
 import { Engine } from "./engine";
 import type { MoveEval } from "./types";
+import { AnalysisBusyError } from "./analysisBusy";
+
+export { AnalysisBusyError, isAnalysisBusyError } from "./analysisBusy";
 
 const DEFAULT_DEPTH = 14;
 
+// One run at a time per tab: Sidebar, games page and import page share this.
+let running = false;
+
+export function isAnalysisRunning(): boolean {
+  return running;
+}
+
 export async function runAnalysis(
+  onProgress: (done: number, total: number) => void,
+  opts?: { depth?: number; engine?: Engine; gameId?: string }
+): Promise<void> {
+  if (running) throw new AnalysisBusyError();
+  running = true;
+  try {
+    await runAnalysisUnlocked(onProgress, opts);
+  } finally {
+    running = false;
+  }
+}
+
+async function runAnalysisUnlocked(
   onProgress: (done: number, total: number) => void,
   opts?: { depth?: number; engine?: Engine; gameId?: string }
 ): Promise<void> {

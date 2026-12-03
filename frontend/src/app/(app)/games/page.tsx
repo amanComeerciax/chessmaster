@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, Loader2, RefreshCw, Swords, TrendingUp } from "lucide-react";
 import { api } from "@/lib/api";
 import { runAnalysis } from "@/lib/analyze";
+import { isAnalysisBusyError } from "@/lib/analysisBusy";
 import { emitDataRefresh, useDataRefresh } from "@/lib/useDataRefresh";
 import { gamesHeadline } from "@/lib/gamesHeadline";
 import type { GameSummary } from "@/lib/types";
@@ -36,7 +37,7 @@ export default function GamesPage() {
   const [platform, setPlatform] = useState<string>("");
   const [result, setResult] = useState<string>("");
   const [running, setRunning] = useState<string | null>(null);
-  const [failed, setFailed] = useState<Record<string, true>>({});
+  const [failed, setFailed] = useState<Record<string, "failed" | "busy">>({});
 
   const reqId = useRef(0);
   const mounted = useRef(true);
@@ -83,8 +84,9 @@ export default function GamesPage() {
         // Same browser-side queue and engine as the sidebar, limited to one game.
         await runAnalysis(() => {}, { gameId });
         emitDataRefresh();
-      } catch {
-        if (mounted.current) setFailed((f) => ({ ...f, [gameId]: true }));
+      } catch (err) {
+        if (mounted.current)
+          setFailed((f) => ({ ...f, [gameId]: isAnalysisBusyError(err) ? "busy" : "failed" }));
       }
       if (mounted.current) setRunning(null);
     },
@@ -148,7 +150,7 @@ export default function GamesPage() {
         </button>
         {failed[game.id] && (
           <p role="alert" className="text-xs text-red-400">
-            {t("analyzeFailed")}
+            {failed[game.id] === "busy" ? t("analyzeBusy") : t("analyzeFailed")}
           </p>
         )}
       </div>

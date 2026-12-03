@@ -102,6 +102,17 @@ describe("games page", () => {
     expect(screen.queryByText(/engine exploded/)).toBeNull();
   });
 
+  it("says analysis is already running when another run holds the lock", async () => {
+    const { AnalysisBusyError } = jest.requireActual("@/lib/analysisBusy");
+    getGames.mockResolvedValue([g("raw", 5, { is_analyzed: false, accuracy: null, accuracy_source: null })]);
+    run.mockRejectedValue(new AnalysisBusyError());
+    render(<GamesPage />);
+    const table = await screen.findByTestId("games-table");
+    fireEvent.click(within(table).getByRole("button", { name: /Analyze your game/ }));
+    const alert = await within(table).findByRole("alert");
+    expect(alert).toHaveTextContent("Analysis is already running");
+  });
+
   it("row click opens the game, the opponent is a real link", async () => {
     getGames.mockResolvedValue([g("a", 3)]);
     render(<GamesPage />);

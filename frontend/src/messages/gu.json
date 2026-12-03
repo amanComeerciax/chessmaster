@@ -41,7 +41,8 @@
     "linkAccountCta": "એકાઉન્ટ લિંક કરો",
     "linkAccountSuffix": " (સિંક માટે સેટિંગ્સમાં)",
     "linkAccountFirst": "પહેલા સેટિંગ્સમાં Lichess અથવા Chess.com યુઝરનેમ લિંક કરો",
-    "positionAnalyzer": "પોઝિશન એનાલાઇઝર"
+    "positionAnalyzer": "પોઝિશન એનાલાઇઝર",
+    "analysisBusy": "વિશ્લેષણ પહેલેથી ચાલી રહ્યું છે."
   },
   "landing": {
     "eyebrow": "Chess Intelligence · 2026 થી",
@@ -1913,6 +1914,7 @@
       "title": "તમારી રમતો લોડ થઈ શકી નથી",
       "body": "તમારું કનેક્શન તપાસો અને ફરી પ્રયત્ન કરો.",
       "retry": "ફરી પ્રયત્ન કરો"
-    }
+    },
+    "analyzeBusy": "વિશ્લેષણ પહેલેથી ચાલી રહ્યું છે. કૃપા કરીને તે પૂરું થવાની રાહ જુઓ."
   }
 }

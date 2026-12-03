@@ -41,7 +41,8 @@
     "linkAccountCta": "Link an account",
     "linkAccountSuffix": " in Settings to sync.",
     "linkAccountFirst": "Link a Lichess or Chess.com username in Settings first",
-    "positionAnalyzer": "Position Analyzer"
+    "positionAnalyzer": "Position Analyzer",
+    "analysisBusy": "Analysis is already running."
   },
   "landing": {
     "eyebrow": "Chess Intelligence · Since 2026",
@@ -1913,6 +1914,7 @@
       "title": "We couldn't load your games",
       "body": "Check your connection and try again.",
       "retry": "Try again"
-    }
+    },
+    "analyzeBusy": "Analysis is already running. Please wait for it to finish."
   }
 }

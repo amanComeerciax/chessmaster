@@ -41,7 +41,8 @@
     "linkAccountCta": "खाता लिंक करें",
     "linkAccountSuffix": " (सिंक के लिए सेटिंग्स में)",
     "linkAccountFirst": "पहले सेटिंग्स में Lichess या Chess.com यूज़रनेम लिंक करें",
-    "positionAnalyzer": "पोज़िशन एनालाइज़र"
+    "positionAnalyzer": "पोज़िशन एनालाइज़र",
+    "analysisBusy": "विश्लेषण पहले से चल रहा है।"
   },
   "landing": {
     "eyebrow": "Chess Intelligence · 2026 से",
@@ -1913,6 +1914,7 @@
       "title": "आपके खेल लोड नहीं हो सके",
       "body": "अपना कनेक्शन जाँचें और दोबारा कोशिश करें।",
       "retry": "दोबारा कोशिश करें"
-    }
+    },
+    "analyzeBusy": "विश्लेषण पहले से चल रहा है। कृपया उसके पूरा होने की प्रतीक्षा करें।"
   }
 }

@@ -302,3 +302,38 @@ describe("runAnalysis — custom-start FEN", () => {
     );
   });
 });
+
+describe("runAnalysis lock", () => {
+  it("rejects a second overlapping run with AnalysisBusyError, then allows a new run", async () => {
+    const { isAnalysisBusyError, isAnalysisRunning } = await import("@/lib/analyze");
+    let release!: (v: PendingGame[]) => void;
+    mockGetPending.mockImplementationOnce(
+      () => new Promise<PendingGame[]>((res) => { release = res; }),
+    );
+    const first = runAnalysis(jest.fn(), { engine: makeFakeEngine([]) });
+    expect(isAnalysisRunning()).toBe(true);
+
+    const err = await runAnalysis(jest.fn(), { engine: makeFakeEngine([]) }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(isAnalysisBusyError(err)).toBe(true);
+    // The rejected call must not have touched the queue or released the lock.
+    expect(mockGetPending).toHaveBeenCalledTimes(1);
+    expect(isAnalysisRunning()).toBe(true);
+
+    release([]);
+    await first;
+    expect(isAnalysisRunning()).toBe(false);
+
+    mockGetPending.mockResolvedValueOnce([]);
+    await expect(runAnalysis(jest.fn(), { engine: makeFakeEngine([]) })).resolves.toBeUndefined();
+  });
+
+  it("releases the lock when a run fails", async () => {
+    const { isAnalysisRunning } = await import("@/lib/analyze");
+    mockGetPending.mockRejectedValueOnce(new Error("boom"));
+    await expect(runAnalysis(jest.fn())).rejects.toThrow("boom");
+    expect(isAnalysisRunning()).toBe(false);
+  });
+});

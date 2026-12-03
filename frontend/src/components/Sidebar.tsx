@@ -10,6 +10,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { runAnalysis } from "@/lib/analyze";
+import { isAnalysisBusyError } from "@/lib/analysisBusy";
 import { emitDataRefresh } from "@/lib/useDataRefresh";
 import { emitAnalysisDone, requestNotifyPermission, systemNotify } from "@/lib/notify";
 import Logo from "@/components/Logo";
@@ -312,6 +313,7 @@ function SyncButton() {
   const [analysisDone, setAnalysisDone] = useState(0);
   const [analysisTotal, setAnalysisTotal] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
 
   const hasLinkedAccount =
     Boolean(user?.lichess_username) || Boolean(user?.chesscom_username);
@@ -361,6 +363,7 @@ function SyncButton() {
       <button
         onClick={async () => {
           setAnalyzing(true);
+          setAnalysisBusy(false);
           setAnalysisDone(0);
           setAnalysisTotal(0);
           // Ask up front (needs the click gesture) so we can notify on finish.
@@ -390,10 +393,15 @@ function SyncButton() {
             }
             emitAnalysisDone(finalTotal === 0 ? 0 : finalDone);
           } catch (err) {
-            console.error("Analysis error:", err);
-            // Refresh even on error so partially-analyzed games become visible
-            emitDataRefresh();
-            alert("Analysis failed. Check the console for details.");
+            if (isAnalysisBusyError(err)) {
+              // Another run (games page, import page) is already going.
+              setAnalysisBusy(true);
+            } else {
+              console.error("Analysis error:", err);
+              // Refresh even on error so partially-analyzed games become visible
+              emitDataRefresh();
+              alert("Analysis failed. Check the console for details.");
+            }
           }
           setAnalyzing(false);
         }}
@@ -406,6 +414,11 @@ function SyncButton() {
             : t("starting")
           : t("analyzeGames")}
       </button>
+      {analysisBusy && (
+        <p role="alert" className="text-xs text-amber-400 text-center">
+          {t("analysisBusy")}
+        </p>
+      )}
     </div>
   );
 }
