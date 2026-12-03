@@ -19,6 +19,8 @@ const outlook = (over: Partial<RatingOutlook> = {}): RatingOutlook => ({
   },
   history: [],
   projection: [],
+  monthly: [],
+  recent_win_rate: null,
   ...over,
 });
 

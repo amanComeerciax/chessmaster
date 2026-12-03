@@ -99,6 +99,10 @@ export default function RatingPredictorPage() {
     () => new Intl.DateTimeFormat(locale, { month: "short", year: "2-digit", timeZone: "UTC" }),
     [locale],
   );
+  const dayMonth = useMemo(
+    () => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }),
+    [locale],
+  );
   const fmtMonth = (iso: string | null | undefined): string => {
     if (!iso) return "";
     const d = new Date(iso);
@@ -220,6 +224,7 @@ export default function RatingPredictorPage() {
   const minTs = rows.length ? rows[0].ts : 0;
   const maxTs = rows.length ? rows[rows.length - 1].ts : 0;
   const ticks = rows.length > 1 ? [0, 1, 2, 3].map((i) => minTs + ((maxTs - minTs) * i) / 3) : undefined;
+  const tickFmt = maxTs - minTs < 150 * 86_400_000 ? dayMonth : shortDate;
   const target = headline.kind === "onTrack" ? p.target : undefined;
 
   const history = outlook.history.map((h) => h.rating);
@@ -254,7 +259,6 @@ export default function RatingPredictorPage() {
           need={MIN_GAMES}
           unit="games"
           unlocks={t("unlocks")}
-          action={syncAction}
         />
       )}
 
@@ -272,7 +276,7 @@ export default function RatingPredictorPage() {
                   scale="time"
                   domain={["dataMin", "dataMax"]}
                   ticks={ticks}
-                  tickFormatter={(v: number) => shortDate.format(new Date(v))}
+                  tickFormatter={(v: number) => tickFmt.format(new Date(v))}
                   stroke="#90a2b1"
                   fontSize={11}
                 />

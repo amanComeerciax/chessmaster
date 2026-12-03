@@ -212,6 +212,7 @@ describe("RatingPredictorPage", () => {
     );
     const { container } = render(<RatingPredictorPage />);
     expect(await screen.findByTestId("low-data-partial")).toHaveTextContent("You have 12 games. We need 20 games");
+    expect(screen.getAllByRole("link", { name: /Sync more games/ })).toHaveLength(1);
     expect(screen.getByTestId("rating-chart")).toBeInTheDocument();
     expect(screen.queryByTestId("caveat")).not.toBeInTheDocument();
     forbidden(container.textContent ?? "");
