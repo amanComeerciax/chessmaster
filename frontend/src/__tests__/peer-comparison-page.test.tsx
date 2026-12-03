@@ -124,7 +124,7 @@ describe("PeerComparisonPage", () => {
     const { container } = render(<PeerComparisonPage />);
     expect(
       await screen.findByText(
-        "Next to our estimate for 1000–1200 players (Chess.com Rapid): you win more often, and you are not behind anywhere.",
+        "Next to our estimate for 1000–1200 players (Chess.com Rapid): you win more often.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("gap-list")).not.toBeInTheDocument();
@@ -162,7 +162,7 @@ describe("PeerComparisonPage", () => {
     mock.mockResolvedValue(report(null, { pool: null, games_analyzed: 3 }));
     const { container } = render(<PeerComparisonPage />);
     expect(
-      await screen.findByText("We need more games before we can compare you with players at your level."),
+      await screen.findByText("We need more games before we can compare you with our estimate for your level."),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Sync more games/ })).toHaveLength(1);
     expect(screen.queryByTestId("source")).not.toBeInTheDocument();
