@@ -25,7 +25,7 @@ export default function GameFilterBar({
   onChange: (filters: GameFilters) => void;
 }) {
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap gap-3">
       <select
         value={filters.platform || ""}
         onChange={(e) =>
