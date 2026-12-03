@@ -1770,10 +1770,10 @@
     },
     "answer": {
       "noGames": "We could not find any recent games for {username}. Check the username and the site, or try another opponent.",
-      "openBoth": "They usually open with 1.{firstMove} and play the {opening}.",
+      "openBoth": "They usually open with 1.{firstMove}, most often into the {opening}.",
       "openMove": "They usually open with 1.{firstMove}.",
-      "openingWhite": "As White they usually play the {opening}.",
-      "openingBlack": "As Black they usually play the {opening}.",
+      "openingWhite": "As White they most often play the {opening}.",
+      "openingBlack": "As Black they most often play the {opening}.",
       "openNone": "We do not have enough of their games yet to say what they usually play.",
       "side": {
         "strong": "You score well against it.",
@@ -1809,7 +1809,6 @@
       "reasonExpect": "It is the one they play most."
     },
     "numbers": {
-      "rating": "Their rating: {rating}",
       "ratingLatest": "Latest rating: {rating}",
       "winWhite": "They win {pct}% of their games as White.",
       "winBlack": "They win {pct}% of their games as Black.",
@@ -1817,6 +1816,7 @@
       "listBlack": "Their openings as Black",
       "row": "{eco} · {name} · {pct}% of their games · they won {won}, drew {drawn}, lost {lost}",
       "yours": "Your score: {score}% over {games, plural, one {# game} other {# games}}",
+      "yoursFew": "You have only {games, plural, one {# game} other {# games}} against it",
       "yoursNone": "You have no games against it"
     }
   }

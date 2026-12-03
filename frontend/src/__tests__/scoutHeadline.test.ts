@@ -9,6 +9,7 @@ const opening = (name: string, score: number | null, games = 4): OpponentOpening
   losses: 2,
   draws: 1,
   frequency_pct: 60,
+  sample_moves_san: ["e4", "e5", "Nf3"],
   your_record: { games, wins: 2, draws: 0, losses: 2, score_pct: score },
 });
 
@@ -84,5 +85,22 @@ describe("scoutHeadline", () => {
       report({ opponent_white_openings: [], opponent_black_openings: [] }),
     );
     expect(m.key).toBe("openMove");
+  });
+
+  it("openBoth only when the opening starts with the first move", () => {
+    const h = scoutHeadline(
+      report({
+        first_moves: { white: [{ move: "d4", games: 9, pct: 90 }] },
+      }),
+    );
+    expect(h.key).toBe("openMove");
+    expect(h.tone).toBe("neutral");
+    expect(h.params).toEqual({ firstMove: "d4" });
+  });
+
+  it("first move needs at least 50% of their games", () => {
+    const h = scoutHeadline(report({ first_moves: { white: [{ move: "e4", games: 9, pct: 45 }] } }));
+    expect(h.key).toBe("openingWhite");
+    expect(h.params.firstMove).toBeUndefined();
   });
 });

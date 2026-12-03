@@ -75,23 +75,33 @@ export default function ScoutingPage() {
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <form onSubmit={handleScout} className="surface-card p-5">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            aria-label={t("form.username")}
-            className="flex-1 rounded-lg border border-white/10 bg-ink-800 px-4 py-2.5 text-sm text-white transition-colors placeholder-white/40 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
-          />
-          <select
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-            aria-label={t("form.platform")}
-            className="rounded-lg border border-white/10 bg-ink-800 px-3 py-2.5 text-sm text-white/80 transition-colors hover:border-white/20 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
-          >
-            <option value="chesscom">{platformName("chesscom")}</option>
-            <option value="lichess">{platformName("lichess")}</option>
-          </select>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <label htmlFor="scout-username" className="text-sm font-medium text-white/80">
+              {t("form.username")}
+            </label>
+            <input
+              id="scout-username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-ink-800 px-4 py-2.5 text-sm text-white transition-colors placeholder-white/40 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="scout-platform" className="text-sm font-medium text-white/80">
+              {t("form.platform")}
+            </label>
+            <select
+              id="scout-platform"
+              value={platform}
+              onChange={(e) => setPlatform(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-ink-800 px-3 py-2.5 text-sm text-white/80 transition-colors hover:border-white/20 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
+            >
+              <option value="chesscom">{platformName("chesscom")}</option>
+              <option value="lichess">{platformName("lichess")}</option>
+            </select>
+          </div>
           <button
             type="submit"
             disabled={!username.trim()}
@@ -306,14 +316,18 @@ function NumbersPanel({
   return (
     <div className="space-y-4 text-sm text-white/75">
       <ul className="space-y-1">
-        <li>
-          {platformName(opponent.platform)} · {t("numbers.rating", { rating: opponent.rating })}
-        </li>
         {opponent.latest_rating != null && (
-          <li>{t("numbers.ratingLatest", { rating: opponent.latest_rating })}</li>
+          <li>
+            {platformName(opponent.platform)} ·{" "}
+            {t("numbers.ratingLatest", { rating: opponent.latest_rating })}
+          </li>
         )}
-        <li>{t("numbers.winWhite", { pct: opponent.white_win_rate })}</li>
-        <li>{t("numbers.winBlack", { pct: opponent.black_win_rate })}</li>
+        {lists[0].openings.length > 0 && (
+          <li>{t("numbers.winWhite", { pct: opponent.white_win_rate })}</li>
+        )}
+        {lists[1].openings.length > 0 && (
+          <li>{t("numbers.winBlack", { pct: opponent.black_win_rate })}</li>
+        )}
       </ul>
       {lists.map(({ colour, openings }) =>
         openings.length === 0 ? null : (
@@ -340,7 +354,9 @@ function NumbersPanel({
                           score: o.your_record.score_pct,
                           games: o.your_record.games,
                         })
-                      : t("numbers.yoursNone")}
+                      : o.your_record && o.your_record.games > 0
+                        ? t("numbers.yoursFew", { games: o.your_record.games })
+                        : t("numbers.yoursNone")}
                   </p>
                 </li>
               ))}

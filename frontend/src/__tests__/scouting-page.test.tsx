@@ -70,7 +70,7 @@ describe("ScoutingPage", () => {
     submit();
     expect(
       await screen.findByText(
-        "They usually open with 1.e4 and play the Italian Game. You score well against it.",
+        "They usually open with 1.e4, most often into the Italian Game. You score well against it.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("based-on")).toHaveTextContent("Based on their 20 most recent games.");
@@ -114,7 +114,37 @@ describe("ScoutingPage", () => {
     expect(screen.getByText(/C50 · Italian Game/)).not.toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Show numbers" }));
     expect(screen.getByText(/C50 · Italian Game/)).toBeVisible();
-    expect(screen.getByText("Latest rating: 1250")).toBeVisible();
+    expect(screen.getByText("Chess.com · Latest rating: 1250")).toBeVisible();
+    expect(screen.queryByText(/Their rating/)).not.toBeInTheDocument();
+    window.localStorage.removeItem("chessint.showNumbers");
+  });
+
+  it("form inputs have visible labels", () => {
+    render(<ScoutingPage />);
+    const label = screen.getByText("Opponent username");
+    expect(label.tagName).toBe("LABEL");
+    expect(screen.getByLabelText("Opponent username")).toHaveAttribute("id", label.getAttribute("for"));
+    expect(screen.getByText("Platform").tagName).toBe("LABEL");
+    expect(screen.getByLabelText("Platform").tagName).toBe("SELECT");
+  });
+
+  it("numbers: few games and no placeholder win rate for an empty colour", async () => {
+    mock.mockResolvedValue(
+      report({
+        opponent_black_openings: [],
+        opponent_white_openings: [
+          opening({ your_record: { games: 2, wins: 1, draws: 0, losses: 1, score_pct: null } }),
+        ],
+      }),
+    );
+    render(<ScoutingPage />);
+    submit();
+    await screen.findByText(/They usually open with/);
+    fireEvent.click(screen.getByRole("button", { name: "Show numbers" }));
+    expect(screen.getByText("You have only 2 games against it")).toBeVisible();
+    expect(screen.queryByText(/You have no games against it/)).not.toBeInTheDocument();
+    expect(screen.getByText("They win 52% of their games as White.")).toBeVisible();
+    expect(screen.queryByText(/of their games as Black/)).not.toBeInTheDocument();
     window.localStorage.removeItem("chessint.showNumbers");
   });
 
@@ -171,7 +201,7 @@ describe("ScoutingPage", () => {
     expect(await screen.findByTestId("based-on")).toHaveTextContent(
       "Based on only 4 games, so treat this as a rough guide.",
     );
-    expect(screen.getByText(/As White they usually play the Italian Game/)).toBeInTheDocument();
+    expect(screen.getByText(/As White they most often play the Italian Game/)).toBeInTheDocument();
   });
 
   it("ignores a stale response", async () => {
@@ -183,9 +213,9 @@ describe("ScoutingPage", () => {
     render(<ScoutingPage />);
     submit("first");
     submit("second");
-    expect(await screen.findByText(/play the London System/)).toBeInTheDocument();
+    expect(await screen.findByText(/into the London System/)).toBeInTheDocument();
     resolveFirst(report());
-    await waitFor(() => expect(screen.queryByText(/play the Italian Game/)).not.toBeInTheDocument());
-    expect(screen.getByText(/play the London System/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/into the Italian Game/)).not.toBeInTheDocument());
+    expect(screen.getByText(/into the London System/)).toBeInTheDocument();
   });
 });

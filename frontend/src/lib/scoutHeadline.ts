@@ -20,6 +20,8 @@ export type ScoutSide = "strong" | "weak" | "even" | "unknown";
 export const MIN_FIRST_MOVE_GAMES = 5;
 /** Games the user needs against an opening before we judge the record. */
 export const MIN_YOUR_GAMES = 3;
+/** Share of their White games a first move needs before we call it their usual. */
+export const MIN_FIRST_MOVE_PCT = 50;
 
 export interface ScoutHeadlineParams {
   /** SAN of their most common first move as White (no move number). */
@@ -59,26 +61,32 @@ export function scoutHeadline(report: ScoutReport | null | undefined): ScoutHead
   }
 
   const first = report.first_moves?.white?.[0];
-  const firstMove = first && first.games >= MIN_FIRST_MOVE_GAMES ? first.move : undefined;
+  const firstMove =
+    first && first.games >= MIN_FIRST_MOVE_GAMES && first.pct >= MIN_FIRST_MOVE_PCT
+      ? first.move
+      : undefined;
   const white = report.opponent_white_openings?.[0];
-  const black = white ? undefined : report.opponent_black_openings?.[0];
-  const top = white ?? black;
-  const side = top ? scoutSide(top) : "unknown";
-  const tone: ScoutTone = side === "strong" ? "good" : side === "weak" ? "warn" : "neutral";
+  const black = report.opponent_black_openings?.[0];
 
-  const params: ScoutHeadlineParams = {};
-  if (firstMove) params.firstMove = firstMove;
-  if (top) {
-    params.opening = top.name;
-    params.side = side;
+  // "Open with 1.X and play <opening>" is only honest when that opening
+  // really starts with 1.X; otherwise name the move alone, with no verdict.
+  if (firstMove && white && white.sample_moves_san?.[0] === firstMove) {
+    const top = white;
+    const side = scoutSide(top);
+    const tone: ScoutTone = side === "strong" ? "good" : side === "weak" ? "warn" : "neutral";
+    return { kind: "ok", tone, key: "openBoth", params: { firstMove, opening: top.name, side } };
   }
-
-  let key: ScoutKey;
-  if (firstMove && white) key = "openBoth";
-  else if (firstMove) key = "openMove";
-  else if (white) key = "openingWhite";
-  else if (black) key = "openingBlack";
-  else key = "openNone";
-
-  return { kind: "ok", tone, key, params };
+  if (firstMove) {
+    return { kind: "ok", tone: "neutral", key: "openMove", params: { firstMove } };
+  }
+  const top = white ?? black;
+  if (!top) return { kind: "ok", tone: "neutral", key: "openNone", params: {} };
+  const side = scoutSide(top);
+  const tone: ScoutTone = side === "strong" ? "good" : side === "weak" ? "warn" : "neutral";
+  return {
+    kind: "ok",
+    tone,
+    key: white ? "openingWhite" : "openingBlack",
+    params: { opening: top.name, side },
+  };
 }
