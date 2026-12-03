@@ -31,7 +31,7 @@ export interface Section {
 }
 
 export interface ParsedReport {
-  /** Blocks before the first heading (and a leading empty title heading). */
+  /** Blocks before the first heading . */
   intro: Block[];
   sections: Section[];
 }
@@ -108,10 +108,9 @@ export function parseReport(text: string): ParsedReport {
   });
 
   // A bare title heading ("# Coaching report") followed straight by another
-  // heading is the document title, not a collapsible section.
+  // heading is the document title, not a collapsible section, and is dropped.
   while (sections.length > 1 && !hasContent(sections[0].blocks) && !hasContent(intro)) {
-    const first = sections.shift()!;
-    intro.push({ type: "h1", content: first.title, index: -1 });
+    sections.shift(); // redundant under the page's own "Full report" heading
   }
   return { intro, sections };
 }

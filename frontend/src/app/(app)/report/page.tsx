@@ -421,7 +421,7 @@ function FullReport({
                   />
                 </button>
               </h3>
-              <div id={panelId} hidden={!isOpen} className="pb-4 print:block!">
+              <div id={panelId} className={`pb-4 ${isOpen ? "" : "hidden"} print:block`}>
                 <Blocks blocks={s.blocks} positions={report.positions} />
               </div>
             </div>
@@ -522,7 +522,8 @@ function PositionBoard({ mistake }: { mistake: MistakeOut }) {
   ];
   const playedSan = mistake.move_san || mistake.move_uci;
   const bestSan = bestOk ? mistake.best_move_san || mistake.best_move_uci : null;
-  const params = { n: mistake.move_number, played: playedSan, best: bestSan ?? "" };
+  // move_number is a 1-based ply; show the full-move number.
+  const params = { n: Math.ceil(mistake.move_number / 2), played: playedSan, best: bestSan ?? "" };
 
   return (
     <figure data-testid="report-position" className="my-4 max-w-[320px]">

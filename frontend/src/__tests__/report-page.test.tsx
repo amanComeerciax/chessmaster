@@ -168,13 +168,15 @@ describe("ReportPage full report", () => {
     const toggle = screen.getByRole("button", { name: "Opening habits" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle.className).toMatch(/min-h-11/);
-    expect(screen.getByText("You play the same line each time.")).not.toBeVisible();
+    // jsdom has no Tailwind CSS: collapsed state is the `hidden` class on the panel.
+    const collapsed = () => !!screen.getByText("You play the same line each time.").closest("div.hidden");
+    expect(collapsed()).toBe(true);
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("You play the same line each time.")).toBeVisible();
+    expect(collapsed()).toBe(false);
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("You play the same line each time.")).not.toBeVisible();
+    expect(collapsed()).toBe(true);
   });
 
   it("renders a known position token as a board and nothing for an unknown id", async () => {
@@ -189,7 +191,7 @@ describe("ReportPage full report", () => {
     ).toBeInTheDocument();
     expect(figures[0].querySelector('[data-arrow="bad"]')).toBeInTheDocument();
     expect(figures[0].querySelector('[data-arrow="good"]')).toBeInTheDocument();
-    expect(within(figures[0]).getByText("Move 12: you played a3, a better move was e4")).toBeInTheDocument();
+    expect(within(figures[0]).getByText("Move 6: you played a3, a better move was e4")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\[\[pos/);
   });
 
@@ -203,13 +205,14 @@ describe("ReportPage full report", () => {
     expect(fig.querySelector("[data-square]")).toHaveAttribute("data-square", "h1");
   });
 
-  it("panels stay in the DOM for print (hidden attribute, print:block)", async () => {
+  it("collapsed panels use the hidden class (not the attribute) so print:block can win", async () => {
     await renderPage(report());
     const panel = document.getElementById(
       screen.getByRole("button", { name: "Endgames" }).getAttribute("aria-controls") as string,
     ) as HTMLElement;
-    expect(panel).toHaveAttribute("hidden");
-    expect(panel.className).toMatch(/print:block!/);
+    expect(panel).not.toHaveAttribute("hidden");
+    expect(panel.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(panel.className).toMatch(/print:block/);
   });
 });
 

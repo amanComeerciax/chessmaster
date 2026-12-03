@@ -50,7 +50,7 @@ export default function ShowNumbers({ children }: { children: ReactNode }) {
   const open = useSyncExternalStore(subscribe, snapshot, () => false);
 
   return (
-    <div>
+    <div className="print:hidden">
       <button
         type="button"
         aria-expanded={open}

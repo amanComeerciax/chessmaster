@@ -57,10 +57,11 @@ describe("parseReport", () => {
     expect(r.sections[0].blocks.filter((b) => b.type === "numbered")).toHaveLength(2);
   });
 
-  it("a leading # title with no body becomes the intro, not a section", () => {
+  it("a leading # title with no body is dropped, not a section", () => {
     const r = parseReport("# Coaching report\n\n## One\nbody\n## Two\nmore");
     expect(r.sections.map((s) => s.title)).toEqual(["One", "Two"]);
-    expect(r.intro[0]).toMatchObject({ type: "h1", content: "Coaching report" });
+    expect(r.intro.some((b) => b.type === "h1")).toBe(false);
+    expect(JSON.stringify(r)).not.toContain("Coaching report");
   });
 
   it("puts position blocks inside their section and ignores unknown ones structurally", () => {
