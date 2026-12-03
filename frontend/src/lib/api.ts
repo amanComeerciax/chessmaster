@@ -76,7 +76,10 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
     throw new AuthError(`API error: ${res.status} ${res.statusText}`);
   }
   if (!res.ok) {
-    throw await errorFromResponse(res);
+    const err = await errorFromResponse(res);
+    // Lets callers branch on the HTTP code (e.g. 404) without parsing text.
+    (err as Error & { status?: number }).status = res.status;
+    throw err;
   }
   return parseBody<T>(res);
 }
