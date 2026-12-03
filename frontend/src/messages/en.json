@@ -1770,16 +1770,15 @@
     },
     "answer": {
       "noGames": "We could not find any recent games for {username}. Check the username and the site, or try another opponent.",
-      "openBoth": "They usually open with 1.{firstMove}, most often into the {opening}.",
+      "openBoth": "They usually open with 1.{firstMove}, most often into {opening}.",
       "openMove": "They usually open with 1.{firstMove}.",
-      "openingWhite": "As White they most often play the {opening}.",
-      "openingBlack": "As Black they most often play the {opening}.",
+      "openingWhite": "As White they most often play {opening}.",
+      "openingBlack": "As Black they most often play {opening}.",
       "openNone": "We do not have enough of their games yet to say what they usually play.",
       "side": {
         "strong": "You score well against it.",
         "weak": "You have struggled against it.",
-        "even": "Your results against it are about even.",
-        "unknown": "You have not played enough against it yet to say how you do."
+        "even": "Your results against it are about even."
       },
       "basedOn": "Based on their {count, plural, one {# most recent game} other {# most recent games}}.",
       "thin": "Based on only {count, plural, one {# game} other {# games}}, so treat this as a rough guide."
@@ -1789,7 +1788,7 @@
       "white": "When they play White",
       "black": "When they play Black",
       "none": "We have no games to show for this colour yet.",
-      "boardAria": "Position after the usual first moves of the {name}",
+      "boardAria": "Position after the usual first moves of {name}",
       "frequency": "They play this in {n} of 10 games",
       "rarely": "They rarely play this",
       "yourRecord": "You have won {won}, drawn {drawn} and lost {lost} against it",
@@ -1798,15 +1797,15 @@
     "plan": {
       "title": "Your plan",
       "white": {
-        "expect": "As White: expect the {name}",
-        "prepare": "As White: prepare for the {name}"
+        "expect": "As White: expect {name}",
+        "prepare": "As White: prepare for {name}"
       },
       "black": {
-        "expect": "As Black: expect the {name}",
-        "prepare": "As Black: prepare for the {name}"
+        "expect": "As Black: expect {name}",
+        "prepare": "As Black: prepare for {name}"
       },
       "reasonPrepare": "You score poorly against it.",
-      "reasonExpect": "It is the one they play most."
+      "reasonExpect": "It is what they play most in that colour."
     },
     "numbers": {
       "ratingLatest": "Latest rating: {rating}",

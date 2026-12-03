@@ -70,7 +70,7 @@ describe("ScoutingPage", () => {
     submit();
     expect(
       await screen.findByText(
-        "They usually open with 1.e4, most often into the Italian Game. You score well against it.",
+        "They usually open with 1.e4, most often into Italian Game. You score well against it.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("based-on")).toHaveTextContent("Based on their 20 most recent games.");
@@ -85,7 +85,7 @@ describe("ScoutingPage", () => {
     ).toBeInTheDocument();
     // Opponent White: the user is Black, board seen from Black's side (a8 first square rendered... h1 first).
     const board = within(cards[0]).getByRole("img", {
-      name: "Position after the usual first moves of the Italian Game",
+      name: "Position after the usual first moves of Italian Game",
     });
     expect(board.querySelector("[data-square]")).toHaveAttribute("data-square", "h1");
     // Rare opening, no record, no sample moves: no board, card still shows.
@@ -97,10 +97,10 @@ describe("ScoutingPage", () => {
     const bBoard = within(black).getByRole("img");
     expect(bBoard.querySelector("[data-square]")).toHaveAttribute("data-square", "a8");
 
-    const prep = screen.getByRole("link", { name: /As White: prepare for the Sicilian Defense/ });
+    const prep = screen.getByRole("link", { name: /As White: prepare for Sicilian Defense/ });
     expect(prep).toHaveAttribute("href", "/openings");
     expect(screen.getByText("You score poorly against it.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /As Black: expect the Italian Game/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /As Black: expect Italian Game/ })).toBeInTheDocument();
 
     expect(container.textContent).not.toContain("LEGACY_");
     expect(container.textContent).not.toMatch(/1\.d4/);
@@ -201,7 +201,7 @@ describe("ScoutingPage", () => {
     expect(await screen.findByTestId("based-on")).toHaveTextContent(
       "Based on only 4 games, so treat this as a rough guide.",
     );
-    expect(screen.getByText(/As White they most often play the Italian Game/)).toBeInTheDocument();
+    expect(screen.getByText(/As White they most often play Italian Game/)).toBeInTheDocument();
   });
 
   it("ignores a stale response", async () => {
@@ -213,9 +213,9 @@ describe("ScoutingPage", () => {
     render(<ScoutingPage />);
     submit("first");
     submit("second");
-    expect(await screen.findByText(/into the London System/)).toBeInTheDocument();
+    expect(await screen.findByText(/into London System/)).toBeInTheDocument();
     resolveFirst(report());
-    await waitFor(() => expect(screen.queryByText(/into the Italian Game/)).not.toBeInTheDocument());
-    expect(screen.getByText(/into the London System/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/into Italian Game/)).not.toBeInTheDocument());
+    expect(screen.getByText(/into London System/)).toBeInTheDocument();
   });
 });
