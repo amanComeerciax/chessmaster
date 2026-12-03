@@ -88,8 +88,14 @@ export default function PositionAnalyzerPage() {
       setFen(result.fen);
       setNotes(result.notes || null);
       setStage("confirm");
-    } catch {
-      setError(t("errors.read"));
+    } catch (e) {
+      const status = (e as { status?: number } | null)?.status;
+      if (status === 413) setError(t("errors.tooLarge"));
+      else if (status === 422) setError(t("errors.read"));
+      // A rejected own key comes back as a 5xx too, so point at it as well.
+      else if (status !== undefined && status >= 500 && access?.reason === "own_key")
+        setError(t("errors.serviceOwnKey"));
+      else setError(t("errors.service"));
       setStage("upload");
     }
   }

@@ -2012,6 +2012,9 @@
     "reading": "Reading the position…",
     "errors": {
       "read": "We couldn't read that image. Try a clearer screenshot or photo of the board.",
+      "tooLarge": "That image is too large. Choose one up to 10MB.",
+      "service": "The image reader isn't working right now. Please try again in a moment.",
+      "serviceOwnKey": "The image reader isn't working right now. Try again in a moment, and check your API key in Settings.",
       "checkout": "We couldn't start the checkout. Please try again in a moment.",
       "verify": "We couldn't confirm your payment. If money was taken, please get in touch with us.",
       "illegal": "This position isn't legal yet. Check that each side has exactly one king and no pawns on the back rank."

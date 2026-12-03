@@ -114,7 +114,10 @@ async function fetchMultipartAPI<T>(path: string, formData: FormData): Promise<T
     throw new AuthError(`API error: ${res.status} ${res.statusText}`);
   }
   if (!res.ok) {
-    throw await errorFromResponse(res);
+    const err = await errorFromResponse(res);
+    // Lets callers branch on the HTTP code without parsing text.
+    (err as Error & { status?: number }).status = res.status;
+    throw err;
   }
   return parseBody<T>(res);
 }

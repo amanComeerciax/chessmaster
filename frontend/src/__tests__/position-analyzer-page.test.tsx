@@ -80,14 +80,28 @@ describe("PositionAnalyzerPage", () => {
     expect(screen.queryByText(/RAW 500/)).toBeNull();
   });
 
-  it("read failure shows a plain message", async () => {
-    access.mockResolvedValue({ allowed: true, reason: "premium" });
-    analyze.mockRejectedValue(new Error("RAW backend text"));
+  const TOO_LARGE = "That image is too large. Choose one up to 10MB.";
+  const UNREADABLE =
+    "We couldn't read that image. Try a clearer screenshot or photo of the board.";
+  const SERVICE = "The image reader isn't working right now. Please try again in a moment.";
+  const SERVICE_OWN_KEY =
+    "The image reader isn't working right now. Try again in a moment, and check your API key in Settings.";
+  it.each([
+    [413, "premium", TOO_LARGE],
+    [422, "premium", UNREADABLE],
+    [422, "own_key", UNREADABLE],
+    [500, "premium", SERVICE],
+    [502, "premium", SERVICE],
+    [502, "own_key", SERVICE_OWN_KEY],
+    [undefined, "own_key", SERVICE],
+  ])("read failure %s (%s) shows its own plain message", async (status, reason, message) => {
+    access.mockResolvedValue({ allowed: true, reason });
+    analyze.mockRejectedValue(Object.assign(new Error("RAW backend text"), { status }));
     const { container } = render(<PositionAnalyzerPage />);
-    await screen.findByText("Premium");
+    await screen.findByText("Upload a screenshot or photo of a position");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
-    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't read that image");
+    expect((await screen.findByRole("alert")).textContent?.trim()).toBe(message);
     expect(screen.queryByText(/RAW backend/)).toBeNull();
   });
 

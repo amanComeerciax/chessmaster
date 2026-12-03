@@ -353,3 +353,18 @@ describe("error handling", () => {
     await expect(api.getOverview()).rejects.toThrow("Network error");
   });
 });
+
+describe("api.analyzePosition", () => {
+  it.each([413, 422, 502])("attaches the HTTP status %s to the error", async (status) => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status,
+      statusText: "",
+      json: async () => ({ detail: "backend text" }),
+    });
+    await expect(api.analyzePosition(new File(["x"], "p.png"))).rejects.toMatchObject({
+      status,
+      message: "backend text",
+    });
+  });
+});
