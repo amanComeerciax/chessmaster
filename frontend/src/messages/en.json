@@ -1954,5 +1954,33 @@
     "analysisBusy": "Analysis is already running. Please wait for it to finish.",
     "analysisFailed": "We couldn't finish the analysis. Please try again.",
     "seeGames": "See your games"
+  },
+  "export": {
+    "title": "Export your data",
+    "subtitle": "Download your games and their analysis as spreadsheet (CSV) or JSON files.",
+    "totalGames": "Games",
+    "winRate": "Win rate",
+    "currentRating": "Current rating",
+    "gamesAnalyzed": "Games analyzed",
+    "gamesCsvTitle": "Games spreadsheet",
+    "gamesCsvBody": "One row per game: result, ratings, opening and date.",
+    "analysisCsvTitle": "Move-by-move spreadsheet",
+    "analysisCsvBody": "One row per move: how much it lost compared with the best move, how it was rated, and the engine's evaluation.",
+    "gamesJsonTitle": "Full games file",
+    "gamesJsonBody": "Every game with its full move list, for other programs to read.",
+    "download": "Download",
+    "previewTitle": "What you will get",
+    "record": "Record",
+    "recordValue": "{wins}W / {losses}L / {draws}D",
+    "peakRating": "Highest rating",
+    "avgLoss": "Average loss per move",
+    "avgLossValue": "{value} pawns",
+    "blunders": "Big mistakes",
+    "dateRange": "Games from {from} to {to}",
+    "emptyTitle": "Nothing to export yet",
+    "emptyBody": "Sync your Chess.com or Lichess games from the sidebar, then return here to download them.",
+    "loadFailed": "We couldn't load your export summary. Please try again.",
+    "retry": "Try again",
+    "downloadFailed": "The download didn't start. Allow pop-ups for this site and try again."
   }
 }
