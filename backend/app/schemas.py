@@ -482,6 +482,8 @@ class RatingOutlook(BaseModel):
     next_milestone: OutlookMilestone | None = None
     history: list[OutlookPoint] = []
     projection: list[ProjectionPoint] = []
+    monthly: list[MonthlyPerformance] = []
+    recent_win_rate: float | None = None
 
 
 class PhaseTrend(BaseModel):

@@ -255,3 +255,19 @@ class TestPhaseTrends:
         _series(db, [1100 + i for i in range(40)], prefix="b",
                 end=END - timedelta(days=100))
         assert c1 == count()
+
+
+class TestPoolConsistentNumbers:
+    def test_monthly_and_win_rate_only_count_the_pool(self, db):
+        _series(db, [1000 + i for i in range(10)], prefix="a",
+                platform="lichess", time_class="blitz")
+        _series(db, [1800 + i for i in range(30)], prefix="b",
+                platform="chesscom", time_class="rapid")
+        o = _outlook(db)["outlook"]
+        assert sum(m["games"] for m in o["monthly"]) == 30
+        assert all(m["avg_rating"] >= 1800 for m in o["monthly"])
+        assert o["recent_win_rate"] == 100.0
+
+    def test_win_rate_null_under_five_games(self, db):
+        _series(db, [1500, 1501, 1502])
+        assert _outlook(db)["outlook"]["recent_win_rate"] is None

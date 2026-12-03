@@ -173,6 +173,13 @@ class RatingPredictor:
                     "high": max(MIN_RATING, round(current + high * k)),
                 })
 
+        recent = pool[-30:]
+        recent_win_rate = (
+            round(sum(1 for g in recent if g.result == "win") / len(recent) * 100, 1)
+            if len(recent) >= 5
+            else None
+        )
+
         return {
             "pool": {"platform": key[0], "time_class": key[1]},
             "games": len(pool),
@@ -186,6 +193,8 @@ class RatingPredictor:
             "next_milestone": next_milestone,
             "history": history,
             "projection": projection,
+            "monthly": self._monthly_stats(pool),
+            "recent_win_rate": recent_win_rate,
         }
 
     def _phase_trends(self, pool: list, key: tuple) -> tuple[list[dict], str | None]:

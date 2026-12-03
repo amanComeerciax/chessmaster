@@ -70,24 +70,28 @@ const outlook = (over: Partial<RatingOutlook> = {}): RatingOutlook => ({
   },
   history,
   projection,
+  monthly: [month("2026-10"), month("2026-11")],
+  recent_win_rate: 54,
   ...over,
 });
 
-const month = (m: string, over = {}) => ({
-  month: m, games: 20, wins: 10, losses: 8, draws: 2, win_rate: 50,
-  avg_rating: 1150, peak_rating: 1170, rating_change: 12, ...over,
-});
+function month(m: string, over = {}) {
+  return {
+    month: m, games: 20, wins: 10, losses: 8, draws: 2, win_rate: 50,
+    avg_rating: 1150, peak_rating: 1170, rating_change: 12, ...over,
+  };
+}
 
 function report(over: Partial<RatingPredictionReport> = {}): RatingPredictionReport {
   return {
     trajectory: {
       current_rating: 1160, starting_rating: 1100, total_change: 60, days_tracked: 120,
       games_played: 80, rate_per_month: 15, recent_momentum: 1, peak_rating: 1170,
-      valley_rating: 1090, recent_win_rate: 54,
+      valley_rating: 1090, recent_win_rate: 99,
     },
     milestones: [{ target_rating: 9999, months_away: 77, projected_date: "2099-01-01" }],
     weakness_trends: { opening_cpl: [], middlegame_cpl: [], endgame_cpl: [] },
-    monthly_performance: [month("2026-10"), month("2026-11")],
+    monthly_performance: [month("2020-01", { rating_change: 777 })],
     recommendations: ["SECRET_RECOMMENDATION_TEXT work on your CPL"],
     outlook: outlook(),
     phase_trends: [
@@ -230,6 +234,9 @@ describe("RatingPredictorPage", () => {
     expect(screen.getByTestId("numbers")).toHaveTextContent("Highest weekly average");
     expect(screen.getByTestId("numbers")).toHaveTextContent("November 2026");
     expect(screen.getByTestId("numbers")).toHaveTextContent("+20 points");
+    expect(screen.getByTestId("numbers")).toHaveTextContent("54%");
+    expect(screen.getByTestId("numbers")).not.toHaveTextContent("January 2020");
+    expect(screen.getByTestId("numbers")).not.toHaveTextContent("99%");
     forbidden(container.textContent ?? "");
   });
 

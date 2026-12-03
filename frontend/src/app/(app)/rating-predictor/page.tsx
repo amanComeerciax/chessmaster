@@ -223,9 +223,8 @@ export default function RatingPredictorPage() {
   const target = headline.kind === "onTrack" ? p.target : undefined;
 
   const history = outlook.history.map((h) => h.rating);
-  const winRate =
-    report.trajectory.games_played >= 5 ? report.trajectory.recent_win_rate : null;
-  const monthly = report.monthly_performance.slice().reverse();
+  const winRate = outlook.recent_win_rate;
+  const monthly = outlook.monthly.slice().reverse();
   const signed = (n: number) => `${n >= 0 ? "+" : ""}${n}`;
 
   return (

@@ -496,6 +496,8 @@ export interface RatingOutlook {
   } | null;
   history: { date: string; rating: number }[];
   projection: { date: string; rating: number; low: number; high: number }[];
+  monthly: MonthlyPerformance[];
+  recent_win_rate: number | null;
 }
 
 export interface PhaseTrend {
