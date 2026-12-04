@@ -342,7 +342,7 @@ function GameReviewPage() {
         <div className="flex items-center gap-3 flex-wrap shrink-0">
           <span className="text-xs uppercase tracking-wider text-white/45 font-medium">{colorLabel}</span>
           <ResultChip result={game.result} label={resultLabel} />
-          <span className="text-white/55 font-mono text-sm">{game.player_rating} vs {game.opponent_rating}</span>
+          <span className="text-white/55 font-mono text-sm">{game.player_rating || "–"} vs {game.opponent_rating || "–"}</span>
         </div>
       </header>
 

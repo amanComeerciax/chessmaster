@@ -1,238 +1,369 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import { Chess } from "chess.js";
 import { Crosshair } from "lucide-react";
 import { api } from "@/lib/api";
-import type { ScoutReport, OpponentOpening, CrossReferenceEntry } from "@/lib/types";
-import { PageHeader, EmptyState, Stat } from "@/components/ui/page-kit";
+import type { OpponentOpening, ScoutPlanItem, ScoutReport } from "@/lib/types";
+import { PageHeader, EmptyState } from "@/components/ui/page-kit";
+import PageAnswer from "@/components/insight/PageAnswer";
+import MoveBoard from "@/components/insight/MoveBoard";
+import ShowNumbers from "@/components/insight/ShowNumbers";
+import NextStep from "@/components/insight/NextStep";
+import { scoutHeadline } from "@/lib/scoutHeadline";
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+/** Fewer analyzed games than this and we say the picture is thin. */
+const THIN_GAMES = 10;
+const TOP_OPENINGS = 3;
+
+type Colour = "white" | "black";
+type Failure = "notFound" | "generic";
+
+/** Position after the sample moves; the start position if any move fails. */
+function positionFen(moves: string[] | undefined): string {
+  const chess = new Chess();
+  try {
+    for (const san of moves ?? []) chess.move(san);
+  } catch {
+    return START_FEN;
+  }
+  return chess.fen();
+}
 
 export default function ScoutingPage() {
+  const t = useTranslations("scouting");
+  const trp = useTranslations("ratingPredictor");
+
   const [username, setUsername] = useState("");
   const [platform, setPlatform] = useState("chesscom");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [report, setReport] = useState<ScoutReport | null>(null);
+  const [asked, setAsked] = useState<{ username: string; platform: string } | null>(null);
+  const reqId = useRef(0);
 
-  const handleScout = async () => {
-    if (!username.trim()) return;
+  const platformName = (p: string) =>
+    trp.has(`pool.platform.${p}`) ? trp(`pool.platform.${p}`) : p;
+
+  const handleScout = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const name = username.trim();
+    if (!name) return;
+    const id = ++reqId.current;
     setLoading(true);
-    setError(null);
+    setFailure(null);
     setReport(null);
+    setAsked({ username: name, platform });
     try {
-      const data = await api.scoutOpponent({
-        opponent_username: username.trim(),
-        platform,
-      });
-      setReport(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to scout opponent");
+      const data = await api.scoutOpponent({ opponent_username: name, platform });
+      if (id !== reqId.current) return;
+      if (data?.status === "not_found") setFailure("notFound");
+      else if (!data || data.status === "unavailable") setFailure("generic");
+      else setReport(data);
+    } catch (err) {
+      if (id !== reqId.current) return;
+      setFailure((err as { status?: number })?.status === 404 ? "notFound" : "generic");
     } finally {
-      setLoading(false);
+      if (id === reqId.current) setLoading(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Opponent Scout"
-        subtitle="Analyze an opponent's opening repertoire and find where you hold the edge."
-      />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
-      {/* Search form */}
-      <div className="surface-card p-5">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleScout()}
-            placeholder="Opponent username"
-            aria-label="Opponent username"
-            className="flex-1 bg-ink-800 text-white text-sm rounded-lg px-4 py-2.5 border border-white/10 transition-colors placeholder-white/40 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
-          />
-          <select
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-            aria-label="Platform"
-            className="bg-ink-800 text-white/80 text-sm rounded-lg px-3 py-2.5 border border-white/10 transition-colors hover:border-white/20 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
-          >
-            <option value="chesscom">Chess.com</option>
-            <option value="lichess">Lichess</option>
-          </select>
+      <form onSubmit={handleScout} className="surface-card p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <label htmlFor="scout-username" className="text-sm font-medium text-white/80">
+              {t("form.username")}
+            </label>
+            <input
+              id="scout-username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-ink-800 px-4 py-2.5 text-sm text-white transition-colors placeholder-white/40 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="scout-platform" className="text-sm font-medium text-white/80">
+              {t("form.platform")}
+            </label>
+            <select
+              id="scout-platform"
+              value={platform}
+              onChange={(e) => setPlatform(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-ink-800 px-3 py-2.5 text-sm text-white/80 transition-colors hover:border-white/20 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/30"
+            >
+              <option value="chesscom">{platformName("chesscom")}</option>
+              <option value="lichess">{platformName("lichess")}</option>
+            </select>
+          </div>
           <button
-            onClick={handleScout}
-            disabled={loading || !username.trim()}
-            className="px-6 py-2.5 bg-accent-600 hover:bg-accent-500 text-white text-sm font-medium rounded-lg btn-press disabled:bg-ink-700 disabled:text-white/40 disabled:cursor-not-allowed"
+            type="submit"
+            disabled={!username.trim()}
+            className="btn-press rounded-lg bg-accent-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-accent-500 disabled:cursor-not-allowed disabled:bg-ink-700 disabled:text-white/40"
           >
-            {loading ? "Scouting..." : "Scout"}
+            {loading ? t("form.loading") : t("form.submit")}
           </button>
         </div>
-        {loading && (
-          <p className="text-white/45 text-xs mt-3">
-            Fetching games from {platform === "chesscom" ? "Chess.com" : "Lichess"}...
+        {loading && asked && (
+          <p role="status" className="mt-3 text-xs text-white/55">
+            {t("form.loadingNote", { platform: platformName(asked.platform) })}
           </p>
         )}
-        {error && (
-          <p className="text-red-400 text-sm mt-3">{error}</p>
-        )}
-      </div>
+      </form>
 
-      {/* Results */}
-      {!report && !loading && !error && (
-        <EmptyState
-          icon={Crosshair}
-          title="Scout an opponent"
-          description="Enter a Chess.com or Lichess username above to break down their openings, win rates, and how your record stacks up."
-        />
+      {failure === "notFound" && asked && (
+        <div role="alert" className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+          <p className="text-sm text-white/70">
+            {t("notFound", { username: asked.username, platform: platformName(asked.platform) })}
+          </p>
+        </div>
       )}
-      {report && <ScoutResults report={report} />}
+      {failure === "generic" && (
+        <div role="alert" className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+          <p className="text-sm text-white/70">{t("error.message")}</p>
+          <button
+            type="button"
+            onClick={() => handleScout()}
+            className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"
+          >
+            {t("error.retry")}
+          </button>
+        </div>
+      )}
+
+      {!report && !loading && !failure && (
+        <EmptyState icon={Crosshair} title={t("empty.title")} description={t("empty.description")} />
+      )}
+      {report && <ScoutResults report={report} platformName={platformName} />}
     </div>
   );
 }
 
-function ScoutResults({ report }: { report: ScoutReport }) {
+function ScoutResults({
+  report,
+  platformName,
+}: {
+  report: ScoutReport;
+  platformName: (p: string) => string;
+}) {
+  const t = useTranslations("scouting");
   const { opponent } = report;
+  const headline = scoutHeadline(report);
 
-  if (opponent.games_analyzed === 0) {
+  if (headline.kind === "noGames") {
     return (
-      <EmptyState
-        icon={Crosshair}
-        title="No games found"
-        description="We could not find any games for this opponent. Check the username and platform, then try again."
+      <PageAnswer
+        question={t("question")}
+        tone="neutral"
+        answer={t("answer.noGames", { username: opponent.username })}
       />
     );
   }
+
+  const games = opponent.games_analyzed;
+  const thin = games < THIN_GAMES;
+  const answer = [
+    t(`answer.${headline.key}`, {
+      firstMove: headline.params.firstMove ?? "",
+      opening: headline.params.opening ?? "",
+    }),
+    headline.params.side && headline.params.side !== "unknown"
+      ? t(`answer.side.${headline.params.side}`)
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="space-y-6">
-      {/* Recommendations */}
-      {report.recommendations.length > 0 && (
-        <div className="space-y-2 stagger-children">
-          {report.recommendations.map((rec, i) => (
-            <div
-              key={i}
-              className="rounded-lg border border-accent-500/20 bg-accent-500/10 px-4 py-3"
-            >
-              <p className="text-sm text-accent-200">{rec}</p>
-            </div>
-          ))}
+      <PageAnswer question={t("question")} tone={headline.tone} answer={answer} />
+      <p data-testid="based-on" className="text-sm text-white/65">
+        {thin ? t("answer.thin", { count: games }) : t("answer.basedOn", { count: games })}
+      </p>
+
+      <section aria-labelledby="scout-expect" className="space-y-4">
+        <h2 id="scout-expect" className="text-lg font-semibold text-white">
+          {t("expect.title")}
+        </h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <OpeningGroup colour="white" openings={report.opponent_white_openings} />
+          <OpeningGroup colour="black" openings={report.opponent_black_openings} />
         </div>
-      )}
+      </section>
 
-      {/* Opponent summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 stagger-children">
-        <Stat label="Rating" value={opponent.rating} />
-        <Stat label="Games Analyzed" value={opponent.games_analyzed} />
-        <Stat
-          label="White Win Rate"
-          value={`${opponent.white_win_rate}%`}
-          valueClassName="text-green-400"
-        />
-        <Stat
-          label="Black Win Rate"
-          value={`${opponent.black_win_rate}%`}
-          valueClassName="text-green-400"
-        />
-      </div>
+      <PlanSection plan={report.plan} />
 
-      {/* Opening tables */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <OpeningTable
-          title="As White"
-          openings={report.opponent_white_openings}
-          crossRef={report.cross_reference.your_record_vs_their_white_openings}
-        />
-        <OpeningTable
-          title="As Black"
-          openings={report.opponent_black_openings}
-          crossRef={report.cross_reference.your_record_vs_their_black_openings}
-        />
+      <div className="surface-card p-4">
+        <ShowNumbers>
+          <NumbersPanel report={report} platformName={platformName} />
+        </ShowNumbers>
       </div>
     </div>
   );
 }
 
-function OpeningTable({
-  title,
-  openings,
-  crossRef,
-}: {
-  title: string;
-  openings: OpponentOpening[];
-  crossRef: CrossReferenceEntry[];
-}) {
-  if (openings.length === 0) {
-    return (
-      <div className="surface-card p-5 animate-fade-in-up">
-        <h3 className="text-base font-semibold text-white mb-3">{title}</h3>
-        <p className="text-sm text-white/45">No opening data.</p>
-      </div>
-    );
-  }
-
-  const xrefMap = new Map(crossRef.map((x) => [x.eco, x]));
+/** Top openings of one opponent colour. The user plays the other colour. */
+function OpeningGroup({ colour, openings }: { colour: Colour; openings: OpponentOpening[] }) {
+  const t = useTranslations("scouting");
+  const userColour: Colour = colour === "white" ? "black" : "white";
+  const top = (openings ?? []).slice(0, TOP_OPENINGS);
 
   return (
-    <div className="surface-card overflow-hidden animate-fade-in-up">
-      <h3 className="text-base font-semibold text-white px-5 pt-5 pb-3">{title}</h3>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/5 text-xs uppercase tracking-wider text-white/45">
-              <th className="text-left py-2.5 px-5 font-medium">Opening</th>
-              <th className="text-center py-2.5 px-3 font-medium">Freq</th>
-              <th className="text-center py-2.5 px-3 font-medium">W/L/D</th>
-              <th className="text-center py-2.5 px-5 font-medium">Your Record</th>
-            </tr>
-          </thead>
-          <tbody>
-            {openings.map((o) => {
-              const xref = xrefMap.get(o.eco);
-              const winRate = xref?.your_win_rate;
-              const wrColor =
-                winRate === null || winRate === undefined
-                  ? "text-white/45"
-                  : winRate >= 55
-                  ? "text-green-400"
-                  : winRate >= 40
-                  ? "text-yellow-400"
-                  : "text-red-400";
+    <div data-testid={`expect-${colour}`} className="space-y-3">
+      <h3 className="text-base font-semibold text-white">{t(`expect.${colour}`)}</h3>
+      {top.length === 0 ? (
+        <p className="text-sm text-white/55">{t("expect.none")}</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          {top.map((o) => (
+            <OpeningCard key={`${o.eco}-${o.name}`} opening={o} orientation={userColour} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
-              return (
-                <tr key={o.eco} className="border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors">
-                  <td className="py-3 px-5">
-                    <p className="font-medium text-white/90">{o.name}</p>
-                    <p className="text-xs text-white/45 font-mono">{o.eco}</p>
-                  </td>
-                  <td className="text-center px-3">
-                    <span className="text-white/80 font-mono">{o.frequency_pct}%</span>
-                    <p className="text-white/45 text-xs font-mono">{o.games}g</p>
-                  </td>
-                  <td className="text-center px-3 text-xs text-white/55 font-mono">
-                    {o.wins}/{o.losses}/{o.draws}
-                  </td>
-                  <td className="text-center px-5">
-                    {xref ? (
-                      xref.your_games > 0 ? (
-                        <span className={`font-mono font-bold ${wrColor}`}>
-                          {winRate}%
-                          <span className="text-white/45 text-xs font-normal ml-1">
-                            ({xref.your_games}g)
-                          </span>
-                        </span>
-                      ) : (
-                        <span className="text-white/45 text-xs">No data</span>
-                      )
-                    ) : (
-                      <span className="text-white/45 text-xs">—</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+function OpeningCard({
+  opening,
+  orientation,
+}: {
+  opening: OpponentOpening;
+  orientation: Colour;
+}) {
+  const t = useTranslations("scouting");
+  const moves = opening.sample_moves_san;
+  const fen = useMemo(() => positionFen(moves), [moves]);
+  const outOfTen = Math.round(opening.frequency_pct / 10);
+  const rec = opening.your_record;
+
+  return (
+    <div data-testid="scout-card" className="surface-card flex flex-col gap-3 rounded-2xl p-4">
+      {moves && moves.length > 0 && (
+        <MoveBoard
+          fen={fen}
+          orientation={orientation}
+          ariaLabel={t("expect.boardAria", { name: opening.name })}
+          size="sm"
+        />
+      )}
+      <h4 className="text-base font-semibold text-white">{opening.name}</h4>
+      <p className="text-sm text-white/70">
+        {outOfTen > 0 ? t("expect.frequency", { n: outOfTen }) : t("expect.rarely")}
+      </p>
+      <p className="text-sm text-white/70">
+        {rec && rec.games > 0
+          ? t("expect.yourRecord", { won: rec.wins, drawn: rec.draws, lost: rec.losses })
+          : t("expect.yourRecordNone")}
+      </p>
+    </div>
+  );
+}
+
+function PlanSection({ plan }: { plan: ScoutReport["plan"] }) {
+  const t = useTranslations("scouting");
+  if (!plan) return null;
+
+  const items = (["white", "black"] as const)
+    .map((c) => ({ colour: c, item: c === "white" ? plan.as_white : plan.as_black }))
+    .filter((x): x is { colour: Colour; item: ScoutPlanItem } => !!x.item && x.item.kind !== "none");
+  if (items.length === 0) return null;
+
+  return (
+    <section aria-labelledby="scout-plan" className="space-y-3">
+      <h2 id="scout-plan" className="text-lg font-semibold text-white">
+        {t("plan.title")}
+      </h2>
+      <div className="space-y-4">
+        {items.map(({ colour, item }) => {
+          // "avoid" from the backend means the user scores poorly here: it is
+          // preparation, never a promise they can steer away from it.
+          const prepare = item.kind === "avoid";
+          return (
+            <NextStep
+              key={colour}
+              href="/openings"
+              label={t(`plan.${colour}.${prepare ? "prepare" : "expect"}`, { name: item.name })}
+              reason={t(prepare ? "plan.reasonPrepare" : "plan.reasonExpect")}
+            />
+          );
+        })}
       </div>
+    </section>
+  );
+}
+
+function NumbersPanel({
+  report,
+  platformName,
+}: {
+  report: ScoutReport;
+  platformName: (p: string) => string;
+}) {
+  const t = useTranslations("scouting");
+  const { opponent } = report;
+  const lists: { colour: Colour; openings: OpponentOpening[] }[] = [
+    { colour: "white", openings: report.opponent_white_openings ?? [] },
+    { colour: "black", openings: report.opponent_black_openings ?? [] },
+  ];
+
+  return (
+    <div className="space-y-4 text-sm text-white/75">
+      <ul className="space-y-1">
+        {opponent.latest_rating != null && (
+          <li>
+            {platformName(opponent.platform)} ·{" "}
+            {t("numbers.ratingLatest", { rating: opponent.latest_rating })}
+          </li>
+        )}
+        {lists[0].openings.length > 0 && (
+          <li>{t("numbers.winWhite", { pct: opponent.white_win_rate })}</li>
+        )}
+        {lists[1].openings.length > 0 && (
+          <li>{t("numbers.winBlack", { pct: opponent.black_win_rate })}</li>
+        )}
+      </ul>
+      {lists.map(({ colour, openings }) =>
+        openings.length === 0 ? null : (
+          <div key={colour}>
+            <h3 className="mb-1 font-semibold text-white">
+              {t(colour === "white" ? "numbers.listWhite" : "numbers.listBlack")}
+            </h3>
+            <ul className="space-y-2">
+              {openings.map((o) => (
+                <li key={`${o.eco}-${o.name}`}>
+                  <p>
+                    {t("numbers.row", {
+                      eco: o.eco,
+                      name: o.name,
+                      pct: o.frequency_pct,
+                      won: o.wins,
+                      drawn: o.draws,
+                      lost: o.losses,
+                    })}
+                  </p>
+                  <p className="text-white/55">
+                    {o.your_record && o.your_record.games > 0 && o.your_record.score_pct != null
+                      ? t("numbers.yours", {
+                          score: o.your_record.score_pct,
+                          games: o.your_record.games,
+                        })
+                      : o.your_record && o.your_record.games > 0
+                        ? t("numbers.yoursFew", { games: o.your_record.games })
+                        : t("numbers.yoursNone")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ),
+      )}
     </div>
   );
 }

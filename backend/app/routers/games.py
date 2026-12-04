@@ -1,6 +1,7 @@
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..auth.deps import current_verified_user
@@ -11,6 +12,11 @@ from ..schemas import GameDetail, GameSummary, MoveAnalysisOut
 
 router = APIRouter(tags=["games"])
 
+# A game is "worth a look" when the player's own evaluation swung this far.
+# Evals are player-POV centipawns, so +300 is about a clean piece ahead.
+THREW_WIN_PEAK_CP = 300
+COMEBACK_TROUGH_CP = -300
+
 
 def _acc(g) -> tuple[float | None, str | None]:
     """Prefer our own accuracy; fall back to the platform's."""
@@ -19,6 +25,14 @@ def _acc(g) -> tuple[float | None, str | None]:
     if g.platform_accuracy is not None:
         return g.platform_accuracy, "platform"
     return None, None
+
+
+def _review_flag(result: str, peak: float | None, trough: float | None):
+    if result == "loss" and peak is not None and peak >= THREW_WIN_PEAK_CP:
+        return "threw_win"
+    if result == "win" and trough is not None and trough <= COMEBACK_TROUGH_CP:
+        return "comeback"
+    return None
 
 
 @router.get("/games", response_model=list[GameSummary])
@@ -45,13 +59,31 @@ def list_games(
     q = q.order_by(Game.played_at.desc())
     games = q.offset((page - 1) * per_page).limit(per_page).all()
 
-    analyzed_ids = {
-        row.game_id
-        for row in db.query(AnalysisJob.game_id)
-        .filter(AnalysisJob.status == "completed")
-        .filter(AnalysisJob.user_id == user.id)
-        .all()
-    }
+    page_ids = [g.id for g in games]
+    analyzed_ids: set[str] = set()
+    swings: dict[str, tuple[float | None, float | None]] = {}
+    if page_ids:
+        analyzed_ids = {
+            row.game_id
+            for row in db.query(AnalysisJob.game_id)
+            .filter(AnalysisJob.status == "completed")
+            .filter(AnalysisJob.user_id == user.id)
+            .filter(AnalysisJob.game_id.in_(page_ids))
+            .all()
+        }
+        # One grouped query for the whole page (constant in the number of games).
+        swings = {
+            row.game_id: (row.peak, row.trough)
+            for row in db.query(
+                MoveAnalysis.game_id,
+                func.max(MoveAnalysis.eval_before).label("peak"),
+                func.min(MoveAnalysis.eval_before).label("trough"),
+            )
+            .filter(MoveAnalysis.game_id.in_(page_ids))
+            .filter(MoveAnalysis.is_player_move == 1)
+            .group_by(MoveAnalysis.game_id)
+            .all()
+        }
 
     result_list = []
     for g in games:
@@ -75,6 +107,7 @@ def list_games(
                 accuracy=_acc(g)[0],
                 accuracy_source=_acc(g)[1],
                 is_analyzed=g.id in analyzed_ids,
+                review_flag=_review_flag(g.result, *swings.get(g.id, (None, None))),
             )
         )
     return result_list

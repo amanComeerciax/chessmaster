@@ -3,10 +3,26 @@
 from collections import defaultdict
 from datetime import datetime, timedelta
 
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from ..models import Game, MoveAnalysis
+
+# ── Outlook / phase-trend tuning ──
+OUTLOOK_WINDOW_DAYS = 180
+MIN_GAMES = 20
+MIN_DAYS = 28
+MIN_WEEKS = 6
+STALE_DAYS = 60
+ON_TRACK_RATE = 5.0
+MAX_MILESTONE_MONTHS = 12
+PROJECTION_MONTHS = 6
+MIN_RATING = 100
+PHASE_WINDOW_DAYS = 60
+MIN_PHASE_MOVES = 100
+CPL_CAP = 500
+PHASE_CHANGE = 0.10
+PHASES = ("opening", "middlegame", "endgame")
 
 
 class RatingPredictor:
@@ -20,19 +36,24 @@ class RatingPredictor:
         self,
         platform: str | None = None,
         time_class: str | None = None,
+        now: datetime | None = None,
     ) -> dict:
         """Build rating prediction report."""
+        now = now or datetime.now()
         games = self._get_games(platform, time_class)
 
         if len(games) < 5:
-            return self._empty_report()
+            report = self._empty_report()
+            if games:
+                report.update(self._outlook_and_phases(games, now))
+            return report
 
         trajectory = self._compute_trajectory(games)
         milestones = self._project_milestones(trajectory)
         trends = self._weakness_trends(games, platform, time_class)
         monthly = self._monthly_stats(games)
 
-        return {
+        report = {
             "trajectory": trajectory,
             "milestones": milestones,
             "weakness_trends": trends,
@@ -41,6 +62,203 @@ class RatingPredictor:
                 trajectory, trends, monthly
             ),
         }
+        report.update(self._outlook_and_phases(games, now))
+        return report
+
+    # ── Outlook (per platform / time-class pool) ──
+
+    def _outlook_and_phases(self, games: list, now: datetime) -> dict:
+        latest = games[-1].played_at
+        cutoff = latest - timedelta(days=OUTLOOK_WINDOW_DAYS)
+        window = [g for g in games if g.played_at >= cutoff]
+
+        groups: dict[tuple, list] = defaultdict(list)
+        for g in window:
+            groups[(g.platform, g.time_class)].append(g)
+        # most games; ties -> pool with the latest game
+        key = max(
+            groups,
+            key=lambda k: (len(groups[k]), groups[k][-1].played_at),
+        )
+        pool = groups[key]
+        outlook = self._compute_outlook(pool, key, now)
+        phase_trends, stuck = self._phase_trends(pool, key)
+        return {
+            "outlook": outlook,
+            "phase_trends": phase_trends,
+            "stuck_phase": stuck,
+        }
+
+    def _compute_outlook(self, pool: list, key: tuple, now: datetime) -> dict:
+        first = pool[0].played_at
+        last = pool[-1]
+        days = (last.played_at - first).days
+        current = last.player_rating
+
+        # weekly mean ratings (consecutive ratings are autocorrelated)
+        buckets: dict[int, list[int]] = defaultdict(list)
+        for g in pool:
+            buckets[(g.played_at - first).days // 7].append(g.player_rating)
+        weeks = sorted(buckets)
+        history = [
+            {
+                "date": (first + timedelta(days=7 * w)).strftime("%Y-%m-%d"),
+                "rating": round(sum(buckets[w]) / len(buckets[w])),
+            }
+            for w in weeks
+        ]
+
+        stale = (now - last.played_at).days > STALE_DAYS
+
+        rate = low = high = None
+        if (
+            not stale
+            and len(pool) >= MIN_GAMES
+            and days >= MIN_DAYS
+            and len(weeks) >= MIN_WEEKS
+        ):
+            xs = [float(w) for w in weeks]
+            ys = [sum(buckets[w]) / len(buckets[w]) for w in weeks]
+            n = len(xs)
+            mx = sum(xs) / n
+            my = sum(ys) / n
+            ss_xx = sum((x - mx) ** 2 for x in xs)
+            ss_xy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+            slope = ss_xy / ss_xx if ss_xx else 0.0
+            intercept = my - slope * mx
+            sse = sum((y - (intercept + slope * x)) ** 2 for x, y in zip(xs, ys))
+            se = ((sse / (n - 2)) ** 0.5 / ss_xx ** 0.5) if ss_xx else 0.0
+            per_month = 30 / 7  # slope is per week
+            rate = round(slope * per_month, 1)
+            low = round((slope - se) * per_month, 1)
+            high = round((slope + se) * per_month, 1)
+
+        if rate is None:
+            verdict = "not_enough"
+        elif rate >= ON_TRACK_RATE and low > 0:
+            verdict = "on_track"
+        elif rate <= -ON_TRACK_RATE and high < 0:
+            verdict = "falling"
+        else:
+            verdict = "flat"
+
+        next_milestone = None
+        if verdict == "on_track":
+            target = (current // 100 + 1) * 100
+            months = (target - current) / rate
+            if months <= MAX_MILESTONE_MONTHS:
+                def _date(m):
+                    return (now + timedelta(days=m * 30)).strftime("%Y-%m-%d")
+
+                late_months = (target - current) / low if low > 0 else None
+                next_milestone = {
+                    "target_rating": target,
+                    "projected_date": _date(months),
+                    "date_early": _date((target - current) / high),
+                    "date_late": (
+                        _date(late_months)
+                        if late_months is not None
+                        and late_months <= MAX_MILESTONE_MONTHS
+                        else None
+                    ),
+                }
+
+        projection = []
+        if rate is not None:
+            for k in range(PROJECTION_MONTHS + 1):
+                projection.append({
+                    "date": (now + timedelta(days=30 * k)).strftime("%Y-%m-%d"),
+                    "rating": max(MIN_RATING, round(current + rate * k)),
+                    "low": max(MIN_RATING, round(current + low * k)),
+                    "high": max(MIN_RATING, round(current + high * k)),
+                })
+
+        recent = pool[-30:]
+        recent_win_rate = (
+            round(sum(1 for g in recent if g.result == "win") / len(recent) * 100, 1)
+            if len(recent) >= 5
+            else None
+        )
+
+        return {
+            "pool": {"platform": key[0], "time_class": key[1]},
+            "games": len(pool),
+            "days": days,
+            "current_rating": current,
+            "rate_per_month": rate,
+            "rate_low": low,
+            "rate_high": high,
+            "verdict": verdict,
+            "stale": stale,
+            "next_milestone": next_milestone,
+            "history": history,
+            "projection": projection,
+            "monthly": self._monthly_stats(pool),
+            "recent_win_rate": recent_win_rate,
+        }
+
+    def _phase_trends(self, pool: list, key: tuple) -> tuple[list[dict], str | None]:
+        anchor = pool[-1].played_at
+        recent_start = anchor - timedelta(days=PHASE_WINDOW_DAYS)
+        prior_start = anchor - timedelta(days=2 * PHASE_WINDOW_DAYS)
+        capped = case(
+            (MoveAnalysis.centipawn_loss > CPL_CAP, CPL_CAP),
+            else_=MoveAnalysis.centipawn_loss,
+        )
+        in_recent = Game.played_at > recent_start
+        recent_n = func.sum(case((in_recent, 1), else_=0))
+        recent_sum = func.sum(case((in_recent, capped), else_=0))
+        total_n = func.count(MoveAnalysis.id)
+        total_sum = func.sum(capped)
+        rows = (
+            self.db.query(
+                MoveAnalysis.game_phase,
+                recent_n,
+                recent_sum,
+                total_n,
+                total_sum,
+            )
+            .join(Game, Game.id == MoveAnalysis.game_id)
+            .filter(
+                Game.user_id == self._user_id,
+                Game.platform == key[0],
+                Game.time_class == key[1],
+                Game.played_at > prior_start,
+                Game.played_at <= anchor,
+                MoveAnalysis.is_player_move == 1,
+            )
+            .group_by(MoveAnalysis.game_phase)
+            .all()
+        )
+        stats: dict[tuple, tuple[int, float]] = {}
+        for ph, rn, rs, tn, ts in rows:
+            rn, rs, tn, ts = int(rn or 0), float(rs or 0), int(tn or 0), float(ts or 0)
+            pn, ps = tn - rn, ts - rs
+            stats[(ph, "recent")] = (rn, rs / rn if rn else 0.0)
+            stats[(ph, "prior")] = (pn, ps / pn if pn else 0.0)
+        out = []
+        slipping: list[tuple[float, str]] = []
+        for phase in PHASES:
+            rc, ra = stats.get((phase, "recent"), (0, 0.0))
+            pc, pa = stats.get((phase, "prior"), (0, 0.0))
+            trend = "not_enough"
+            if rc >= MIN_PHASE_MOVES and pc >= MIN_PHASE_MOVES:
+                change = (ra - pa) / pa if pa > 0 else 0.0
+                if change <= -PHASE_CHANGE:
+                    trend = "improving"
+                elif change >= PHASE_CHANGE:
+                    trend = "slipping"
+                    slipping.append((change, phase))
+                else:
+                    trend = "steady"
+            out.append({
+                "phase": phase,
+                "trend": trend,
+                "recent_moves": rc,
+                "prior_moves": pc,
+            })
+        stuck = max(slipping)[1] if slipping else None
+        return out, stuck
 
     def _get_games(
         self,
@@ -50,6 +268,7 @@ class RatingPredictor:
         q = self.db.query(Game).filter(
             Game.played_at.isnot(None),
             Game.player_rating.isnot(None),
+            Game.player_rating > 0,  # 0 = unknown rating (e.g. imported PGN)
             Game.user_id == self._user_id,
         )
         if platform:
@@ -341,6 +560,9 @@ class RatingPredictor:
             "recommendations": [
                 "Not enough games for prediction. Play at least 5 analyzed games."
             ],
+            "outlook": None,
+            "phase_trends": [],
+            "stuck_phase": None,
         }
 
     def _empty_trajectory(self) -> dict:

@@ -35,7 +35,7 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d1",
-        move_number: 2,
+        move_number: 3,
         fen_before: after(["f3", "e5"]),
         move_uci: "g2g4",
         move_san: "g4",
@@ -51,7 +51,7 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d2",
-        move_number: 4,
+        move_number: 7,
         fen_before: after(["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6"]),
         move_uci: "d2d3",
         move_san: "d3",
@@ -67,8 +67,8 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d3",
-        move_number: 21,
-        fen_before: "2q3k1/8/8/5N2/8/8/8/4K3 w - - 0 1",
+        move_number: 41,
+        fen_before: "2q3k1/8/8/5N2/8/8/8/4K3 w - - 0 21",
         move_uci: "e1d2",
         move_san: "Kd2",
         best_move_uci: "f5e7",
@@ -84,7 +84,7 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d4",
-        move_number: 4,
+        move_number: 5,
         fen_before: after(["e4", "e5", "Nf3", "Nc6"]),
         move_uci: "f3e5",
         move_san: "Nxe5",
@@ -101,8 +101,8 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d5",
-        move_number: 30,
-        fen_before: "4k3/8/8/3b4/8/2N5/8/4K3 w - - 0 1",
+        move_number: 59,
+        fen_before: "4k3/8/8/3b4/8/2N5/8/4K3 w - - 0 30",
         move_uci: "e1d2",
         move_san: "Kd2",
         best_move_uci: "c3d5",
@@ -117,7 +117,7 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d6",
-        move_number: 9,
+        move_number: 7,
         classification: "inaccuracy",
         fen_before: after(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]),
         move_uci: "d2d3",
@@ -134,7 +134,7 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d7",
-        move_number: 12,
+        move_number: 7,
         fen_before: after(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]),
         move_uci: "d2d3",
         move_san: "d3",
@@ -150,7 +150,7 @@ function fixtures(): { label: string; m: MistakeCardMistake }[] {
       m: {
         ...base,
         game_id: "d8",
-        move_number: 15,
+        move_number: 5,
         classification: "mistake",
         fen_before: after(["d4", "d5", "c4", "e6"]),
         move_uci: "c4d5",

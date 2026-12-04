@@ -66,6 +66,47 @@ describe("runAnalysis — empty pending list", () => {
   });
 });
 
+describe("runAnalysis — limited to one game (opts.gameId)", () => {
+  it("analyzes only the requested game from the pending queue", async () => {
+    mockGetPending.mockResolvedValue([
+      { game_id: "a", pgn: SHORT_PGN, player_color: "white" },
+      { game_id: "b", pgn: SHORT_PGN, player_color: "white" },
+    ] as PendingGame[]);
+    const onProgress = jest.fn();
+    await runAnalysis(onProgress, {
+      engine: makeFakeEngine([]),
+      gameId: "b",
+    });
+    expect(mockPostResults).toHaveBeenCalledTimes(1);
+    expect(mockPostResults.mock.calls[0][0].game_id).toBe("b");
+    expect(onProgress).toHaveBeenCalledWith(1, 1);
+  });
+
+  it("does nothing when the game is not pending (already analyzed)", async () => {
+    mockGetPending.mockResolvedValue([
+      { game_id: "a", pgn: SHORT_PGN, player_color: "white" },
+    ] as PendingGame[]);
+    const onProgress = jest.fn();
+    await runAnalysis(onProgress, { engine: makeFakeEngine([]), gameId: "zzz" });
+    expect(mockPostResults).not.toHaveBeenCalled();
+    expect(onProgress).toHaveBeenCalledWith(0, 0);
+  });
+});
+
+describe("runAnalysis — limited to several games (opts.gameIds)", () => {
+  it("analyzes only the listed games and reports their count as the total", async () => {
+    mockGetPending.mockResolvedValue([
+      { game_id: "a", pgn: SHORT_PGN, player_color: "white" },
+      { game_id: "b", pgn: SHORT_PGN, player_color: "white" },
+      { game_id: "c", pgn: SHORT_PGN, player_color: "white" },
+    ] as PendingGame[]);
+    const onProgress = jest.fn();
+    await runAnalysis(onProgress, { engine: makeFakeEngine([]), gameIds: ["a", "c"] });
+    expect(mockPostResults.mock.calls.map((c) => c[0].game_id)).toEqual(["a", "c"]);
+    expect(onProgress).toHaveBeenCalledWith(expect.any(Number), 2);
+  });
+});
+
 describe("runAnalysis — one game (3 half-moves)", () => {
   const GAME_ID = "test-game-42";
 
@@ -273,5 +314,40 @@ describe("runAnalysis — custom-start FEN", () => {
     expect(capturedMoves[0].fen_before).not.toBe(
       "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     );
+  });
+});
+
+describe("runAnalysis lock", () => {
+  it("rejects a second overlapping run with AnalysisBusyError, then allows a new run", async () => {
+    const { isAnalysisBusyError, isAnalysisRunning } = await import("@/lib/analyze");
+    let release!: (v: PendingGame[]) => void;
+    mockGetPending.mockImplementationOnce(
+      () => new Promise<PendingGame[]>((res) => { release = res; }),
+    );
+    const first = runAnalysis(jest.fn(), { engine: makeFakeEngine([]) });
+    expect(isAnalysisRunning()).toBe(true);
+
+    const err = await runAnalysis(jest.fn(), { engine: makeFakeEngine([]) }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(isAnalysisBusyError(err)).toBe(true);
+    // The rejected call must not have touched the queue or released the lock.
+    expect(mockGetPending).toHaveBeenCalledTimes(1);
+    expect(isAnalysisRunning()).toBe(true);
+
+    release([]);
+    await first;
+    expect(isAnalysisRunning()).toBe(false);
+
+    mockGetPending.mockResolvedValueOnce([]);
+    await expect(runAnalysis(jest.fn(), { engine: makeFakeEngine([]) })).resolves.toBeUndefined();
+  });
+
+  it("releases the lock when a run fails", async () => {
+    const { isAnalysisRunning } = await import("@/lib/analyze");
+    mockGetPending.mockRejectedValueOnce(new Error("boom"));
+    await expect(runAnalysis(jest.fn())).rejects.toThrow("boom");
+    expect(isAnalysisRunning()).toBe(false);
   });
 });

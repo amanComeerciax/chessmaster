@@ -28,7 +28,7 @@ export function PageHeader({
           <p className="mt-1 text-sm text-white/55 max-w-2xl">{subtitle}</p>
         )}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="min-w-0 max-w-full">{action}</div>}
     </header>
   );
 }

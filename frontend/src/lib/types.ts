@@ -21,6 +21,7 @@ export interface GameSummary {
   accuracy: number | null;
   accuracy_source: "chessint" | "platform" | null;
   is_analyzed: boolean;
+  review_flag: "threw_win" | "comeback" | null;
 }
 
 export interface MoveAnalysis {
@@ -187,6 +188,25 @@ export interface ReportData {
   games_count: number;
   report_text: string;
   report_json: Record<string, unknown>;
+  priorities?: ReportPriority[];
+  locale?: string;
+  /** Keyed by move_analysis_id as a string, for [[pos:<id>]] tokens in report_text. */
+  positions?: Record<string, MistakeOut>;
+}
+
+export type ReportActionKey =
+  | "puzzles"
+  | "openings"
+  | "endgame"
+  | "time_management"
+  | "weaknesses"
+  | "games";
+
+export interface ReportPriority {
+  title: string;
+  why: string;
+  action_key: ReportActionKey | string;
+  example: MistakeOut | null;
 }
 
 export interface Puzzle {
@@ -306,7 +326,7 @@ export interface SessionGame {
   game_id?: string | null;
   game_number: number;
   result: string;
-  rating: number;
+  rating: number | null;
   blunder_rate: number;
   big_mistakes?: number;
   cumulative_losses: number;
@@ -357,9 +377,18 @@ export interface OpponentProfile {
   platform: string;
   games_analyzed: number;
   rating: number;
+  latest_rating?: number | null;
   white_win_rate: number;
   black_win_rate: number;
   favorite_time_class: string;
+}
+
+export interface YourRecord {
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  score_pct: number | null;
 }
 
 export interface OpponentOpening {
@@ -370,6 +399,8 @@ export interface OpponentOpening {
   losses: number;
   draws: number;
   frequency_pct: number;
+  sample_moves_san?: string[];
+  your_record?: YourRecord;
 }
 
 export interface CrossReferenceEntry {
@@ -385,12 +416,27 @@ export interface CrossReference {
   your_record_vs_their_black_openings: CrossReferenceEntry[];
 }
 
+export interface FirstMove {
+  move: string;
+  games: number;
+  pct: number;
+}
+
+export interface ScoutPlanItem {
+  kind: "expect" | "avoid" | "none";
+  eco: string;
+  name: string;
+}
+
 export interface ScoutReport {
+  status?: "ok" | "not_found" | "no_games" | "unavailable";
   opponent: OpponentProfile;
   opponent_white_openings: OpponentOpening[];
   opponent_black_openings: OpponentOpening[];
   cross_reference: CrossReference;
   recommendations: string[];
+  first_moves?: { white: FirstMove[] };
+  plan?: { as_white: ScoutPlanItem; as_black: ScoutPlanItem };
 }
 
 // ── Endgame ──
@@ -478,12 +524,44 @@ export interface WeaknessTrends {
   endgame_cpl: CplTrend[];
 }
 
+export interface RatingOutlook {
+  pool: { platform: string; time_class: string };
+  games: number;
+  days: number;
+  current_rating: number;
+  rate_per_month: number | null;
+  rate_low: number | null;
+  rate_high: number | null;
+  verdict: "not_enough" | "on_track" | "falling" | "flat";
+  stale: boolean;
+  next_milestone: {
+    target_rating: number;
+    projected_date: string;
+    date_early: string | null;
+    date_late: string | null;
+  } | null;
+  history: { date: string; rating: number }[];
+  projection: { date: string; rating: number; low: number; high: number }[];
+  monthly: MonthlyPerformance[];
+  recent_win_rate: number | null;
+}
+
+export interface PhaseTrend {
+  phase: "opening" | "middlegame" | "endgame";
+  trend: "improving" | "steady" | "slipping" | "not_enough";
+  recent_moves: number;
+  prior_moves: number;
+}
+
 export interface RatingPredictionReport {
   trajectory: RatingTrajectory;
   milestones: RatingMilestone[];
   weakness_trends: WeaknessTrends;
   monthly_performance: MonthlyPerformance[];
   recommendations: string[];
+  outlook?: RatingOutlook | null;
+  phase_trends?: PhaseTrend[];
+  stuck_phase?: string | null;
 }
 
 // ── Digest ──
@@ -504,6 +582,11 @@ export interface DigestAccuracy {
   blunders: number;
   mistakes: number;
   missed_tactics: number;
+  accuracy: number | null;
+  accuracy_games: number;
+  analyzed_games: number;
+  big_mistakes: number;
+  big_mistakes_per_game: number | null;
 }
 
 export interface DigestOpening {
@@ -512,6 +595,7 @@ export interface DigestOpening {
   games: number;
   wins: number;
   losses: number;
+  draws: number;
 }
 
 export interface DigestImprovement {
@@ -521,6 +605,12 @@ export interface DigestImprovement {
   games_change: number;
   prev_win_rate: number;
   prev_avg_cpl: number;
+  prev_wins: number;
+  wins_change: number;
+  prev_accuracy: number | null;
+  accuracy_change: number | null;
+  prev_big_mistakes_per_game: number | null;
+  big_mistakes_per_game_change: number | null;
 }
 
 export interface DigestHighlight {
@@ -538,6 +628,8 @@ export interface DigestReport {
   accuracy: DigestAccuracy;
   improvement: DigestImprovement;
   highlights: DigestHighlight[];
+  mistake: MistakeOut | null;
+  best: MistakeOut | null;
   digest_text: string;
 }
 
@@ -616,6 +708,32 @@ export interface PeerMetric {
   difference_pct: number;
   suffix: string;
   verdict: string;
+  key?: string;
+  higher_is_better?: boolean | null;
+}
+
+export type PeerVerdict = "ahead" | "same" | "behind" | "not_enough";
+
+export interface PeerRow {
+  key: string;
+  higher_is_better: boolean;
+  your_value: number | null;
+  peer_value: number;
+  score: number | null;
+  verdict: PeerVerdict;
+}
+
+export interface PeerBlock {
+  band: string;
+  band_low: number;
+  band_high: number | null;
+  rating: number;
+  games: number;
+  analyzed_games: number;
+  source: "estimate";
+  rows: PeerRow[];
+  edge: string[];
+  gap: string[];
 }
 
 export interface PeerComparisonReport {
@@ -626,4 +744,16 @@ export interface PeerComparisonReport {
   strengths: string[];
   weaknesses: string[];
   recommendations: string[];
+  pool?: { platform: string; time_class: string } | null;
+  peer?: PeerBlock | null;
+}
+
+export interface ImportResult {
+  imported: number;
+  skipped: number;
+  unfinished?: number;
+  unmatched?: number;
+  names?: string[];
+  imported_ids?: string[];
+  errors: string[];
 }

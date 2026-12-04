@@ -33,4 +33,7 @@ async def scout_opponent(
             raise HTTPException(status_code=404, detail=f"User '{body.opponent_username}' not found on {body.platform}")
         raise HTTPException(status_code=502, detail=f"Error fetching from {body.platform}: {e.response.status_code}")
 
+    if report.get("status") == "not_found":
+        raise HTTPException(status_code=404, detail=f"User '{body.opponent_username}' not found on {body.platform}")
+
     return report

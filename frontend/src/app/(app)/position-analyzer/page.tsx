@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Chess } from "chess.js";
 import {
   Camera,
@@ -15,9 +16,13 @@ import {
   Eraser,
 } from "lucide-react";
 import TeachingBoard from "@/components/TeachingBoard";
+import { ARROW_TONES } from "@/lib/boardTheme";
 import { Engine } from "@/lib/engine";
 import { freeMove, setSquare } from "@/lib/teaching";
 import { coachReport, findThreats, ruleForMove } from "@/lib/coach";
+import PageAnswer from "@/components/insight/PageAnswer";
+import ShowNumbers from "@/components/insight/ShowNumbers";
+import { describeMove, moveSentence, type MoveDescription, type PieceId } from "@/lib/moveWords";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { PositionAccess } from "@/lib/types";
@@ -50,6 +55,7 @@ function loadRazorpayScript(): Promise<void> {
 type Stage = "checking" | "locked" | "upload" | "reading" | "confirm";
 
 export default function PositionAnalyzerPage() {
+  const t = useTranslations("positionAnalyzer");
   const { user, refresh } = useAuth();
   const [access, setAccess] = useState<PositionAccess | null>(null);
   const [stage, setStage] = useState<Stage>("checking");
@@ -82,8 +88,14 @@ export default function PositionAnalyzerPage() {
       setFen(result.fen);
       setNotes(result.notes || null);
       setStage("confirm");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't read that image.");
+    } catch (e) {
+      const status = (e as { status?: number } | null)?.status;
+      if (status === 413) setError(t("errors.tooLarge"));
+      else if (status === 422) setError(t("errors.read"));
+      // A rejected own key comes back as a 5xx too, so point at it as well.
+      else if (status !== undefined && status >= 500 && access?.reason === "own_key")
+        setError(t("errors.serviceOwnKey"));
+      else setError(t("errors.service"));
       setStage("upload");
     }
   }
@@ -110,14 +122,14 @@ export default function PositionAnalyzerPage() {
             await api.verifyPremiumPayment(response);
             await refresh();
             await loadAccess();
-          } catch (err) {
-            setError(err instanceof Error ? err.message : "Payment verification failed.");
+          } catch {
+            setError(t("errors.verify"));
           }
         },
       });
       razorpay.open();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't start checkout.");
+    } catch {
+      setError(t("errors.checkout"));
     } finally {
       setUpgrading(false);
     }
@@ -134,48 +146,51 @@ export default function PositionAnalyzerPage() {
   if (stage === "locked") {
     return (
       <div className="mx-auto max-w-lg space-y-6 py-8">
-        <Header />
+        <Header title={t("title")} />
         <div className="surface-card space-y-4 p-6">
           <p className="flex items-center gap-2 text-sm font-semibold text-amber-300">
-            <AlertTriangle className="h-4 w-4" /> This feature uses the Claude API
+            <AlertTriangle className="h-4 w-4" /> {t("locked.title")}
           </p>
           <p className="text-sm leading-relaxed text-gray-400">
-            Reading a position from a photo costs real AI-API money per use, so it's
-            unlocked two ways — pick whichever suits you:
+            {t("locked.body")}
           </p>
 
           <div className="rounded-lg border border-white/10 bg-ink-800 p-4">
             <p className="flex items-center gap-2 text-sm font-medium text-white">
-              <KeyRound className="h-4 w-4 text-accent-400" /> Use your own Anthropic API key
+              <KeyRound className="h-4 w-4 text-accent-400" /> {t("locked.keyTitle")}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-gray-500">
-              Free forever — the cost goes to your own key, not ours.
+              {t("locked.keyBody")}
             </p>
             <Link
               href="/settings"
               className="mt-3 inline-block rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-200 hover:border-white/20"
             >
-              Add key in Settings
+              {t("locked.keyLink")}
             </Link>
           </div>
 
           <div className="rounded-lg border border-accent-500/30 bg-accent-500/10 p-4">
             <p className="flex items-center gap-2 text-sm font-medium text-white">
-              <Sparkles className="h-4 w-4 text-accent-300" /> Upgrade to Premium
+              <Sparkles className="h-4 w-4 text-accent-300" /> {t("locked.premiumTitle")}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-gray-400">
-              One-time payment, 30 days of unlimited position analysis on us.
+              {t("locked.premiumBody")}
             </p>
             <button
               onClick={handleUpgrade}
               disabled={upgrading}
               className="mt-3 rounded-lg bg-accent-500 px-4 py-2 text-sm font-semibold text-[#1a120c] hover:bg-accent-400 disabled:opacity-50 btn-press"
             >
-              {upgrading ? "Starting checkout…" : "Upgrade — ₹149"}
+              {upgrading ? t("locked.starting") : t("locked.upgrade")}
             </button>
           </div>
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-red-400">
+              {error}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -183,33 +198,37 @@ export default function PositionAnalyzerPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 py-8">
-      <Header badge={access?.reason === "own_key" ? "Using your own API key" : "Premium"} />
+      <Header
+        title={t("title")}
+        badge={access?.reason === "own_key" ? t("badgeOwnKey") : t("badgePremium")}
+      />
 
       {stage === "upload" && (
         <div className="surface-card p-8">
-          <div
-            className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-white/15 py-14 text-center hover:border-accent-500/40 transition-colors cursor-pointer"
+          <button
+            type="button"
+            className="flex min-h-11 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-white/15 py-14 text-center hover:border-accent-500/40 transition-colors cursor-pointer"
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="h-8 w-8 text-gray-500" />
             <p className="text-sm font-medium text-gray-300">
-              Upload a screenshot or photo of a position
+              {t("upload.title")}
             </p>
-            <p className="text-xs text-gray-500">PNG, JPEG, WEBP, or GIF — up to 10MB</p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleFile(file);
-                e.target.value = "";
-              }}
-            />
-          </div>
+            <p className="text-xs text-gray-500">{t("upload.hint")}</p>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleFile(file);
+              e.target.value = "";
+            }}
+          />
           {error && (
-            <p className="mt-4 flex items-center gap-2 text-sm text-red-400">
+            <p role="alert" className="mt-4 flex items-center gap-2 text-sm text-red-400">
               <AlertTriangle className="h-4 w-4 shrink-0" /> {error}
             </p>
           )}
@@ -219,7 +238,7 @@ export default function PositionAnalyzerPage() {
       {stage === "reading" && (
         <div className="surface-card flex flex-col items-center gap-3 p-14">
           <Loader2 className="h-6 w-6 animate-spin text-accent-400" />
-          <p className="text-sm text-gray-400">Reading the position…</p>
+          <p role="status" className="text-sm text-gray-400">{t("reading")}</p>
         </div>
       )}
 
@@ -238,13 +257,13 @@ export default function PositionAnalyzerPage() {
   );
 }
 
-function Header({ badge }: { badge?: string }) {
+function Header({ title, badge }: { title: string; badge?: string }) {
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
         <Camera className="h-6 w-6 text-accent-400" />
         <h1 className="font-display text-2xl font-semibold text-white">
-          Position Analyzer
+          {title}
         </h1>
       </div>
       {badge && (
@@ -265,17 +284,24 @@ function ConfirmAndAnalyze({
   notes: string | null;
   onStartOver: () => void;
 }) {
+  const t = useTranslations("positionAnalyzer");
+  const tp = useTranslations("pieces");
+  const tPhase = useTranslations("nextStep.phase");
   const [fen, setFen] = useState(initialFen);
   const [confirmed, setConfirmed] = useState(false);
-  const [legalError, setLegalError] = useState<string | null>(null);
   // FEN piece char ("Q", "n", ...) to stamp onto the next clicked square, or
   // "erase" to clear it, or null when no tool is selected (drag-to-move only).
   const [selectedTool, setSelectedTool] = useState<string | "erase" | null>(null);
   const [engineOffline, setEngineOffline] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const [best, setBest] = useState<{ san: string; ruleId: string; ruleTitle: string; why: string } | null>(
-    null
-  );
+  const [best, setBest] = useState<{
+    desc: MoveDescription;
+    uci: string;
+    ruleTitle: string;
+    why: string;
+  } | null>(null);
+  const [gameOver, setGameOver] = useState<"mate" | "draw" | null>(null);
+  const [noMove, setNoMove] = useState(false);
   const engineRef = useRef<Engine | null>(null);
 
   useEffect(() => {
@@ -300,16 +326,12 @@ function ConfirmAndAnalyze({
 
   const chess = useMemo(() => {
     try {
-      const c = new Chess(fen);
-      setLegalError(null);
-      return c;
+      return new Chess(fen);
     } catch {
-      setLegalError(
-        "This position isn't legal yet — check that each side has exactly one king and no pawns on the back rank."
-      );
       return null;
     }
   }, [fen]);
+  const legalError = chess ? null : t("errors.illegal");
 
   const report = useMemo(() => (chess ? coachReport(chess) : null), [chess]);
   const threatSquares = useMemo(
@@ -324,6 +346,10 @@ function ConfirmAndAnalyze({
   async function analyze() {
     if (!chess) return;
     setConfirmed(true);
+    if (chess.isGameOver()) {
+      setGameOver(chess.isCheckmate() ? "mate" : "draw");
+      return;
+    }
     setThinking(true);
     try {
       if (!engineRef.current) {
@@ -337,24 +363,33 @@ function ConfirmAndAnalyze({
       }
       if (engineRef.current) {
         const { bestMoveUci } = await engineRef.current.bestMove(fen, { depth: 16 });
-        if (bestMoveUci) {
-          const from = bestMoveUci.slice(0, 2);
-          const to = bestMoveUci.slice(2, 4);
+        const desc = bestMoveUci ? describeMove(fen, bestMoveUci) : null;
+        if (bestMoveUci && desc) {
           const tag = ruleForMove(chess, bestMoveUci);
-          const tmp = new Chess(fen);
-          const mv = tmp.move({ from, to, promotion: (bestMoveUci.slice(4) || "q") as "q" });
           setBest({
-            san: mv?.san ?? bestMoveUci,
-            ruleId: tag?.rule.id ?? "",
+            desc,
+            uci: bestMoveUci,
             ruleTitle: tag?.rule.title ?? "",
             why: tag?.why ?? "",
           });
+        } else {
+          setNoMove(true);
         }
       }
     } finally {
       setThinking(false);
     }
   }
+
+  const bestArrows = best
+    ? [
+        {
+          startSquare: best.desc.from,
+          endSquare: best.desc.to,
+          color: ARROW_TONES.good,
+        },
+      ]
+    : [];
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -365,6 +400,7 @@ function ConfirmAndAnalyze({
           onPieceDrop={onPieceDrop}
           onSquareClick={confirmed ? undefined : onSquareClick}
           squareStyles={confirmed ? squareStyles : {}}
+          arrows={bestArrows}
           controls={["flip", "coords"]}
         />
         {legalError && (
@@ -379,16 +415,16 @@ function ConfirmAndAnalyze({
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <button
               onClick={toggleSideToMove}
-              className="rounded-lg border border-white/10 bg-ink-800 px-3 py-2 text-sm font-medium text-gray-300 hover:border-white/20 hover:text-white btn-press"
+              className="min-h-11 rounded-lg border border-white/10 bg-ink-800 px-3 py-2 text-sm font-medium text-gray-300 hover:border-white/20 hover:text-white btn-press"
             >
-              {fen.split(" ")[1] === "w" ? "White" : "Black"} to move — click to flip
+              {fen.split(" ")[1] === "w" ? t("confirm.whiteToMove") : t("confirm.blackToMove")}
             </button>
             <button
               onClick={analyze}
               disabled={!chess}
-              className="rounded-lg bg-accent-500 px-5 py-2 text-sm font-semibold text-[#1a120c] hover:bg-accent-400 disabled:opacity-40 btn-press"
+              className="min-h-11 rounded-lg bg-accent-500 px-5 py-2 text-sm font-semibold text-[#1a120c] hover:bg-accent-400 disabled:opacity-40 btn-press"
             >
-              Looks right — analyze
+              {t("confirm.analyze")}
             </button>
           </div>
         )}
@@ -396,28 +432,36 @@ function ConfirmAndAnalyze({
           <div className="mt-4 flex justify-center">
             <button
               onClick={onStartOver}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-ink-800 px-3 py-2 text-sm font-medium text-gray-300 hover:border-white/20 hover:text-white btn-press"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-ink-800 px-3 py-2 text-sm font-medium text-gray-300 hover:border-white/20 hover:text-white btn-press"
             >
-              <RefreshCw className="h-4 w-4" /> Analyze another position
+              <RefreshCw className="h-4 w-4" /> {t("confirm.another")}
             </button>
           </div>
         )}
       </div>
 
-      <div className="lg:col-span-2">
+      <div className="space-y-4 lg:col-span-2">
+        {confirmed && best && (
+          <PageAnswer
+            question={t("result.question")}
+            answer={moveSentence(
+              best.desc,
+              (k, v) => t(`move.${k}`, v),
+              (id: PieceId) => tp(id),
+            )}
+            tone="good"
+          />
+        )}
         <div className="surface-card p-5">
           {!confirmed ? (
             <>
               <h3 className="font-display text-lg font-semibold text-white">
-                Confirm the position
+                {t("confirm.title")}
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-gray-500">
-                Drag any misread piece to fix it. AI reads a static image, so it can&rsquo;t
-                always tell whose turn it is — use the toggle if it guessed wrong.
-              </p>
+              <p className="mt-2 text-xs leading-relaxed text-gray-500">{t("confirm.help")}</p>
               {notes && (
                 <p className="mt-3 rounded-lg bg-white/[0.04] p-3 text-xs text-gray-400">
-                  <span className="font-medium text-gray-300">Note from the reader: </span>
+                  <span className="font-medium text-gray-300">{t("confirm.noteLabel")} </span>
                   {notes}
                 </p>
               )}
@@ -425,20 +469,64 @@ function ConfirmAndAnalyze({
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-lg font-semibold text-white">Your coach</h3>
+                <h3 className="font-display text-lg font-semibold text-white">
+                  {t("result.coachTitle")}
+                </h3>
                 {report && (
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-xs capitalize text-gray-400">
-                    {report.phase}
+                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-xs text-gray-400">
+                    {tPhase(report.phase)}
                   </span>
                 )}
               </div>
 
               {engineOffline && (
-                <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-xs text-amber-300">
+                <p
+                  role="status"
+                  className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-xs text-amber-300"
+                >
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  The engine didn&rsquo;t load, so there&rsquo;s no best-move suggestion — the
-                  three-question checklist still works.
+                  {t("result.offline")}
                 </p>
+              )}
+
+              {gameOver && (
+                <p role="status" className="mt-3 rounded-lg bg-white/[0.04] p-3 text-sm text-gray-300">
+                  {gameOver === "mate" ? t("result.gameOverMate") : t("result.gameOverDraw")}
+                </p>
+              )}
+
+              {noMove && !engineOffline && (
+                <p role="status" className="mt-3 rounded-lg bg-white/[0.04] p-3 text-sm text-gray-300">
+                  {t("result.noMove")}
+                </p>
+              )}
+
+              {thinking && (
+                <p role="status" className="mt-3 flex items-center gap-2 text-sm text-gray-400">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("result.thinking")}
+                </p>
+              )}
+
+              {best && (best.ruleTitle || best.why) && (
+                <div className="mt-4 rounded-lg border border-green-700/40 bg-green-500/10 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-green-300/80">
+                    {t("result.reasonTitle")}
+                  </p>
+                  {best.ruleTitle && (
+                    <p className="mt-1 text-sm font-semibold text-green-300">{best.ruleTitle}</p>
+                  )}
+                  {best.why && <p className="mt-1 text-sm text-gray-300">{best.why}</p>}
+                </div>
+              )}
+
+              {best && (
+                <div className="mt-3">
+                  <ShowNumbers>
+                    <p className="text-sm text-gray-300">
+                      {t("result.notation", { san: best.desc.san })}
+                    </p>
+                  </ShowNumbers>
+                </div>
               )}
 
               {report && (
@@ -458,26 +546,6 @@ function ConfirmAndAnalyze({
                   ))}
                 </ol>
               )}
-
-              <div className="mt-4">
-                {thinking ? (
-                  <p className="flex items-center gap-2 text-xs text-gray-500">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Finding the best move…
-                  </p>
-                ) : best ? (
-                  <div className="rounded-lg border border-green-700/40 bg-green-500/10 p-3">
-                    <p className="text-sm font-semibold text-green-300">
-                      Best move: {best.san}
-                      {best.ruleId && (
-                        <span className="ml-1 font-normal text-green-400/80">
-                          — {best.ruleId}: {best.ruleTitle}
-                        </span>
-                      )}
-                    </p>
-                    {best.why && <p className="mt-1 text-xs text-gray-400">{best.why}</p>}
-                  </div>
-                ) : null}
-              </div>
             </>
           )}
         </div>
@@ -486,21 +554,21 @@ function ConfirmAndAnalyze({
   );
 }
 
-const WHITE_PIECES: { char: string; glyph: string }[] = [
-  { char: "K", glyph: "♔" },
-  { char: "Q", glyph: "♕" },
-  { char: "R", glyph: "♖" },
-  { char: "B", glyph: "♗" },
-  { char: "N", glyph: "♘" },
-  { char: "P", glyph: "♙" },
+const WHITE_PIECES: { char: string; glyph: string; id: PieceId }[] = [
+  { char: "K", glyph: "♔", id: "king" },
+  { char: "Q", glyph: "♕", id: "queen" },
+  { char: "R", glyph: "♖", id: "rook" },
+  { char: "B", glyph: "♗", id: "bishop" },
+  { char: "N", glyph: "♘", id: "knight" },
+  { char: "P", glyph: "♙", id: "pawn" },
 ];
-const BLACK_PIECES: { char: string; glyph: string }[] = [
-  { char: "k", glyph: "♚" },
-  { char: "q", glyph: "♛" },
-  { char: "r", glyph: "♜" },
-  { char: "b", glyph: "♝" },
-  { char: "n", glyph: "♞" },
-  { char: "p", glyph: "♟" },
+const BLACK_PIECES: { char: string; glyph: string; id: PieceId }[] = [
+  { char: "k", glyph: "♚", id: "king" },
+  { char: "q", glyph: "♛", id: "queen" },
+  { char: "r", glyph: "♜", id: "rook" },
+  { char: "b", glyph: "♝", id: "bishop" },
+  { char: "n", glyph: "♞", id: "knight" },
+  { char: "p", glyph: "♟", id: "pawn" },
 ];
 
 function PiecePalette({
@@ -510,55 +578,59 @@ function PiecePalette({
   selected: string | "erase" | null;
   onSelect: (tool: string | "erase" | null) => void;
 }) {
+  const t = useTranslations("positionAnalyzer");
+  const tp = useTranslations("pieces");
+
   function pick(tool: string | "erase") {
     // Clicking the already-selected tool deselects it (back to drag-only).
     onSelect(selected === tool ? null : tool);
   }
 
+  const btn = (active: boolean, tone: "text-gray-200" | "text-gray-300") =>
+    `flex h-11 w-11 items-center justify-center rounded-lg border text-xl leading-none btn-press ${
+      active
+        ? "border-accent-500 bg-accent-500/20 text-white"
+        : `border-white/10 bg-ink-800 ${tone} hover:border-white/20`
+    }`;
+
   return (
     <div className="mt-4 flex flex-col items-center gap-2">
-      <p className="text-xs text-gray-500">
-        Misread a piece type (not just its square)? Pick one below, then click the square to fix it.
-      </p>
+      <p className="text-center text-xs text-gray-500">{t("palette.hint")}</p>
       <div className="flex flex-wrap items-center justify-center gap-1.5">
-        {WHITE_PIECES.map((p) => (
-          <button
-            key={p.char}
-            onClick={() => pick(p.char)}
-            aria-label={`Place white ${p.char}`}
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border text-xl leading-none btn-press ${
-              selected === p.char
-                ? "border-accent-500 bg-accent-500/20 text-white"
-                : "border-white/10 bg-ink-800 text-gray-200 hover:border-white/20"
-            }`}
-          >
-            {p.glyph}
-          </button>
-        ))}
-        <span className="mx-1 h-6 w-px bg-white/10" />
-        {BLACK_PIECES.map((p) => (
-          <button
-            key={p.char}
-            onClick={() => pick(p.char)}
-            aria-label={`Place black ${p.char.toUpperCase()}`}
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border text-xl leading-none btn-press ${
-              selected === p.char
-                ? "border-accent-500 bg-accent-500/20 text-white"
-                : "border-white/10 bg-ink-800 text-gray-200 hover:border-white/20"
-            }`}
-          >
-            {p.glyph}
-          </button>
-        ))}
-        <span className="mx-1 h-6 w-px bg-white/10" />
+        <div role="group" aria-label={t("palette.whitePieces")} className="flex gap-1.5">
+          {WHITE_PIECES.map((p) => (
+            <button
+              key={p.char}
+              type="button"
+              onClick={() => pick(p.char)}
+              aria-label={t("palette.placeWhite", { piece: tp(p.id) })}
+              aria-pressed={selected === p.char}
+              className={btn(selected === p.char, "text-gray-200")}
+            >
+              {p.glyph}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label={t("palette.blackPieces")} className="flex gap-1.5">
+          {BLACK_PIECES.map((p) => (
+            <button
+              key={p.char}
+              type="button"
+              onClick={() => pick(p.char)}
+              aria-label={t("palette.placeBlack", { piece: tp(p.id) })}
+              aria-pressed={selected === p.char}
+              className={btn(selected === p.char, "text-gray-200")}
+            >
+              {p.glyph}
+            </button>
+          ))}
+        </div>
         <button
+          type="button"
           onClick={() => pick("erase")}
-          aria-label="Erase piece"
-          className={`flex h-9 w-9 items-center justify-center rounded-lg border btn-press ${
-            selected === "erase"
-              ? "border-accent-500 bg-accent-500/20 text-white"
-              : "border-white/10 bg-ink-800 text-gray-300 hover:border-white/20"
-          }`}
+          aria-label={t("palette.erase")}
+          aria-pressed={selected === "erase"}
+          className={btn(selected === "erase", "text-gray-300")}
         >
           <Eraser className="h-4 w-4" />
         </button>

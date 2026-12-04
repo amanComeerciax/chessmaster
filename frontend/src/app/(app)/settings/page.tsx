@@ -4,11 +4,13 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { useShowNumbers } from "@/components/insight/ShowNumbers";
 import { Settings, KeyRound, Check } from "lucide-react";
 
 export default function SettingsPage() {
   const { user, refresh } = useAuth();
   const t = useTranslations("settings");
+  const [showNumbers, setShowNumbers] = useShowNumbers();
 
   const [lichessUsername, setLichessUsername] = useState("");
   const [chesscomUsername, setChesscomUsername] = useState("");
@@ -159,6 +161,42 @@ export default function SettingsPage() {
         >
           {saving ? t("saving") : t("save")}
         </button>
+      </div>
+
+      {/* Always show numbers */}
+      <div className="surface-card mt-6 p-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p id="always-show-numbers-label" className="text-sm font-semibold text-white">
+              {t("alwaysShowNumbers")}
+            </p>
+            <p id="always-show-numbers-hint" className="text-xs text-gray-500 mt-1">
+              {t("alwaysShowNumbersHint")}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showNumbers}
+            aria-labelledby="always-show-numbers-label"
+            aria-describedby="always-show-numbers-hint"
+            onClick={() => setShowNumbers(!showNumbers)}
+            className={`relative inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300`}
+          >
+            <span
+              aria-hidden="true"
+              className={`flex h-7 w-12 items-center rounded-full px-1 transition-colors ${
+                showNumbers ? "bg-accent-500" : "bg-white/15"
+              }`}
+            >
+              <span
+                className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                  showNumbers ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Bring-your-own Anthropic API key */}

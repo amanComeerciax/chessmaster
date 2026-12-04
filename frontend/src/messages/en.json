@@ -41,7 +41,8 @@
     "linkAccountCta": "Link an account",
     "linkAccountSuffix": " in Settings to sync.",
     "linkAccountFirst": "Link a Lichess or Chess.com username in Settings first",
-    "positionAnalyzer": "Position Analyzer"
+    "positionAnalyzer": "Position Analyzer",
+    "analysisBusy": "Analysis is already running."
   },
   "landing": {
     "eyebrow": "Chess Intelligence · Since 2026",
@@ -324,7 +325,9 @@
     "apiKeyRemove": "Remove",
     "apiKeyPlaceholder": "sk-ant-...",
     "apiKeySave": "Save key",
-    "apiKeySavedMsg": "API key saved."
+    "apiKeySavedMsg": "API key saved.",
+    "alwaysShowNumbers": "Always show numbers",
+    "alwaysShowNumbersHint": "Open the detailed numbers on every card instead of hiding them behind a button."
   },
   "glossary": {
     "accuracy": {
@@ -1576,6 +1579,591 @@
       "drops": "Biggest rating drops",
       "dropRow": "{games, plural, one {# game} other {# games}}, {losses} lost",
       "dropRange": "{peak} to {low}"
+    }
+  },
+  "digest": {
+    "title": "Weekly digest",
+    "subtitle": "{start} to {end}",
+    "question": "How was my week?",
+    "period": "Time period",
+    "periodOption": "Last {days} days",
+    "answer": {
+      "better": "A better week: {parts}.",
+      "worse": "A tougher week: {parts}.",
+      "same": "About the same as last week.",
+      "notEnough": "Not enough games yet to compare with last week.",
+      "join": "{a} and {b}",
+      "good": {
+        "wins": "you won more",
+        "accuracy": "you played more accurately",
+        "bigMistakes": "you made fewer big mistakes"
+      },
+      "bad": {
+        "wins": "you won fewer games",
+        "accuracy": "you played less accurately",
+        "bigMistakes": "you made more big mistakes"
+      },
+      "betterPeriod": "A better period: {parts}.",
+      "worsePeriod": "A tougher period: {parts}.",
+      "samePeriod": "About the same as the period before.",
+      "notEnoughPeriod": "Not enough games yet to compare with the period before."
+    },
+    "ref": {
+      "weekThan": "last week",
+      "weekIn": "last week",
+      "periodThan": "the period before",
+      "periodIn": "in the period before"
+    },
+    "vsLast": {
+      "titleWeek": "This week vs last week",
+      "titlePeriod": "This period vs the one before",
+      "wins": "Wins",
+      "accuracy": "Accuracy",
+      "bigMistakes": "Big mistakes per game",
+      "better": "Better",
+      "worse": "Worse",
+      "words": {
+        "wins": {
+          "up": "{count} more than {ref}",
+          "down": "{count} fewer than {ref}",
+          "flat": "About the same as {ref}"
+        },
+        "accuracy": {
+          "up": "{count, plural, one {# point} other {# points}} higher than {ref}",
+          "down": "{count, plural, one {# point} other {# points}} lower than {ref}",
+          "flat": "About the same as {ref}"
+        },
+        "bigMistakes": {
+          "up": "{count} more than {ref}",
+          "down": "{count} fewer than {ref}",
+          "flat": "About the same as {ref}"
+        },
+        "none": "No games {ref}",
+        "noCompare": "Not enough analyzed games to compare"
+      }
+    },
+    "bestMoment": {
+      "title": "Best moment",
+      "subtitle": "A strong move you played this week.",
+      "great": "You found {move}, a great move.",
+      "brilliant": "You found {move}, a brilliant move.",
+      "aria": "Board before your move {move}",
+      "subtitlePeriod": "A strong move you played in this period."
+    },
+    "learnMoment": {
+      "title": "Moment to learn from",
+      "subtitle": "Your costliest move this week. Can you find a better one?",
+      "subtitlePeriod": "Your costliest move in this period. Can you find a better one?"
+    },
+    "openings": {
+      "title": "Openings this week",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "result": "{wins} won, {draws} drawn, {losses} lost",
+      "aria": "{name}: {result}",
+      "unknown": "Unknown opening",
+      "titlePeriod": "Openings in this period"
+    },
+    "goal": {
+      "title": "This week's goal",
+      "fromMistake": "Based on your costliest move this week.",
+      "manyBigMistakes": "You averaged {n} big mistakes per game. Puzzles help you spot them sooner.",
+      "moreGames": "Play and analyze a few more games so we can compare your weeks.",
+      "playMore": "Play and analyze more games",
+      "titlePeriod": "Your goal for the next period",
+      "fromMistakePeriod": "Based on your costliest move in this period.",
+      "moreGamesPeriod": "Play and analyze a few more games so we can compare your periods."
+    },
+    "numbers": {
+      "blunders": "Blunders",
+      "mistakes": "Mistakes",
+      "missedTactics": "Missed tactics",
+      "rating": "Rating",
+      "games": "Games this week",
+      "bestWin": "Best win",
+      "upset": "Upset",
+      "longestGame": "Longest game",
+      "open": "Open game",
+      "gamesPeriod": "Games in this period"
+    },
+    "unlocks": "how your weeks compare",
+    "empty": {
+      "title": "No games in this period",
+      "description": "We found no games in this period. Try a longer period, or sync more games."
+    },
+    "copySummary": "Copy summary",
+    "copied": "Copied",
+    "copyFailed": "Could not copy",
+    "copy": {
+      "title": "ChessInt weekly digest, {start} to {end}",
+      "line": "{label}: {value} ({delta})",
+      "opening": "Most played opening: {name}, {games}",
+      "titlePeriod": "ChessInt digest, {start} to {end}"
+    },
+    "titlePeriod": "Digest",
+    "questionPeriod": "How was this period?",
+    "unlocksPeriod": "how your periods compare",
+    "loadError": {
+      "message": "We could not load your digest. Please try again.",
+      "retry": "Try again"
+    }
+  },
+  "ratingPredictor": {
+    "title": "Rating predictor",
+    "subtitle": "Where your rating is heading, and what is helping or holding it back.",
+    "question": "Am I improving, and when will I reach my next milestone?",
+    "answer": {
+      "onTrack": "At your current pace you'll reach {target} around {date} in {pool}.",
+      "onTrackFar": "Your {pool} rating is rising, but your next milestone is more than a year away at this pace.",
+      "flat": "Your {pool} rating has stayed about the same lately. There is no clear climb or drop yet.",
+      "falling": "Your {pool} rating has been drifting down lately.",
+      "stale": "You haven't played {pool} for a while, so we can't say where your rating is heading.",
+      "notEnough": "There are not enough {pool} games yet to say where your rating is heading.",
+      "noGames": "There are no games to forecast from yet."
+    },
+    "range": {
+      "between": "Somewhere between {early} and {late}.",
+      "open": "Could be as early as {early}, or later."
+    },
+    "caveat": "Based on {games, plural, one {# game} other {# games}} over {months, plural, one {# month} other {# months}}; treat as a rough guide.",
+    "pool": {
+      "label": "{platform} {timeClass}",
+      "platform": {
+        "chesscom": "Chess.com",
+        "lichess": "Lichess"
+      }
+    },
+    "filterNote": "Each forecast covers one kind of game. Use the filters above to switch.",
+    "chart": {
+      "title": "Your rating and where it may go",
+      "summary": "Your {pool} rating is now {current}. At this pace it could reach about {middle} in six months, roughly between {low} and {high}.",
+      "summaryHistory": "Your {pool} rating is now {current}.",
+      "legendHistory": "The solid line is your rating so far.",
+      "legendProjection": "The dashed line is where it is heading at this pace. The shaded area is the range it could fall in.",
+      "series": {
+        "rating": "Your rating",
+        "projected": "Projected",
+        "range": "Rough range"
+      },
+      "milestone": "{rating} milestone"
+    },
+    "trend": {
+      "title": "What's improving, what's stuck",
+      "improving": "Improving",
+      "steady": "Steady",
+      "slipping": "Slipping",
+      "notEnough": "Not enough games yet",
+      "improvingBody": "You are making fewer costly mistakes here than before.",
+      "steadyBody": "About the same as before.",
+      "slippingBody": "You are making more costly mistakes here than before.",
+      "notEnoughBody": "Play and analyze more games to see a trend."
+    },
+    "next": {
+      "reasonStuck": "Your {phase} play has slipped lately, so this is the best place to practise.",
+      "reasonSync": "A forecast needs steady, recent games.",
+      "reasonGeneral": "Short puzzle sessions help most when they are regular."
+    },
+    "numbers": {
+      "rate": "Change per month",
+      "rateValue": "{rate} points",
+      "rateRange": "Roughly between {low} and {high} points a month",
+      "peak": "Highest weekly average",
+      "lowest": "Lowest weekly average",
+      "winRate": "Recent win rate",
+      "games": "Games in this forecast"
+    },
+    "monthly": {
+      "title": "Month by month",
+      "needed": "Month-by-month figures appear once you have games from more than one month.",
+      "month": "Month",
+      "games": "Games",
+      "won": "Won",
+      "lost": "Lost",
+      "drawn": "Drawn",
+      "winRate": "Win rate",
+      "avgRating": "Average rating",
+      "change": "Rating change"
+    },
+    "loadError": {
+      "message": "We could not load your rating forecast. Please try again.",
+      "retry": "Try again"
+    },
+    "unlocks": "where your rating is heading"
+  },
+  "peerComparison": {
+    "title": "Peer comparison",
+    "subtitle": "How your play compares with our estimate for your rating range.",
+    "question": "How do I compare with players at my level?",
+    "answer": {
+      "noData": "We need more games before we can compare you with our estimate for your level.",
+      "notEnough": "We need more analyzed games in {pool} before we can compare you with our estimate for {range} players.",
+      "mixed": "Next to our estimate for {range} players ({pool}): {edge}, but {gap}.",
+      "allAhead": "Next to our estimate for {range} players ({pool}): {edge}.",
+      "allBehind": "Next to our estimate for {range} players ({pool}): {gap}.",
+      "same": "Next to our estimate for {range} players ({pool}), your level is about the same.",
+      "edge": {
+        "blunder_rate": "you make fewer of the worst mistakes",
+        "opening": "your openings are stronger",
+        "middlegame": "your middlegames are stronger",
+        "endgame": "your endgames are stronger",
+        "win_rate": "you win more often"
+      },
+      "gap": {
+        "blunder_rate": "you make more of the worst mistakes",
+        "opening": "your openings are weaker",
+        "middlegame": "your middlegames are weaker",
+        "endgame": "your endgames are weaker",
+        "win_rate": "you win less often"
+      }
+    },
+    "ahead": "Ahead",
+    "same": "About the same",
+    "behind": "Behind",
+    "needed": "Not enough games yet",
+    "typical": "Our estimate",
+    "row": {
+      "aria": "{label}: {verdict}, compared with our estimate for {range} players.",
+      "ariaNone": "{label}: {verdict}."
+    },
+    "metric": {
+      "blunder_rate": "Avoiding the worst mistakes",
+      "opening": "Opening",
+      "middlegame": "Middle of the game",
+      "endgame": "Endgame",
+      "win_rate": "Winning games"
+    },
+    "edge": {
+      "title": "Your edge"
+    },
+    "gap": {
+      "title": "Where you are behind the estimate"
+    },
+    "source": "These are our own rough estimates for each rating range, not measured from real players.",
+    "next": {
+      "games": "Look through your games"
+    },
+    "unlocks": "how you compare with our estimate for your level",
+    "numbers": {
+      "line": "You: {you}. Our estimate: {peer}.",
+      "percent": "{value}%",
+      "pawns": "{value} pawns",
+      "note": "Avoiding the worst mistakes shows the share of your moves that were the worst mistakes; winning games shows the share you won. For the three stages of the game the figure is the average loss per move, in pawns. Lower is better, except for winning games.",
+      "games": "Games in this comparison",
+      "analyzed": "Analyzed games",
+      "rating": "Your rating",
+      "range": "Rating range of our estimate"
+    },
+    "loadError": {
+      "message": "We could not load your comparison. Please try again.",
+      "retry": "Try again"
+    }
+  },
+  "scouting": {
+    "title": "Opponent scout",
+    "subtitle": "See what your opponent usually plays and how to get ready for it.",
+    "question": "What will this opponent play, and how should I prepare?",
+    "form": {
+      "username": "Opponent username",
+      "platform": "Platform",
+      "submit": "Scout",
+      "loading": "Scouting…",
+      "loadingNote": "Fetching recent games from {platform}…"
+    },
+    "empty": {
+      "title": "Scout an opponent",
+      "description": "Enter a Chess.com or Lichess username to see what they usually play and how you do against it."
+    },
+    "notFound": "We could not find {username} on {platform}. Check the spelling and the site, then try again.",
+    "error": {
+      "message": "We could not scout this opponent right now. Please try again.",
+      "retry": "Try again"
+    },
+    "answer": {
+      "noGames": "We could not find any recent games for {username}. Check the username and the site, or try another opponent.",
+      "openBoth": "They usually open with 1.{firstMove}, most often into {opening}.",
+      "openMove": "They usually open with 1.{firstMove}.",
+      "openingWhite": "As White they most often play {opening}.",
+      "openingBlack": "As Black they most often play {opening}.",
+      "openNone": "We do not have enough of their games yet to say what they usually play.",
+      "side": {
+        "strong": "You score well against it.",
+        "weak": "You have struggled against it.",
+        "even": "Your results against it are about even."
+      },
+      "basedOn": "Based on their {count, plural, one {# most recent game} other {# most recent games}}.",
+      "thin": "Based on only {count, plural, one {# game} other {# games}}, so treat this as a rough guide."
+    },
+    "expect": {
+      "title": "Expect this",
+      "white": "When they play White",
+      "black": "When they play Black",
+      "none": "We have no games to show for this colour yet.",
+      "boardAria": "Position after the usual first moves of {name}",
+      "frequency": "They play this in {n} of 10 games",
+      "rarely": "They rarely play this",
+      "yourRecord": "You have won {won}, drawn {drawn} and lost {lost} against it",
+      "yourRecordNone": "You have not played against it yet"
+    },
+    "plan": {
+      "title": "Your plan",
+      "white": {
+        "expect": "As White: expect {name}",
+        "prepare": "As White: prepare for {name}"
+      },
+      "black": {
+        "expect": "As Black: expect {name}",
+        "prepare": "As Black: prepare for {name}"
+      },
+      "reasonPrepare": "You score poorly against it.",
+      "reasonExpect": "It is what they play most in that colour."
+    },
+    "numbers": {
+      "ratingLatest": "Latest rating: {rating}",
+      "winWhite": "They win {pct}% of their games as White.",
+      "winBlack": "They win {pct}% of their games as Black.",
+      "listWhite": "Their openings as White",
+      "listBlack": "Their openings as Black",
+      "row": "{eco} · {name} · {pct}% of their games · they won {won}, drew {drawn}, lost {lost}",
+      "yours": "Your score: {score}% over {games, plural, one {# game} other {# games}}",
+      "yoursFew": "You have only {games, plural, one {# game} other {# games}} against it",
+      "yoursNone": "You have no games against it"
+    }
+  },
+  "report": {
+    "title": "AI Coach Report",
+    "subtitle": "Personalized analysis of your recurring patterns and weaknesses.",
+    "question": "What would a coach tell me?",
+    "answerFallback": "Your coach has written up what to work on",
+    "priorities": {
+      "title": "{count, plural, one {The thing to work on first} other {# things to work on}}",
+      "action": {
+        "puzzles": "Practise puzzles",
+        "openings": "Work on my openings",
+        "endgame": "Practise endgames",
+        "time_management": "Look at my time use",
+        "weaknesses": "See my mistakes",
+        "games": "Review my games"
+      }
+    },
+    "fullReport": "Full report",
+    "generate": "Generate report",
+    "regenerate": "Generate a new report",
+    "generating": "Writing your report…",
+    "generatingNote": "Analyzing your games and writing your coaching report. This can take up to a minute.",
+    "quota": "{remaining} of {limit} reports left this month",
+    "empty": {
+      "title": "Your coaching report starts here",
+      "body": "Sync and analyze your games, then generate a report to get personalized coaching insights powered by AI."
+    },
+    "generatedOn": "Generated {date}",
+    "gamesAnalyzed": "{count, plural, one {# game analyzed} other {# games analyzed}}",
+    "downloadPdf": "Download PDF",
+    "share": "Share",
+    "copied": "Copied",
+    "shareTitle": "ChessInt AI Coach Report",
+    "otherLanguage": "This report was written in {language}. Generate a new one to get it in {current}.",
+    "errors": {
+      "failed": "We couldn't write your report. Make sure your games have been analyzed, then try again.",
+      "quota": "You've used {used} of {limit} reports in the last 30 days. You can make another once your oldest report is 30 days old."
+    },
+    "position": {
+      "caption": "Move {n}: you played {played}, a better move was {best}",
+      "captionNoBest": "Move {n}: you played {played}",
+      "alt": "Position before your move. You played {played}; a better move was {best}.",
+      "altNoBest": "Position before your move. You played {played}."
+    }
+  },
+  "games": {
+    "title": "Games",
+    "subtitle": "Browse your games and find the ones worth reviewing.",
+    "answer": {
+      "question": "Which game should I look at?",
+      "threwWin": "Your game against {opponent} is worth a look: you were winning and lost.",
+      "comeback": "Your game against {opponent} is worth a look: you came back from a losing position to win.",
+      "newest": "Nothing stands out on this page. Your latest analyzed game was against {opponent}.",
+      "analyze": "None of these games is analyzed yet. Analyze one to find out which are worth a review.",
+      "review": "Review this game",
+      "analyzeNow": "Analyze my latest game"
+    },
+    "filters": {
+      "platform": "Filter by platform",
+      "result": "Filter by result",
+      "allPlatforms": "All platforms",
+      "allResults": "All results",
+      "wins": "Wins",
+      "losses": "Losses",
+      "draws": "Draws"
+    },
+    "columns": {
+      "date": "Date",
+      "opponent": "Opponent",
+      "opening": "Opening",
+      "result": "Result",
+      "rating": "Rating",
+      "accuracy": "Accuracy",
+      "platform": "Platform"
+    },
+    "worthALook": {
+      "label": "Worth a look",
+      "threwWin": "You were winning",
+      "comeback": "You came back from losing"
+    },
+    "analyze": "Analyze",
+    "analyzing": "Analyzing…",
+    "analyzeAria": "Analyze your game against {opponent}",
+    "analyzeFailed": "We couldn't analyze this game. Please try again.",
+    "openGame": "Open review of game against {opponent}",
+    "empty": {
+      "title": "No games yet",
+      "body": "Link a Chess.com or Lichess account in Settings, then use Sync Games in the sidebar to pull in your history.",
+      "filteredTitle": "No games match these filters",
+      "filteredBody": "Try clearing the filters, or sync more games to widen the pool."
+    },
+    "loadFailed": {
+      "title": "We couldn't load your games",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "analyzeBusy": "Analysis is already running. Please wait for it to finish."
+  },
+  "import": {
+    "title": "Add games from a file",
+    "subtitle": "A PGN file is the standard way to save chess games. Use it to add games you played over the board or on a site we don't sync.",
+    "stepsTitle": "How it works",
+    "step1Title": "Get your PGN file",
+    "step1Body": "Most chess sites and board apps can export your games as a .pgn file.",
+    "step2Title": "Add it here",
+    "step2Body": "Choose the file, or paste the text below.",
+    "step3Title": "Analyze",
+    "step3Body": "Run the analysis to see where each game turned.",
+    "uploadTitle": "Choose a PGN file",
+    "uploadHint": "Select a .pgn file from your device",
+    "fileChosen": "Loaded: {name}",
+    "pasteLabel": "Or paste the PGN text",
+    "pastePlaceholder": "Paste your games here",
+    "detected": "{count, plural, =0 {No games found in this text yet} one {# game found} other {# games found}}",
+    "submit": "Add games",
+    "submitting": "Adding…",
+    "matchNote": "We find your side using the Lichess and Chess.com names saved in Settings. If your name is not in a game, we ask you instead of guessing.",
+    "settingsLink": "Open Settings",
+    "resultTitle": "Result",
+    "imported": "{imported, plural, one {# game added} other {# games added}}",
+    "skipped": "{skipped, plural, one {# game skipped because it was already here} other {# games skipped because they were already here}}",
+    "problems": "{problems, plural, one {# game could not be read} other {# games could not be read}}",
+    "unfinished": "{count, plural, one {# game was left out because it has no final result} other {# games were left out because they have no final result}}",
+    "unmatched": "{count, plural, one {# game was not added because we could not tell which player you are} other {# games were not added because we could not tell which player you are}}",
+    "nothingAdded": "No new games were added.",
+    "details": "Details",
+    "connectionFailed": "We couldn't reach the server. Check your connection and try again.",
+    "analyzeNext": "{count, plural, one {Analyze this game} other {Analyze these # games}}",
+    "analyzeReason": "Analysis runs in your browser and takes a little while.",
+    "analyzing": "Analyzing… {done} of {total}",
+    "analyzingStart": "Starting…",
+    "analysisDone": "Analysis finished.",
+    "analysisNothing": "There was nothing new to analyze.",
+    "analysisBusy": "Analysis is already running. Please wait for it to finish.",
+    "analysisFailed": "We couldn't finish the analysis. Please try again.",
+    "seeGames": "See your games",
+    "whichTitle": "Which player are you?",
+    "whichBody": "Pick your name from this file, or type it. Games already added are not added twice.",
+    "whichOther": "Or type your name",
+    "whichSubmit": "Add these games"
+  },
+  "export": {
+    "title": "Export your data",
+    "subtitle": "Download your games and their analysis as spreadsheet (CSV) or JSON files.",
+    "totalGames": "Games",
+    "winRate": "Win rate",
+    "currentRating": "Current rating",
+    "gamesAnalyzed": "Games analyzed",
+    "gamesCsvTitle": "Games spreadsheet",
+    "gamesCsvBody": "One row per game: result, ratings, opening and date.",
+    "analysisCsvTitle": "Move-by-move spreadsheet",
+    "analysisCsvBody": "One row per move: how much it lost compared with the best move, how it was rated, and the engine's evaluation.",
+    "gamesJsonTitle": "Full games file",
+    "gamesJsonBody": "Every game with its full move list, for other programs to read.",
+    "download": "Download",
+    "previewTitle": "What you will get",
+    "record": "Record",
+    "recordValue": "{wins}W / {losses}L / {draws}D",
+    "peakRating": "Highest rating",
+    "avgLoss": "Average loss per move",
+    "avgLossValue": "{value} pawns",
+    "blunders": "Big mistakes",
+    "dateRange": "Games from {from} to {to}",
+    "emptyTitle": "Nothing to export yet",
+    "emptyBody": "Sync your Chess.com or Lichess games from the sidebar, then return here to download them.",
+    "loadFailed": "We couldn't load your export summary. Please try again.",
+    "retry": "Try again",
+    "downloadFailed": "The download didn't start. Allow pop-ups for this site and try again."
+  },
+  "positionAnalyzer": {
+    "title": "Position Analyzer",
+    "badgeOwnKey": "Using your own API key",
+    "badgePremium": "Premium",
+    "locked": {
+      "title": "This feature uses the Claude API",
+      "body": "Reading a position from a photo costs real AI-API money per use, so it's unlocked two ways. Pick whichever suits you:",
+      "keyTitle": "Use your own Anthropic API key",
+      "keyBody": "Free forever. The cost goes to your own key, not ours.",
+      "keyLink": "Add key in Settings",
+      "premiumTitle": "Upgrade to Premium",
+      "premiumBody": "One-time payment, 30 days of unlimited position analysis on us.",
+      "upgrade": "Upgrade — ₹149",
+      "starting": "Starting checkout…"
+    },
+    "upload": {
+      "title": "Upload a screenshot or photo of a position",
+      "hint": "PNG, JPEG, WEBP, or GIF — up to 10MB"
+    },
+    "reading": "Reading the position…",
+    "errors": {
+      "read": "We couldn't read that image. Try a clearer screenshot or photo of the board.",
+      "tooLarge": "That image is too large. Choose one up to 10MB.",
+      "service": "The image reader isn't working right now. Please try again in a moment.",
+      "serviceOwnKey": "The image reader isn't working right now. Try again in a moment, and check your API key in Settings.",
+      "checkout": "We couldn't start the checkout. Please try again in a moment.",
+      "verify": "We couldn't confirm your payment. If money was taken, please get in touch with us.",
+      "illegal": "This position isn't legal yet. Check that each side has exactly one king and no pawns on the back rank."
+    },
+    "confirm": {
+      "title": "Confirm the position",
+      "help": "Drag any misread piece to fix it. The AI reads a still image, so it can't always tell whose turn it is. Use the toggle if it guessed wrong.",
+      "noteLabel": "Note from the reader:",
+      "whiteToMove": "White to move — click to flip",
+      "blackToMove": "Black to move — click to flip",
+      "analyze": "Looks right — analyze",
+      "another": "Analyze another position"
+    },
+    "palette": {
+      "hint": "Misread a piece type, not just its square? Pick one below, then click the square to fix it.",
+      "whitePieces": "White pieces",
+      "blackPieces": "Black pieces",
+      "placeWhite": "Place white {piece}",
+      "placeBlack": "Place black {piece}",
+      "erase": "Erase piece"
+    },
+    "result": {
+      "question": "What should I play in this position?",
+      "coachTitle": "Your coach",
+      "thinking": "Finding the best move…",
+      "offline": "The engine didn't load, so there's no best-move suggestion. The three-question checklist still works.",
+      "gameOverMate": "This position is already checkmate, so there is no move to play.",
+      "gameOverDraw": "This game is already over in a draw, so there is no move to play.",
+      "noMove": "The engine couldn't find a move in this position.",
+      "boardLabel": "The position with the best move shown as a green arrow",
+      "reasonTitle": "Why this move",
+      "notation": "The move in chess notation: {san}"
+    },
+    "move": {
+      "normal": "Move your {piece} to {square}.",
+      "capture": "Take the {captured} on {square} with your {piece}.",
+      "castleShort": "Castle on the king's side.",
+      "castleLong": "Castle on the queen's side.",
+      "enPassant": "Take the pawn \"en passant\": move your pawn to {square}.",
+      "promotion": "Move your pawn to {square} and turn it into a {promotion}.",
+      "promotionCapture": "Take the {captured} on {square} with your pawn and turn it into a {promotion}.",
+      "check": "This gives check.",
+      "mate": "This is checkmate."
     }
   }
 }

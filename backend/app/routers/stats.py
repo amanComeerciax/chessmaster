@@ -57,6 +57,8 @@ def get_overview(
         acc = g.accuracy if g.accuracy is not None else g.platform_accuracy
         if acc:
             accuracies.append(acc)
+        if not g.player_rating:  # 0 = unknown rating (e.g. imported PGN)
+            continue
         rating_history.append({
             "date": g.played_at.isoformat(),
             "rating": g.player_rating,

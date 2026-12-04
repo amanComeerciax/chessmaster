@@ -76,7 +76,10 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
     throw new AuthError(`API error: ${res.status} ${res.statusText}`);
   }
   if (!res.ok) {
-    throw await errorFromResponse(res);
+    const err = await errorFromResponse(res);
+    // Lets callers branch on the HTTP code (e.g. 404) without parsing text.
+    (err as Error & { status?: number }).status = res.status;
+    throw err;
   }
   return parseBody<T>(res);
 }
@@ -111,7 +114,10 @@ async function fetchMultipartAPI<T>(path: string, formData: FormData): Promise<T
     throw new AuthError(`API error: ${res.status} ${res.statusText}`);
   }
   if (!res.ok) {
-    throw await errorFromResponse(res);
+    const err = await errorFromResponse(res);
+    // Lets callers branch on the HTTP code without parsing text.
+    (err as Error & { status?: number }).status = res.status;
+    throw err;
   }
   return parseBody<T>(res);
 }
@@ -226,8 +232,23 @@ export const api = {
   },
 
   // Report
-  generateReport: () =>
-    fetchAPI("/report/generate", { method: "POST" }),
+  generateReport: (locale?: string) =>
+    fetchAPI<{
+      message: string;
+      quota_exceeded?: boolean;
+      used?: number;
+      limit?: number;
+    }>("/report/generate", {
+      method: "POST",
+      ...(locale ? { body: JSON.stringify({ locale }) } : {}),
+    }),
+  getReportQuota: () =>
+    fetchAPI<{
+      used: number;
+      limit: number;
+      remaining: number | null;
+      unlimited: boolean;
+    }>("/report/quota"),
   getReportStatus: () =>
     fetchAPI<{ status: string; error: string | null }>("/report/status"),
   getLatestReport: () =>
@@ -304,10 +325,10 @@ export const api = {
     }),
 
   // Import
-  importPgnText: (pgn: string) =>
-    fetchAPI<{ imported: number; skipped: number; errors: string[] }>("/import/pgn-text", {
+  importPgnText: (pgn: string, playerName?: string) =>
+    fetchAPI<import("./types").ImportResult>("/import/pgn-text", {
       method: "POST",
-      body: JSON.stringify({ pgn }),
+      body: JSON.stringify(playerName ? { pgn, player_name: playerName } : { pgn }),
     }),
 
   // Export

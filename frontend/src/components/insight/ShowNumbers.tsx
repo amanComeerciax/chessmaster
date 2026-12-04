@@ -43,14 +43,20 @@ function subscribe(cb: () => void) {
   };
 }
 
+/** Global "show numbers" preference: [value, setter]. Same store the cards use. */
+export function useShowNumbers(): [boolean, (open: boolean) => void] {
+  const open = useSyncExternalStore(subscribe, snapshot, () => false);
+  return [open, write];
+}
+
 /** Per-card "Show numbers" disclosure. Open state is remembered per browser. */
 export default function ShowNumbers({ children }: { children: ReactNode }) {
   const t = useTranslations("mistakeCard");
   const id = useId();
-  const open = useSyncExternalStore(subscribe, snapshot, () => false);
+  const [open] = useShowNumbers();
 
   return (
-    <div>
+    <div className="print:hidden">
       <button
         type="button"
         aria-expanded={open}

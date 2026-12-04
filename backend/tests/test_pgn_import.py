@@ -88,13 +88,12 @@ class TestPgnImport:
         assert g2.result == "win"
         assert g2.player_color == "black"
 
-    def test_handles_unknown_username(self, db):
+    def test_unknown_username_is_not_guessed(self, db):
         result = import_pgn(db, SAMPLE_PGN, ["unknownuser"], _TEST_USER_ID)
 
-        assert result["imported"] == 1
-        game = db.query(Game).first()
-        # Defaults to white when username doesn't match either player
-        assert game.player_color == "white"
+        assert result["imported"] == 0
+        assert result["unmatched"] == 1
+        assert db.query(Game).count() == 0
 
     def test_handles_empty_pgn(self, db):
         result = import_pgn(db, "", ["testuser"], _TEST_USER_ID)
@@ -166,7 +165,7 @@ class TestPgnImportAPI:
         """Authenticated user imports PGN text; response confirms import."""
         resp = verified_user_client.post(
             "/api/import/pgn-text",
-            json={"pgn": SAMPLE_PGN},
+            json={"pgn": SAMPLE_PGN, "player_name": "testuser"},
         )
         assert resp.status_code == 200
         data = resp.json()
@@ -182,6 +181,7 @@ class TestPgnImportAPI:
         resp = verified_user_client.post(
             "/api/import/pgn",
             files={"file": ("test.pgn", SAMPLE_PGN.encode(), "text/plain")},
+            data={"player_name": "testuser"},
         )
         assert resp.status_code == 200
         data = resp.json()
@@ -194,7 +194,7 @@ class TestPgnImportAPI:
 
     def test_import_pgn_text_requires_auth(self, client):
         """Unauthenticated access to pgn-text endpoint → 401."""
-        resp = client.post("/api/import/pgn-text", json={"pgn": SAMPLE_PGN})
+        resp = client.post("/api/import/pgn-text", json={"pgn": SAMPLE_PGN, "player_name": "testuser"})
         assert resp.status_code == 401
 
     def test_import_pgn_file_requires_auth(self, client):
@@ -202,5 +202,6 @@ class TestPgnImportAPI:
         resp = client.post(
             "/api/import/pgn",
             files={"file": ("test.pgn", SAMPLE_PGN.encode(), "text/plain")},
+            data={"player_name": "testuser"},
         )
         assert resp.status_code == 401

@@ -1,11 +1,23 @@
 from collections import Counter, defaultdict
+from datetime import datetime
 from uuid import UUID
 
+import httpx
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..models import Game
 from .chesscom_client import ChessComClient
 from .lichess_client import LichessClient
+from .opening_service import _sample_moves_san
+
+MIN_RECORD_GAMES = 3
+AVOID_FREQUENCY_PCT = 10
+AVOID_SCORE_PCT = 45
+
+
+def _played_at(g: dict) -> datetime:
+    return g.get("played_at") or datetime.min
 
 
 class ScoutingService:
@@ -25,10 +37,15 @@ class ScoutingService:
     ) -> dict:
         """Fetch opponent's recent games and cross-reference with user's data."""
         # Fetch opponent games
-        if platform == "chesscom":
-            opp_games = await self._chesscom.fetch_recent_games(opponent_username, max_games)
-        else:
-            opp_games = await self._lichess.fetch_recent_games(opponent_username, max_games)
+        client = self._chesscom if platform == "chesscom" else self._lichess
+        try:
+            opp_games = await client.fetch_recent_games(opponent_username, max_games)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 404:
+                return self._empty_report(opponent_username, platform, status="not_found")
+            raise
+        except httpx.RequestError:
+            return self._empty_report(opponent_username, platform, status="unavailable")
 
         if not opp_games:
             return self._empty_report(opponent_username, platform)
@@ -38,10 +55,17 @@ class ScoutingService:
         white_openings = self._opening_breakdown(opp_games, "white")
         black_openings = self._opening_breakdown(opp_games, "black")
 
-        # Cross-reference with user's data
+        # One grouped query serves the cross-reference and the colour-correct records.
+        ecos = {o["eco"] for o in white_openings + black_openings}
+        records = self._user_records(ecos)
+
+        # Opponent White -> you were Black, and vice versa.
+        self._attach_records(white_openings, "black", records)
+        self._attach_records(black_openings, "white", records)
+
         cross_ref = {
-            "your_record_vs_their_white_openings": self._cross_reference(white_openings),
-            "your_record_vs_their_black_openings": self._cross_reference(black_openings),
+            "your_record_vs_their_white_openings": self._cross_reference(white_openings, records),
+            "your_record_vs_their_black_openings": self._cross_reference(black_openings, records),
         }
 
         # Generate recommendations
@@ -50,11 +74,17 @@ class ScoutingService:
         )
 
         return {
+            "status": "ok",
             "opponent": opponent_profile,
             "opponent_white_openings": white_openings,
             "opponent_black_openings": black_openings,
             "cross_reference": cross_ref,
             "recommendations": recommendations,
+            "first_moves": {"white": self._first_moves(opp_games)},
+            "plan": {
+                "as_white": self._plan_for(black_openings),
+                "as_black": self._plan_for(white_openings),
+            },
         }
 
     def _build_profile(self, games: list[dict], username: str, platform: str) -> dict:
@@ -65,8 +95,9 @@ class ScoutingService:
         white_wins = sum(1 for g in white_games if g["result"] == "win")
         black_wins = sum(1 for g in black_games if g["result"] == "win")
 
-        # Most recent rating
+        # Legacy rating (first game in fetch order) is kept as-is.
         rating = games[0]["player_rating"] if games else 0
+        latest = max(games, key=_played_at) if games else None
 
         # Favorite time class
         tc_counts = Counter(g["time_class"] for g in games if g["time_class"])
@@ -77,6 +108,7 @@ class ScoutingService:
             "platform": platform,
             "games_analyzed": len(games),
             "rating": rating,
+            "latest_rating": latest["player_rating"] if latest else None,
             "white_win_rate": round(white_wins / len(white_games) * 100, 1) if white_games else 0,
             "black_win_rate": round(black_wins / len(black_games) * 100, 1) if black_games else 0,
             "favorite_time_class": favorite_tc,
@@ -91,6 +123,7 @@ class ScoutingService:
         openings: dict[str, dict] = defaultdict(
             lambda: {"eco": "", "name": "", "games": 0, "wins": 0, "losses": 0, "draws": 0}
         )
+        latest_game: dict[str, dict] = {}
 
         for g in color_games:
             eco = g.get("opening_eco")
@@ -100,6 +133,8 @@ class ScoutingService:
             o["eco"] = eco
             o["name"] = g.get("opening_name") or eco
             o["games"] += 1
+            if eco not in latest_game or _played_at(g) > _played_at(latest_game[eco]):
+                latest_game[eco] = g
             if g["result"] == "win":
                 o["wins"] += 1
             elif g["result"] == "loss":
@@ -111,36 +146,96 @@ class ScoutingService:
         result = []
         for o in sorted(openings.values(), key=lambda x: x["games"], reverse=True):
             o["frequency_pct"] = round(o["games"] / total * 100, 1)
+            o["sample_moves_san"] = _sample_moves_san(latest_game[o["eco"]].get("pgn"))
             result.append(o)
 
         return result[:10]  # Top 10 openings
 
-    def _cross_reference(self, opponent_openings: list[dict]) -> list[dict]:
-        """Cross-reference opponent's openings with user's game history."""
+    def _user_records(self, ecos: set[str]) -> dict[tuple[str, str], dict[str, int]]:
+        """The user's results per (eco, colour) in ONE grouped query."""
+        if not ecos:
+            return {}
+        rows = (
+            self.db.query(
+                Game.opening_eco, Game.player_color, Game.result, func.count(Game.id)
+            )
+            .filter(Game.user_id == self.user_id, Game.opening_eco.in_(ecos))
+            .group_by(Game.opening_eco, Game.player_color, Game.result)
+            .all()
+        )
+        records: dict[tuple[str, str], dict[str, int]] = defaultdict(
+            lambda: {"win": 0, "loss": 0, "draw": 0}
+        )
+        for eco, color, result, n in rows:
+            bucket = result if result in ("win", "loss") else "draw"
+            records[(eco, color)][bucket] += n
+        return records
+
+    @staticmethod
+    def _score_record(wins: int, draws: int, losses: int) -> dict:
+        games = wins + draws + losses
+        score = round((wins + draws / 2) / games * 100, 1) if games >= MIN_RECORD_GAMES else None
+        return {"games": games, "wins": wins, "draws": draws, "losses": losses, "score_pct": score}
+
+    def _attach_records(self, openings: list[dict], your_color: str, records: dict) -> None:
+        for o in openings:
+            r = records.get((o["eco"], your_color), {"win": 0, "loss": 0, "draw": 0})
+            o["your_record"] = self._score_record(r["win"], r["draw"], r["loss"])
+
+    def _cross_reference(self, opponent_openings: list[dict], records: dict | None = None) -> list[dict]:
+        """Cross-reference opponent's openings with user's game history (either colour)."""
+        if records is None:
+            records = self._user_records({o["eco"] for o in opponent_openings})
         results = []
         for opp_opening in opponent_openings:
             eco = opp_opening["eco"]
-            user_games = (
-                self.db.query(Game)
-                .filter(Game.opening_eco == eco, Game.user_id == self.user_id)
-                .all()
-            )
-
-            if user_games:
-                user_wins = sum(1 for g in user_games if g.result == "win")
-                win_rate = round(user_wins / len(user_games) * 100, 1)
-            else:
-                win_rate = None
+            wins = sum(records.get((eco, c), {}).get("win", 0) for c in ("white", "black"))
+            total = sum(sum(records.get((eco, c), {}).values()) for c in ("white", "black"))
+            win_rate = round(wins / total * 100, 1) if total else None
 
             results.append({
                 "eco": eco,
                 "name": opp_opening["name"],
                 "opponent_plays_pct": opp_opening["frequency_pct"],
-                "your_games": len(user_games),
+                "your_games": total,
                 "your_win_rate": win_rate,
             })
 
         return results
+
+    @staticmethod
+    def _plan_for(openings: list[dict]) -> dict:
+        """avoid = most frequent opening you score poorly against; else expect the most frequent."""
+        if not openings:
+            return {"kind": "none", "eco": "", "name": ""}
+        for o in openings:
+            rec = o.get("your_record") or {}
+            score = rec.get("score_pct")
+            if (
+                o["frequency_pct"] >= AVOID_FREQUENCY_PCT
+                and rec.get("games", 0) >= MIN_RECORD_GAMES
+                and score is not None
+                and score < AVOID_SCORE_PCT
+            ):
+                return {"kind": "avoid", "eco": o["eco"], "name": o["name"]}
+        top = openings[0]
+        return {"kind": "expect", "eco": top["eco"], "name": top["name"]}
+
+    @staticmethod
+    def _first_moves(games: list[dict]) -> list[dict]:
+        """Top 3 first moves from the opponent's White games (needs PGN)."""
+        counts: Counter = Counter()
+        for g in games:
+            if g["player_color"] != "white":
+                continue
+            moves = _sample_moves_san(g.get("pgn"), 1)
+            if moves:
+                counts[moves[0]] += 1
+        total = sum(counts.values())
+        return [
+            {"move": m, "games": n, "pct": round(n / total * 100, 1)}
+            for m, n in counts.most_common(3)
+        ]
 
     def _generate_recommendations(
         self,
@@ -264,13 +359,22 @@ class ScoutingService:
 
         return recs
 
-    def _empty_report(self, username: str, platform: str) -> dict:
+    def _empty_report(self, username: str, platform: str, status: str = "no_games") -> dict:
+        if status == "unavailable":
+            message = f"Could not reach {platform} right now. Try again in a moment."
+        elif status == "not_found":
+            message = f"User '{username}' not found on {platform}."
+        else:
+            message = "No games found for this opponent."
+        none_plan = {"kind": "none", "eco": "", "name": ""}
         return {
+            "status": status,
             "opponent": {
                 "username": username,
                 "platform": platform,
                 "games_analyzed": 0,
                 "rating": 0,
+                "latest_rating": None,
                 "white_win_rate": 0,
                 "black_win_rate": 0,
                 "favorite_time_class": "",
@@ -281,5 +385,7 @@ class ScoutingService:
                 "your_record_vs_their_white_openings": [],
                 "your_record_vs_their_black_openings": [],
             },
-            "recommendations": ["No games found for this opponent."],
+            "recommendations": [message],
+            "first_moves": {"white": []},
+            "plan": {"as_white": dict(none_plan), "as_black": dict(none_plan)},
         }
