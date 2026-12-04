@@ -1,21 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Chessboard } from "react-chessboard";
 import {
   ChevronLeft,
   ChevronRight,
   Cpu,
   Zap,
-  Target,
   Shield,
 } from "lucide-react";
-import Logo from "@/components/Logo";
 import { playChessClickSound } from "@/lib/chessSound";
 
 const FEN_POSITION = "R4rk1/pp1p1p1p/2n3p1/8/3q4/4P3/P3K3/7Q b - - 0 1";
 
 export default function HeroPreview() {
+  const t = useTranslations("landing");
   const [mounted, setMounted] = useState(false);
   const [showBestMove, setShowBestMove] = useState(false);
 
@@ -70,14 +70,14 @@ export default function HeroPreview() {
               <span className="w-2 h-2 rounded-full bg-white/20" />
             </div>
             <span className="text-xs font-semibold text-gray-200">
-              Game Review · Move 24
+              {t("previewHeader")}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono text-[#dfa868] bg-[#dfa868]/10 border border-[#dfa868]/20">
               <span className="w-1.5 h-1.5 rounded-full bg-[#dfa868] animate-pulse" />
-              Stockfish 18
+              {t("previewEngineBadge")}
             </span>
             <div className="flex items-center bg-[#080d14] rounded-lg p-0.5 border border-white/[0.08]">
               <button
@@ -143,14 +143,14 @@ export default function HeroPreview() {
                   className="absolute pointer-events-none z-20 flex items-center justify-center bg-red-600/90 text-white font-bold text-[9px] px-2 py-0.5 rounded shadow-lg backdrop-blur-sm"
                   style={{ top: "48%", left: "47%" }}
                 >
-                  ?? Blunder
+                  {t("previewBlunderPin")}
                 </div>
               ) : (
                 <div
                   className="absolute pointer-events-none z-20 flex items-center justify-center bg-[#dfa868] text-[#080d14] font-black text-[9px] px-2 py-0.5 rounded shadow-lg"
                   style={{ top: "60%", left: "47%" }}
                 >
-                  ★ Best Move
+                  {t("previewBestPin")}
                 </div>
               )}
             </div>
@@ -162,7 +162,7 @@ export default function HeroPreview() {
             <div className="p-3.5 rounded-xl bg-[#080d14]/85 border border-white/[0.06] shadow-sm">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                  Engine Diagnosis
+                  {t("previewDiagnosisLabel")}
                 </span>
                 <span
                   className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
@@ -171,14 +171,12 @@ export default function HeroPreview() {
                       : "text-red-400 bg-red-500/10 border-red-500/20"
                   }`}
                 >
-                  {showBestMove ? "Refuted (+3.42)" : "Blunder (-2.48)"}
+                  {showBestMove ? t("previewRefutedTag") : t("previewBlunderTag")}
                 </span>
               </div>
 
               <p className="text-xs text-gray-300 leading-relaxed mb-3">
-                {showBestMove
-                  ? "24. exd4 captures the queen directly, securing an overwhelming +3.4 material lead."
-                  : "Black blundered with 24... Qxd4??, missing the pin and discovery on the queen."}
+                {showBestMove ? t("previewRefutedDesc") : t("previewBlunderDesc")}
               </p>
 
               {/* Interactive Toggle Button */}
@@ -194,7 +192,7 @@ export default function HeroPreview() {
                     : "bg-gradient-to-r from-[#dfa868] to-[#c28c4e] hover:brightness-105 active:scale-95 text-[#080d14]"
                 }`}
               >
-                <span>{showBestMove ? "Reset to Blunder" : "Show Best Move (exd4)"}</span>
+                <span>{showBestMove ? t("previewResetBtn") : t("previewShowBestBtn")}</span>
                 <span>→</span>
               </button>
             </div>
@@ -202,9 +200,9 @@ export default function HeroPreview() {
             {/* Engine Specs Footer - Clean stat chips */}
             <div className="grid grid-cols-3 gap-1.5 pt-1">
               {[
-                { icon: Cpu, label: "Depth 30", color: "text-[#dfa868]" },
-                { icon: Zap, label: "14.8M n/s", color: "text-[#dfa868]" },
-                { icon: Shield, label: "GM Tier", color: "text-[#dfa868]" },
+                { icon: Cpu, label: t("previewDepth"), color: "text-[#dfa868]" },
+                { icon: Zap, label: t("previewMode"), color: "text-[#dfa868]" },
+                { icon: Shield, label: t("previewLocal"), color: "text-[#dfa868]" },
               ].map(({ icon: Icon, label, color }) => (
                 <div
                   key={label}

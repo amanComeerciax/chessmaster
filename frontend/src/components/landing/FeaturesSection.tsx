@@ -3,14 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BarChart3, BookOpen, Brain, Puzzle, Quote, Activity, Cpu } from "lucide-react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ScrollFloat from "@/components/ui/ScrollFloat";
 import { useScrollReveal } from "@/components/landing/useScrollReveal";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 export default function FeaturesSection() {
   const t = useTranslations("landing");
@@ -59,18 +53,34 @@ export default function FeaturesSection() {
   });
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.to(".feature-icon", {
-        y: -3,
-        duration: 2.5,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-        stagger: 0.25,
-      });
-    }, sectionRef);
+    let cancelled = false;
+    let ctx: { revert: () => void } | undefined;
 
-    return () => ctx.revert();
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    void import("gsap").then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        gsap.to(".feature-icon", {
+          y: -3,
+          duration: 2.5,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+          stagger: 0.25,
+        });
+      }, sectionRef);
+    });
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   return (
@@ -95,7 +105,7 @@ export default function FeaturesSection() {
           distance={100}
           stretch={2.2}
           containerClassName="my-0"
-          textClassName="font-display !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
+          textClassName="font-sans !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
         >
           {t("featuresHeading")}
         </ScrollFloat>

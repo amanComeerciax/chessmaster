@@ -1,12 +1,6 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 interface UseScrollRevealOptions {
   selector?: string;
@@ -19,8 +13,8 @@ interface UseScrollRevealOptions {
 }
 
 /**
- * Animates matching card elements inside `containerRef` cleanly as they scroll
- * into the viewport, clearing inline transforms afterward so CSS hover transitions remain intact.
+ * Dynamically loads GSAP + ScrollTrigger on the client and animates matching
+ * card elements inside `containerRef` when scrolled into view.
  */
 export function useScrollReveal(
   containerRef: RefObject<HTMLElement | null>,
@@ -38,29 +32,48 @@ export function useScrollReveal(
     const container = containerRef.current;
     if (!container) return;
 
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const targets = container.querySelectorAll(selector);
-      if (!targets.length) return;
+    let cancelled = false;
+    let mm: { revert: () => void } | null = null;
 
-      gsap.from(targets, {
-        opacity: 0,
-        y,
-        x,
-        scale,
-        duration,
-        stagger,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: container,
-          start,
-          once: true,
-        },
-      });
-    });
+    const init = async () => {
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (cancelled) return;
 
-    return () => mm.revert();
+      gsap.registerPlugin(ScrollTrigger);
+      mm = gsap.matchMedia();
+      (mm as ReturnType<typeof gsap.matchMedia>).add(
+        "(prefers-reduced-motion: no-preference)",
+        () => {
+          const targets = container.querySelectorAll(selector);
+          if (!targets.length) return;
+
+          gsap.from(targets, {
+            opacity: 0,
+            y,
+            x,
+            scale,
+            duration,
+            stagger,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: container,
+              start,
+              once: true,
+            },
+          });
+        }
+      );
+    };
+
+    init();
+
+    return () => {
+      cancelled = true;
+      mm?.revert();
+    };
   }, [containerRef, selector, y, x, scale, duration, stagger, start]);
 }
-

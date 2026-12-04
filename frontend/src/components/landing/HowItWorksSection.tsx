@@ -3,24 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  Link2,
-  Settings,
-  BarChart3,
-  ArrowRight,
   Check,
   Loader2,
   TrendingUp,
   ShieldCheck,
   Cpu,
 } from "lucide-react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ScrollFloat from "@/components/ui/ScrollFloat";
 import { useScrollReveal } from "@/components/landing/useScrollReveal";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 export default function HowItWorksSection() {
   const t = useTranslations("landing");
@@ -41,22 +31,35 @@ export default function HowItWorksSection() {
     const conduit = conduitRef.current;
     if (!conduit) return;
 
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.from(conduit, {
-        scaleX: 0,
-        transformOrigin: "left center",
-        duration: 0.95,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: conduit,
-          start: "top 84%",
-          once: true,
-        },
-      });
-    });
+    let cancelled = false;
+    let mm: { revert: () => void } | undefined;
 
-    return () => mm.revert();
+    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+      ([{ gsap }, { ScrollTrigger }]) => {
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
+        const matchMedia = gsap.matchMedia();
+        mm = matchMedia;
+        matchMedia.add("(prefers-reduced-motion: no-preference)", () => {
+          gsap.from(conduit, {
+            scaleX: 0,
+            transformOrigin: "left center",
+            duration: 0.95,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: conduit,
+              start: "top 84%",
+              once: true,
+            },
+          });
+        });
+      }
+    );
+
+    return () => {
+      cancelled = true;
+      mm?.revert();
+    };
   }, []);
 
   // Live continuous simulated analysis progress state
@@ -99,7 +102,7 @@ export default function HowItWorksSection() {
             distance={100}
             stretch={2.2}
             containerClassName="my-0"
-            textClassName="font-display !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
+            textClassName="font-sans !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
           >
             {t("howItWorks")}
           </ScrollFloat>

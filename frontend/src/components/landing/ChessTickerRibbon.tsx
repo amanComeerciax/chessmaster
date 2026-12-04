@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { TrendingUp } from "lucide-react";
-import { gsap } from "gsap";
+import type { gsap as GsapType } from "gsap";
 
 interface OpeningItem {
   icon: string;
@@ -73,23 +73,34 @@ const OPENINGS: OpeningItem[] = [
 
 export default function ChessTickerRibbon() {
   const trackRef = useRef<HTMLDivElement>(null);
-  const tweenRef = useRef<gsap.core.Tween | null>(null);
+  const tweenRef = useRef<ReturnType<typeof GsapType.to> | null>(null);
 
   // 2 complete sets of items for seamless infinite 50% loop
   const marqueeItems = [...OPENINGS, ...OPENINGS];
 
   useEffect(() => {
-    if (!trackRef.current) return;
+    if (
+      !trackRef.current ||
+      (typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ) {
+      return;
+    }
 
-    // Guaranteed continuous JS animation that never stalls or gets blocked by OS settings
-    tweenRef.current = gsap.to(trackRef.current, {
-      xPercent: -50,
-      duration: 24,
-      ease: "none",
-      repeat: -1,
+    let cancelled = false;
+
+    void import("gsap").then(({ gsap }) => {
+      if (cancelled || !trackRef.current) return;
+      tweenRef.current = gsap.to(trackRef.current, {
+        xPercent: -50,
+        duration: 24,
+        ease: "none",
+        repeat: -1,
+      });
     });
 
     return () => {
+      cancelled = true;
       tweenRef.current?.kill();
     };
   }, []);

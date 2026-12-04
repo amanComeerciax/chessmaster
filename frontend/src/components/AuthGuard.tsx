@@ -60,7 +60,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <StatusBar />
       </div>
-      <main className="flex-1 min-w-0 w-full lg:ml-64 pt-16 lg:pt-8 px-3.5 sm:px-6 lg:px-8 pb-12 print:ml-0 print:p-0 overflow-x-hidden">
+      <main className="flex-1 min-w-0 w-full lg:ml-64 pt-16 lg:pt-8 px-3.5 sm:px-6 lg:px-8 pb-12 print:ml-0 print:p-0">
         {children}
       </main>
     </>
@@ -80,14 +80,17 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     return chrome;
   }
 
-  // Show loading state while auth is resolving (prevents landing page flash for signed-in users).
-  if (loading) {
-    return <Loader fullscreen />;
+  // Home renders for everyone. While auth resolves — including SSR, where
+  // `loading` is true — render the public landing (page.tsx shows <Landing/>
+  // when there's no user) instead of a spinner, so the marketing homepage is
+  // server-rendered and indexable.
+  if (isHome && (loading || !user)) {
+    return <>{children}</>;
   }
 
-  // Signed-out visitors on home see the public landing page bare without chrome.
-  if (isHome && !user) {
-    return <>{children}</>;
+  // Show loading state while auth is resolving (protected routes).
+  if (loading) {
+    return <Loader fullscreen />;
   }
 
   // Unauthenticated on a protected route — redirect happening, render nothing

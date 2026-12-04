@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@paper-design/shaders": "^0.0.82",
-    "@types/three": "^0.187.0",
     "chess.js": "^1.4.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.42.0",

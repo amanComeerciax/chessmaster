@@ -1,32 +1,56 @@
-import React from "react";
+import React, { useId } from "react";
 
-export interface LogoProps extends React.ImgHTMLAttributes<HTMLImageElement> {
+export interface LogoProps {
   className?: string;
   variant?: "icon" | "full";
   alt?: string;
 }
 
+const GOLD_PATH =
+  "M16.8 36.8C14.4 38.6 11.8 39.6 9.7 42.3C7.5 45.0 5.9 49.4 4.0 53.0C4.6 49.5 5.1 45.3 5.9 42.6C6.7 39.9 7.5 38.9 8.9 36.9C10.4 34.9 11.4 32.9 14.4 30.7C17.4 28.4 23.8 24.8 27.1 23.3C30.5 21.8 32.2 21.8 34.4 21.5C36.6 21.1 38.4 21.3 40.4 21.2C36.4 25.1 30.9 29.8 28.2 32.8C25.5 35.8 25.2 37.1 24.1 39.4C23.0 41.7 22.1 44.2 21.4 46.5C20.8 48.7 20.3 50.6 20.2 53.0C20.0 55.4 19.9 57.9 20.3 60.6C20.8 63.3 21.7 66.7 22.7 69.1C23.6 71.5 24.0 72.4 26.0 74.9C28.1 77.3 31.6 81.3 35.1 83.8C38.6 86.2 43.1 88.3 46.9 89.6C50.7 90.9 53.5 91.7 57.9 91.8C62.2 91.9 67.9 90.8 72.9 90.3C69.9 91.5 67.1 93.1 63.9 94.0C60.6 94.9 57.6 95.7 53.3 95.8C49.0 95.9 42.7 95.6 38.1 94.6C33.5 93.5 29.5 92.0 25.5 89.6C21.6 87.2 17.3 83.6 14.3 80.2C11.4 76.8 9.3 72.3 8.0 69.4C6.7 66.5 6.7 65.2 6.6 62.9C6.5 60.6 6.6 58.2 7.3 55.5C8.1 52.8 9.4 49.8 11.0 46.6C12.6 43.5 14.9 40.1 16.8 36.8Z M95.6 30.3C89.6 30.2 83.5 30.1 77.5 30.1C76.0 27.5 74.9 24.5 73.2 22.2C71.6 19.9 69.6 17.9 67.6 16.3C65.6 14.7 63.8 13.6 61.2 12.7C58.6 11.8 55.1 10.9 51.9 10.7C48.6 10.5 45.4 10.7 41.6 11.6C37.8 12.6 32.8 14.4 29.1 16.2C25.4 18.1 22.3 20.5 19.5 22.7C16.8 25.0 14.8 27.4 12.4 29.7C14.8 26.0 16.9 21.8 19.6 18.7C22.3 15.7 24.9 13.6 28.5 11.5C32.1 9.3 36.7 7.2 41.3 6.0C45.8 4.8 51.4 4.2 55.7 4.2C60.1 4.1 63.3 4.7 67.2 5.8C71.1 6.9 75.3 8.4 79.0 10.8C82.8 13.1 87.1 16.9 89.9 20.2C92.7 23.4 93.7 26.9 95.6 30.3Z M48.2 86.4C50.3 84.9 50.7 83.8 54.3 81.9C58.0 80.0 66.2 77.5 70.0 75.1C73.9 72.8 75.1 70.2 77.6 67.8C83.7 67.8 89.9 67.8 96.0 67.8C94.5 70.4 93.4 73.0 91.5 75.4C89.6 77.8 86.9 80.3 84.3 82.2C81.8 84.0 79.4 85.5 76.2 86.6C73.1 87.7 68.9 88.6 65.5 88.9C62.0 89.2 58.4 88.8 55.6 88.4C52.7 88.0 50.7 87.1 48.2 86.4Z";
+
+const KNIGHT_PATH =
+  "M44.3 84.8C41.1 82.9 37.6 81.4 34.9 79.2C32.2 77.0 29.9 74.5 28.1 71.5C26.4 68.6 24.9 64.8 24.2 61.3C23.6 57.8 23.8 53.9 24.2 50.7C24.6 47.6 25.4 45.3 26.7 42.4C28.1 39.5 29.6 36.3 32.3 33.2C35.0 30.1 40.2 26.6 42.9 23.9C45.7 21.2 46.9 18.7 48.9 17.1C50.8 15.4 52.9 15.0 54.9 13.9L55.5 14.9C54.9 16.8 53.9 19.2 53.7 20.7C53.5 22.2 54.0 22.9 54.1 24.0C58.1 26.3 63.4 28.5 66.2 30.7C69.0 32.8 68.5 34.5 70.9 37.0C73.4 39.5 77.6 42.7 80.9 45.6C81.1 46.8 81.7 48.0 81.6 49.3C81.5 50.6 81.0 52.2 80.5 53.2C80.0 54.2 79.5 54.5 78.7 55.2C77.9 55.9 76.5 56.9 75.5 57.3C74.5 57.7 73.6 57.5 72.7 57.7C70.3 55.6 68.8 52.7 65.6 51.4C62.4 50.1 56.4 50.8 53.4 49.9C50.5 48.9 49.8 47.2 48.0 45.9C48.1 47.7 47.8 49.5 48.3 51.2C48.8 53.0 48.5 53.9 51.1 56.6C53.8 59.3 61.5 64.9 64.3 67.5C67.0 70.1 66.6 70.5 67.7 72.1C62.8 74.2 56.8 76.4 52.9 78.6C49.0 80.7 47.1 82.7 44.3 84.8Z M65.3 38.5C64.1 37.2 63.4 35.5 61.7 34.4C60.1 33.3 57.5 32.9 55.4 32.1L58.7 37.2L65.3 38.5Z";
+
 /**
- * ChessInt Official Brand Logo Component.
- * Supports:
- * - variant="icon" (default): Royal Knight in golden "C" swoosh
- * - variant="full": Complete brand mark + "ChessInt" wordmark
+ * ChessInt pure vector knight + golden C-arc brand mark (~3KB inline SVG, zero PNGs).
  */
 export default function Logo({
   className = "w-6 h-6",
   variant = "icon",
-  alt = "ChessInt",
-  ...props
 }: LogoProps) {
-  const src = variant === "full" ? "/logo-full.png" : "/logo-icon.png";
+  const gradId = useId();
 
-  return (
-    <img
-      src={src}
-      alt={alt}
-      className={`object-contain shrink-0 ${className}`}
-      loading="eager"
-      {...props}
-    />
+  const mark = (
+    <svg
+      viewBox="0 0 100 100"
+      fill="none"
+      className={variant === "full" ? "h-8 w-8 shrink-0" : `shrink-0 ${className}`}
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="10%" y1="10%" x2="90%" y2="90%">
+          <stop offset="0%" stopColor="#f2c472" />
+          <stop offset="55%" stopColor="#dfa868" />
+          <stop offset="100%" stopColor="#c98e49" />
+        </linearGradient>
+      </defs>
+      <path fill={`url(#${gradId})`} fillRule="evenodd" d={GOLD_PATH} />
+      <path fill="#fcf6ea" fillRule="evenodd" d={KNIGHT_PATH} />
+    </svg>
   );
+
+  if (variant === "full") {
+    return (
+      <span className={`inline-flex items-center gap-2 shrink-0 ${className}`}>
+        {mark}
+        <span className="font-display text-xl font-bold tracking-tight text-white">
+          Chess<span className="text-[#dfa868]">Int</span>
+        </span>
+      </span>
+    );
+  }
+
+  return mark;
 }

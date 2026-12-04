@@ -95,7 +95,7 @@ export default function FaqSection() {
           distance={100}
           stretch={2.2}
           containerClassName="my-0"
-          textClassName="font-display !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
+          textClassName="font-sans !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
         >
           {t("faqTitle")}
         </ScrollFloat>

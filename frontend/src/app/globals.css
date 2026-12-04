@@ -18,18 +18,18 @@
  */
 
 @theme {
-  /* Accent = champagne gold (#dfa868). Drives every Tailwind `accent-*` utility. */
-  --color-accent-50:  #fdf9f4;
-  --color-accent-100: #fbf2e6;
-  --color-accent-200: #f6e3cb;
-  --color-accent-300: #eed5b7;
-  --color-accent-400: #e8c495;
-  --color-accent-500: #dfa868;
-  --color-accent-600: #cf9552;
-  --color-accent-700: #b57a39;
-  --color-accent-800: #93612d;
-  --color-accent-900: #784f25;
-  --color-accent-950: #2d1e0e;
+  /* Accent = rodeo-dust. Drives every Tailwind `accent-*` utility with accessible contrast. */
+  --color-accent-50:  #f8f6f4;
+  --color-accent-100: #f0ebe4;
+  --color-accent-200: #e0d5c8;
+  --color-accent-300: #c2ad95;
+  --color-accent-400: #b69a81;
+  --color-accent-500: #a78368;
+  --color-accent-600: #9a735c;
+  --color-accent-700: #805e4e;
+  --color-accent-800: #694d43;
+  --color-accent-900: #564038;
+  --color-accent-950: #2d211d;
 
   /* Container scale — this project's Tailwind build shipped without the default
    * --container-* tokens, so max-w-sm/md/lg/etc. silently resolved to nothing.
@@ -58,9 +58,6 @@
 }
 
 :root {
-  /* Font families — DM Sans is the primary font for body, headings, and display */
-  --font-display: var(--font-body);
-
   /* Semantic roles */
   --color-bg: #080d14;
   --color-surface: #080d14;
@@ -123,10 +120,10 @@ h1, h2, h3, h4 {
   line-height: 1.18;
 }
 
-/* Display headings — DM Sans, bold with tightened tracking */
+/* Display serif — reserved for the wordmark and editorial learn/about headings. */
 .font-display {
-  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.015em;
 }
 
 .tracking-wider {
@@ -161,7 +158,6 @@ code, .font-mono {
   border-radius: 16px;
   box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset,
               0 12px 32px -16px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(16px);
 }
 
 /* Subtle accent halo used behind brand marks / hero icons. */

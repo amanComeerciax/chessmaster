@@ -64,54 +64,64 @@ export function Component() {
             {/* Heading & Subtitle */}
             <div className="text-center mb-6">
               <h1 className="font-bold text-2xl text-white tracking-tight">
-                Welcome back
+                {t("signInWelcomeTitle")}
               </h1>
               <p className="text-xs sm:text-sm text-gray-400 mt-1.5 leading-relaxed max-w-[320px] mx-auto">
-                Sign in to study your game, analyze moves, and improve your chess skills.
+                {t("signInCardSubtitle")}
               </p>
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {/* Email input */}
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  aria-label={t("email")}
-                  placeholder={t("email")}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
-                />
+              <div>
+                <label htmlFor="login-email" className="block text-xs font-medium text-gray-300 mb-1.5">
+                  {t("email")}
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden="true" />
+                  <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    placeholder={t("emailPlaceholderRegister")}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
+                  />
+                </div>
               </div>
 
               {/* Password input */}
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  aria-label={t("password")}
-                  placeholder={t("password")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                >
-                  {showPassword ? (
-                    <Eye className="w-4 h-4" />
-                  ) : (
-                    <EyeOff className="w-4 h-4" />
-                  )}
-                </button>
+              <div>
+                <label htmlFor="login-password" className="block text-xs font-medium text-gray-300 mb-1.5">
+                  {t("password")}
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden="true" />
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                  >
+                    {showPassword ? (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Error banner */}

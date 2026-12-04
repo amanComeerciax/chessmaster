@@ -215,8 +215,8 @@ function AccordionSection({
 }
 
 export default function Sidebar() {
+  const { user } = useAuth();
   const pathname = usePathname();
-  const tCommon = useTranslations("common");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openSection, setOpenSection] = useState(() =>
     findSectionForPath(pathname)
@@ -237,9 +237,11 @@ export default function Sidebar() {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-[#080d14]/95 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-4 shadow-sm">
         <Link href="/" className="flex items-center gap-2">
           <Logo variant="full" className="h-8.5 sm:h-9 w-auto" />
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#dfa868]/15 text-[#dfa868] border border-[#dfa868]/30 font-mono">
-            PRO
-          </span>
+          {user?.premium_active && (
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#dfa868]/15 text-[#dfa868] border border-[#dfa868]/30 font-mono">
+              PRO
+            </span>
+          )}
         </Link>
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
@@ -274,9 +276,11 @@ export default function Sidebar() {
           <Link href="/" className="flex items-center group">
             <Logo variant="full" className="h-10 w-auto transition-transform duration-200 group-hover:scale-105" />
           </Link>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#dfa868]/15 text-[#dfa868] border border-[#dfa868]/30 font-mono">
-            PRO
-          </span>
+          {user?.premium_active && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#dfa868]/15 text-[#dfa868] border border-[#dfa868]/30 font-mono">
+              PRO
+            </span>
+          )}
         </div>
 
         {/* Navigation */}
@@ -447,21 +451,22 @@ function UserFooter({ onNavigate }: { onNavigate: () => void }) {
             href="/settings"
             onClick={onNavigate}
             title={t("settings")}
+            aria-label={t("settings")}
             className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.06] transition-colors"
           >
-            <Settings className="w-3.5 h-3.5" />
+            <Settings className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      {/* Full width logout button matching reference mockup */}
+      {/* Full width logout button */}
       <button
         onClick={handleLogout}
         data-testid="logout-button"
         className="w-full h-9 px-3 rounded-xl bg-white/[0.04] hover:bg-red-500/10 border border-white/[0.08] hover:border-red-500/30 text-gray-300 hover:text-red-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all group"
       >
-        <LogOut className="w-3.5 h-3.5 text-gray-400 group-hover:text-red-400 group-hover:-translate-x-0.5 transition-transform" />
-        <span>Log out</span>
+        <LogOut className="w-3.5 h-3.5 text-gray-400 group-hover:text-red-400 group-hover:-translate-x-0.5 transition-transform" aria-hidden="true" />
+        <span>{t("logout")}</span>
       </button>
 
       {/* Language */}

@@ -1,12 +1,25 @@
-// Synthetic wooden chess piece click sound via standard Web Audio API (0 assets, 0 lag)
+// Synthetic wooden chess piece click sound via Web Audio API (opt-in only).
 let audioCtx: AudioContext | null = null;
+const SOUND_PREF_KEY = "chessint_sound";
+
+export function isChessSoundEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(SOUND_PREF_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 export function playChessClickSound() {
-  if (typeof window === "undefined") return;
+  if (!isChessSoundEnabled()) return;
 
   try {
     if (!audioCtx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
       if (AudioCtx) {
         audioCtx = new AudioCtx();
       }
@@ -22,7 +35,6 @@ export function playChessClickSound() {
     const gain = audioCtx.createGain();
 
     osc.type = "sine";
-    // Pitch envelope that mimics a wooden pawn/knight hitting a board
     osc.frequency.setValueAtTime(320, audioCtx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.05);
 
@@ -35,6 +47,6 @@ export function playChessClickSound() {
     osc.start();
     osc.stop(audioCtx.currentTime + 0.06);
   } catch {
-    // Graceful fallback if user hasn't interacted or audio is disabled
+    // Graceful fallback if audio is unavailable
   }
 }

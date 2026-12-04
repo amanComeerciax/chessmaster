@@ -3,14 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Scale, BarChart3, X, Check } from "lucide-react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Logo from "@/components/Logo";
 import ScrollFloat from "@/components/ui/ScrollFloat";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 export default function ComparisonSection() {
   const t = useTranslations("landing");
@@ -20,67 +14,80 @@ export default function ComparisonSection() {
   const vsBadgeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const mm = gsap.matchMedia();
+    let cancelled = false;
+    let mm: { revert: () => void } | undefined;
 
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      if (leftCardRef.current) {
-        gsap.from(leftCardRef.current, {
-          opacity: 0,
-          x: -36,
-          y: 24,
-          duration: 0.75,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: leftCardRef.current,
-            start: "top 86%",
-            once: true,
-          },
+    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+      ([{ gsap }, { ScrollTrigger }]) => {
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
+        const matchMedia = gsap.matchMedia();
+        mm = matchMedia;
+
+        matchMedia.add("(prefers-reduced-motion: no-preference)", () => {
+          if (leftCardRef.current) {
+            gsap.from(leftCardRef.current, {
+              opacity: 0,
+              x: -36,
+              y: 24,
+              duration: 0.75,
+              ease: "power3.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: leftCardRef.current,
+                start: "top 86%",
+                once: true,
+              },
+            });
+          }
+
+          if (rightCardRef.current) {
+            gsap.from(rightCardRef.current, {
+              opacity: 0,
+              x: 36,
+              y: 24,
+              duration: 0.75,
+              delay: 0.1,
+              ease: "power3.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: rightCardRef.current,
+                start: "top 86%",
+                once: true,
+              },
+            });
+          }
+
+          if (vsBadgeRef.current) {
+            gsap.from(vsBadgeRef.current, {
+              opacity: 0,
+              scale: 0.6,
+              duration: 0.55,
+              delay: 0.2,
+              ease: "back.out(1.7)",
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: "top 75%",
+                once: true,
+              },
+            });
+
+            gsap.to(vsBadgeRef.current, {
+              y: -5,
+              duration: 2.2,
+              repeat: -1,
+              yoyo: true,
+              ease: "sine.inOut",
+            });
+          }
         });
       }
+    );
 
-      if (rightCardRef.current) {
-        gsap.from(rightCardRef.current, {
-          opacity: 0,
-          x: 36,
-          y: 24,
-          duration: 0.75,
-          delay: 0.1,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: rightCardRef.current,
-            start: "top 86%",
-            once: true,
-          },
-        });
-      }
-
-      if (vsBadgeRef.current) {
-        gsap.from(vsBadgeRef.current, {
-          opacity: 0,
-          scale: 0.6,
-          duration: 0.55,
-          delay: 0.2,
-          ease: "back.out(1.7)",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 75%",
-            once: true,
-          },
-        });
-
-        gsap.to(vsBadgeRef.current, {
-          y: -5,
-          duration: 2.2,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-        });
-      }
-    });
-
-    return () => mm.revert();
+    return () => {
+      cancelled = true;
+      mm?.revert();
+    };
   }, []);
 
   const chesscomPoints = [
@@ -125,7 +132,7 @@ export default function ComparisonSection() {
           distance={100}
           stretch={2.2}
           containerClassName="my-0"
-          textClassName="font-display !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
+          textClassName="font-sans !text-3xl sm:!text-4xl lg:!text-5xl font-bold !text-white tracking-tight !leading-tight text-center"
         >
           {t("compTitle")}
         </ScrollFloat>

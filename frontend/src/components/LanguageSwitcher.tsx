@@ -1,28 +1,40 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useTransition } from "react";
 import { Globe } from "lucide-react";
-import { usePathname as useIntlPathname } from "@/i18n/navigation";
+import {
+  usePathname as useIntlPathname,
+  useRouter as useIntlRouter,
+} from "@/i18n/navigation";
 import { isPublicPath } from "@/i18n/routing";
 
 const LOCALES = ["en", "hi", "gu"] as const;
 
+/**
+ * Language picker. Always writes the chosen locale to the `locale` cookie
+ * (read by src/i18n/request.ts). On public pages, the locale also lives in
+ * the URL segment, so we navigate to the same page under the new locale
+ * ("/about" <-> "/hi/about"). On app/auth pages, which are never
+ * locale-prefixed, we refresh so server components re-render with the new
+ * cookie.
+ */
 export default function LanguageSwitcher({ className = "" }: { className?: string }) {
+  const router = useRouter();
+  const intlRouter = useIntlRouter();
   const intlPathname = useIntlPathname();
   const locale = useLocale();
   const t = useTranslations("language");
+  const [, startTransition] = useTransition();
 
   function change(next: string) {
-    // 1. Set the locale cookie for server components & future requests
     document.cookie = `locale=${next};path=/;max-age=31536000;samesite=lax`;
 
-    // 2. Navigate immediately to the localized public route or reload app route
     if (isPublicPath(intlPathname)) {
-      const cleanPath = intlPathname === "/" ? "" : intlPathname;
-      const targetUrl = next === "en" ? (cleanPath || "/") : `/${next}${cleanPath}`;
-      window.location.href = targetUrl;
+      startTransition(() => intlRouter.replace(intlPathname, { locale: next }));
     } else {
-      window.location.reload();
+      startTransition(() => router.refresh());
     }
   }
 
@@ -34,7 +46,7 @@ export default function LanguageSwitcher({ className = "" }: { className?: strin
         value={locale}
         onChange={(e) => change(e.target.value)}
         aria-label={t("label")}
-        className="cursor-pointer rounded-lg border border-white/10 bg-[#14202c] px-2.5 py-1.5 text-xs sm:text-sm text-gray-200 hover:border-[#dfa868]/40 focus:border-[#dfa868] focus:outline-none transition-colors"
+        className="w-full cursor-pointer rounded-lg border border-white/10 bg-[#14202c] px-2.5 py-1.5 text-xs sm:text-sm text-gray-200 hover:border-[#dfa868]/40 focus:border-[#dfa868] focus:outline-none transition-colors"
       >
         {LOCALES.map((l) => (
           <option key={l} value={l} className="bg-[#14202c] text-gray-200">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -12,31 +13,37 @@ import ComparisonSection from "@/components/landing/ComparisonSection";
 import FeaturesSection from "@/components/landing/FeaturesSection";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import SampleReportSection from "@/components/landing/SampleReportSection";
-import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import FaqSection from "@/components/landing/FaqSection";
 import FooterCtaSection from "@/components/landing/FooterCtaSection";
 import LandingBackground from "@/components/landing/LandingBackground";
 import ChessDivider from "@/components/landing/ChessDivider";
 import ChessTickerRibbon from "@/components/landing/ChessTickerRibbon";
 import ChessQuoteBanner from "@/components/landing/ChessQuoteBanner";
-import SmoothScroll from "@/components/landing/SmoothScroll";
 import { useScrollReveal } from "@/components/landing/useScrollReveal";
-import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 import { playChessClickSound } from "@/lib/chessSound";
 import {
   Zap,
-  Play,
-  Gift,
-  Infinity as InfinityIcon,
-  Monitor,
-  CheckCircle2,
-  Sparkles,
-  ChevronDown,
-  Star,
   Swords,
   TrendingUp,
   Target,
 } from "lucide-react";
+
+const SmoothScroll = dynamic(() => import("@/components/landing/SmoothScroll"), {
+  ssr: false,
+});
+
+const LiquidMetalButton = dynamic(
+  () =>
+    import("@/components/ui/liquid-metal-button").then(
+      (mod) => mod.LiquidMetalButton
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <span className="inline-flex h-[40px] w-[156px] items-center justify-center rounded-full border border-white/15 bg-[#121c27] text-xs font-semibold text-gray-200" />
+    ),
+  }
+);
 
 export default function Landing() {
   const t = useTranslations("landing");
@@ -60,15 +67,6 @@ export default function Landing() {
     }
   }
 
-  const features = [1, 2, 3, 4].map((n) => ({
-    title: t(`feature${n}Title`),
-    body: t(`feature${n}Body`),
-  }));
-  const steps = [
-    { n: "01", title: t("step1Title"), body: t("step1Body") },
-    { n: "02", title: t("step2Title"), body: t("step2Body") },
-    { n: "03", title: t("step3Title"), body: t("step3Body") },
-  ];
   const faq = [1, 2, 3, 4, 5].map((n) => ({
     q: t(`faq${n}Q`),
     a: t(`faq${n}A`),
@@ -85,8 +83,8 @@ export default function Landing() {
   };
 
   return (
-    <SmoothScroll>
-      <div className="relative min-h-screen w-full bg-[#0a1219] text-white selection:bg-[#dfa868]/30 selection:text-white overflow-x-hidden">
+    <div className="relative min-h-screen w-full bg-[#0a1219] text-white selection:bg-[#dfa868]/30 selection:text-white overflow-x-hidden">
+      <SmoothScroll />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
@@ -144,12 +142,6 @@ export default function Landing() {
             {t("navSampleReport")}
           </a>
           <a
-            href="#testimonials"
-            className="text-sm font-medium text-gray-300 hover:text-white transition-colors"
-          >
-            {t("navTestimonials")}
-          </a>
-          <a
             href="#faq"
             className="text-sm font-medium text-gray-300 hover:text-white transition-colors"
           >
@@ -202,8 +194,7 @@ export default function Landing() {
             letterSpacing: "-0.04em",
           }}
         >
-          Give your chess games <br className="hidden sm:inline" />
-          the intelligence they deserve.
+          {t("heroTitle")}
         </h1>
 
         {/* Subtitle */}
@@ -290,72 +281,75 @@ export default function Landing() {
             </form>
           </div>
 
-          {/* Quick Demo Autofill Pills & Trust Info */}
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-3 text-xs text-gray-400">
-            <span className="text-gray-500 text-[11px]">Try demo:</span>
-            {["MagnusCarlsen", "Hikaru", "GothamChess"].map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => {
-                  setQuickUser(name);
-                  playChessClickSound();
-                }}
-                className="px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-[#dfa868]/15 hover:text-[#dfa868] border border-white/[0.06] text-gray-300 transition-colors cursor-pointer text-[10px] font-mono"
-              >
-                @{name}
-              </button>
-            ))}
-            <span className="text-white/20 select-none">·</span>
-            <span className="text-gray-500 text-[11px]">No password required</span>
-            <span className="text-white/20 select-none">·</span>
-            <span className="text-gray-500 text-[11px]">Rated 4.9/5 by 15,000+ players</span>
-          </div>
+          {/* SEO Exploration Links (preserved from master) */}
+          <p className="mt-4 text-xs sm:text-sm text-gray-400">
+            {t("explore")}{" "}
+            <LocaleLink
+              href="/game-review"
+              className="text-[#dfa868] underline-offset-4 hover:underline"
+            >
+              {t("exploreGameReview")}
+            </LocaleLink>{" "}
+            ·{" "}
+            <LocaleLink
+              href="/chess-analysis"
+              className="text-[#dfa868] underline-offset-4 hover:underline"
+            >
+              {t("exploreAnalysis")}
+            </LocaleLink>{" "}
+            ·{" "}
+            <LocaleLink
+              href="/learn"
+              className="text-[#dfa868] underline-offset-4 hover:underline"
+            >
+              {t("exploreLearn")}
+            </LocaleLink>
+          </p>
         </div>
       </div>
       </div>
 
-      {/* High-Impact Trust Metric Cards - Unified Champagne Gold & Studio Theme */}
+      {/* High-Impact Capability Highlights - Factual Product Guarantees */}
       <section className="relative z-20 border-y border-white/[0.08] bg-[#0c1420]/75 backdrop-blur-xl py-6">
         <div ref={metricsRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             <div className="reveal-card p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center gap-3.5">
               <div className="w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-gray-300 shrink-0">
-                <Swords className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} />
+                <Swords className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">1.2M+</div>
-                <div className="text-xs text-gray-400">Games Analyzed</div>
+                <div className="text-base sm:text-lg font-bold text-white tracking-tight">{t("statSyncTitle")}</div>
+                <div className="text-xs text-gray-400">{t("statSyncDesc")}</div>
               </div>
             </div>
 
             <div className="reveal-card p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center gap-3.5">
               <div className="w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-gray-300 shrink-0">
-                <TrendingUp className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} />
+                <TrendingUp className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">+145 ELO</div>
-                <div className="text-xs text-gray-400">Avg Rating Gain</div>
+                <div className="text-base sm:text-lg font-bold text-white tracking-tight">{t("statPatternsTitle")}</div>
+                <div className="text-xs text-gray-400">{t("statPatternsDesc")}</div>
               </div>
             </div>
 
             <div className="reveal-card p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center gap-3.5">
               <div className="w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-gray-300 shrink-0">
-                <Target className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} />
+                <Target className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">Stockfish 18</div>
-                <div className="text-xs text-gray-400">30 Move Deep Engine</div>
+                <div className="text-base sm:text-lg font-bold text-white tracking-tight">{t("statDrillsTitle")}</div>
+                <div className="text-xs text-gray-400">{t("statDrillsDesc")}</div>
               </div>
             </div>
 
             <div className="reveal-card p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center gap-3.5">
               <div className="w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-gray-300 shrink-0">
-                <Zap className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} />
+                <Zap className="w-4 h-4 text-[#dfa868]" strokeWidth={1.75} aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">0s Delay</div>
-                <div className="text-xs text-gray-400">Instant Free Cloud Sync</div>
+                <div className="text-base sm:text-lg font-bold text-white tracking-tight">{t("statEngineTitle")}</div>
+                <div className="text-xs text-gray-400">{t("statEngineDesc")}</div>
               </div>
             </div>
           </div>
@@ -393,13 +387,7 @@ export default function Landing() {
       <SampleReportSection />
 
       {/* Chess Divider 05 */}
-      <ChessDivider piece="queen" tag="05 · Testimonials" />
-
-      {/* Testimonials & Social Proof */}
-      <TestimonialsSection />
-
-      {/* Chess Divider 06 */}
-      <ChessDivider piece="knight" tag="06 · FAQ" />
+      <ChessDivider piece="knight" tag="05 · FAQ" />
 
       {/* FAQ Accordion Section */}
       <FaqSection />
@@ -407,6 +395,5 @@ export default function Landing() {
       {/* Closing CTA & Multi-column Footer */}
       <FooterCtaSection />
     </div>
-  </SmoothScroll>
   );
 }

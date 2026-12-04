@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Sans, JetBrains_Mono } from "next/font/google";
+import { DM_Sans, JetBrains_Mono, Fraunces } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
@@ -8,7 +8,6 @@ import Analytics from "@/components/Analytics";
 
 const SITE_URL = "https://chessmaster.cyou";
 
-// DM Sans as the unified modern sans font across all pages, headings, and UI
 const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
@@ -23,7 +22,14 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const FONT_CLASS = `${dmSans.variable} ${jetbrainsMono.variable}`;
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+export const FONT_CLASS = `${dmSans.variable} ${jetbrainsMono.variable} ${fraunces.variable}`;
 
 export const baseMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -39,6 +39,10 @@ export default function RegisterPage() {
       setError(t("passwordTooShort"));
       return;
     }
+    if (!hasNumber || !hasLetter) {
+      setError(t("passwordRequirementsNotMet"));
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -93,75 +97,87 @@ export default function RegisterPage() {
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {/* Email input */}
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  aria-label={t("email")}
-                  placeholder={t("email")}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
-                />
+              <div>
+                <label htmlFor="email" className="block text-xs font-medium text-gray-300 mb-1.5">
+                  {t("email")}
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden="true" />
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    placeholder={t("emailPlaceholderRegister")}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
+                  />
+                </div>
               </div>
 
               {/* Password input */}
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  required
-                  aria-label={t("password")}
-                  placeholder={t("password")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                >
-                  {showPassword ? (
-                    <Eye className="w-4 h-4" />
-                  ) : (
-                    <EyeOff className="w-4 h-4" />
-                  )}
-                </button>
+              <div>
+                <label htmlFor="password" className="block text-xs font-medium text-gray-300 mb-1.5">
+                  {t("password")}
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden="true" />
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    placeholder={t("passwordPlaceholderRegister")}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                  >
+                    {showPassword ? (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Confirm Password input */}
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input
-                  id="confirm-password"
-                  type={showConfirmPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  required
-                  aria-label={t("confirmPassword")}
-                  placeholder={t("confirmPassword")}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((s) => !s)}
-                  aria-label={showConfirmPassword ? t("hidePassword") : t("showPassword")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                >
-                  {showConfirmPassword ? (
-                    <Eye className="w-4 h-4" />
-                  ) : (
-                    <EyeOff className="w-4 h-4" />
-                  )}
-                </button>
+              <div>
+                <label htmlFor="confirm-password" className="block text-xs font-medium text-gray-300 mb-1.5">
+                  {t("confirmPassword")}
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden="true" />
+                  <input
+                    id="confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    placeholder={t("confirmPasswordPlaceholder")}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#060a10]/75 border border-white/10 text-white placeholder:text-gray-500 text-sm focus:outline-none focus:border-[#dfa868]/80 focus:ring-1 focus:ring-[#dfa868]/40 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((s) => !s)}
+                    aria-label={showConfirmPassword ? t("hidePassword") : t("showPassword")}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                  >
+                    {showConfirmPassword ? (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Password requirements checklist */}
@@ -178,9 +194,9 @@ export default function RegisterPage() {
                         : "border-gray-500/50 text-gray-500/50"
                     }`}
                   >
-                    <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                    <Check className="w-2.5 h-2.5 stroke-[2.5]" aria-hidden="true" />
                   </span>
-                  <span>At least 8 characters</span>
+                  <span>{t("ruleMinLength")}</span>
                 </div>
 
                 <div
@@ -195,9 +211,9 @@ export default function RegisterPage() {
                         : "border-gray-500/50 text-gray-500/50"
                     }`}
                   >
-                    <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                    <Check className="w-2.5 h-2.5 stroke-[2.5]" aria-hidden="true" />
                   </span>
-                  <span>One number (0–9)</span>
+                  <span>{t("ruleNumber")}</span>
                 </div>
 
                 <div
@@ -212,9 +228,9 @@ export default function RegisterPage() {
                         : "border-gray-500/50 text-gray-500/50"
                     }`}
                   >
-                    <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                    <Check className="w-2.5 h-2.5 stroke-[2.5]" aria-hidden="true" />
                   </span>
-                  <span>One letter (A–Z or a–z)</span>
+                  <span>{t("ruleLetter")}</span>
                 </div>
               </div>
 
