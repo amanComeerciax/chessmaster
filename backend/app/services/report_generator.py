@@ -197,6 +197,17 @@ Grounding rules (strict):
 - Do not call pawn-endgame mistakes "back-rank" mistakes."""
 
 
+def _side_and_fullmove(e: dict) -> tuple[str | None, int]:
+    """Side to move and full-move number, derived from fen_before and the ply."""
+    parts = (e.get("fen_before") or "").split()
+    side = {"w": "White", "b": "Black"}.get(parts[1] if len(parts) > 1 else "", None)
+    try:
+        fullmove = int(parts[5])
+    except (IndexError, ValueError):
+        fullmove = ((e.get("move_number") or 0) + 1) // 2
+    return side, fullmove
+
+
 def _pawns(cpl) -> str:
     """Average centipawn loss as pawns per move, 2dp (never shown in centipawns)."""
     try:
@@ -379,12 +390,12 @@ class ReportGenerator:
         examples, motif_list, _ids = self._listed_examples(patterns)
         example_lines = []
         for e in examples:
-            side = e.get("side_to_move") or "?"
+            side, fullmove = _side_and_fullmove(e)
             eid = e.get("move_analysis_id")
             tag = f"id {eid}: " if eid is not None else ""
             example_lines.append(
-                f"  {tag}Player ({side}) to move, move {e.get('fullmove', '?')}. "
-                f"Played: {e.get('player_move')}, Best: {e.get('best_move')}, "
+                f"  {tag}Player ({side or '?'}) to move, move {fullmove}. "
+                f"Played: {e.get('move_san')}, Best: {e.get('best_move_san')}, "
                 f"Eval before: {_fmt_eval(e.get('eval_before'))}, after: {_fmt_eval(e.get('eval_after'))} "
                 f"(player POV), loss on this move: {_pawns(e.get('centipawn_loss') or 0)} pawns, Phase: {e.get('game_phase')}, "
                 f"Missed chance (tactic the player could have played): "

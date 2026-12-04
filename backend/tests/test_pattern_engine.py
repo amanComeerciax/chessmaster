@@ -112,8 +112,8 @@ class TestPatternEngine:
         assert examples[0]["tactical_motifs"] == ["fork"]
         assert examples[-1]["centipawn_loss"] == 1500 or len(examples) == 2
         first = examples[0]
-        assert first["side_to_move"] == "Black"
-        assert first["fullmove"] == 1
+        from app.services.report_generator import _side_and_fullmove
+        assert _side_and_fullmove(first) == ("Black", 1)
         assert first["eval_before"] == 150.0 and first["eval_after"] == -50.0
 
     def test_worst_blunders_fallback_when_no_playable(self, db):
@@ -217,26 +217,20 @@ OTHER_USER_ID = "00000000-0000-0000-0000-000000000099"
 
 
 class TestMistakeExamples:
-    def test_examples_carry_mistake_out_and_legacy_keys(self, db):
+    def test_examples_are_plain_mistake_out(self, db):
         make_game(db, id="g1", platform_id="g1")
         make_blunder(db, game_id="g1", move_number=0, centipawn_loss=400, tactical_motifs=["fork"])
         make_move_analysis(db, game_id="g1", move_number=1, is_player_move=0)
 
         report = PatternEngine(db, user_id=TEST_USER_ID).generate_report()
         ex = report["example_positions"][0]
-        # MistakeOut fields
         assert ex["move_uci"] == "e2e4"
         assert ex["refutation_uci"] == "e2e4"
         assert isinstance(ex["move_analysis_id"], int)
-        # Legacy keys still present
-        for key in (
-            "side_to_move", "fullmove", "eval_before", "eval_after", "game_id", "fen",
-            "player_move", "best_move", "centipawn_loss", "game_phase",
-            "tactical_motifs", "opponent", "date",
-        ):
-            assert key in ex
-        assert ex["player_move"] == "e4"
-        assert ex["fen"] == ex["fen_before"]
+        assert ex["move_san"] == "e4"
+        # Deprecated duplicate keys are gone.
+        for key in ("side_to_move", "fullmove", "fen", "player_move", "best_move", "date"):
+            assert key not in ex
         assert ex["tactical_motifs"] == ["fork"]
         json.dumps(report)  # report_json must stay serializable
         from app.schemas import PatternReport

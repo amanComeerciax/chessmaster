@@ -5,7 +5,7 @@ import { Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
-import type { PatternReport, GameFilters, ExamplePosition, MistakeOut } from "@/lib/types";
+import type { PatternReport, GameFilters, MistakeOut } from "@/lib/types";
 import GameFilterBar from "@/components/GameFilterBar";
 import { PageHeader, EmptyState } from "@/components/ui/page-kit";
 import PageAnswer from "@/components/insight/PageAnswer";
@@ -62,8 +62,8 @@ function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
-function toCardMistake(pos: ExamplePosition): MistakeCardMistake {
-  const d = pos.date ? new Date(pos.date) : null;
+function toCardMistake(pos: MistakeOut): MistakeCardMistake {
+  const d = pos.played_at ? new Date(pos.played_at) : null;
   return {
     game_id: pos.game_id,
     move_number: pos.move_number,

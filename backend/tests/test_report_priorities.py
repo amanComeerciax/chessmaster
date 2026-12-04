@@ -32,10 +32,8 @@ def _mistake(mid, **kw):
 
 PATTERNS_STUB = {
     "example_positions": [
-        {**_mistake(11), "side_to_move": "White", "fullmove": 10, "fen": "FENSECRET",
-         "player_move": "e4", "best_move": "d4"},
-        {**_mistake(12), "side_to_move": "White", "fullmove": 11, "fen": "FENSECRET2",
-         "player_move": "e4", "best_move": "d4"},
+        _mistake(11, fen_before="FENSECRET w - - 0 10"),
+        _mistake(12, fen_before="FENSECRET2 w - - 0 11"),
     ],
     "motif_examples": {"fork": _mistake(11), "pin": _mistake(13, move_number=31)},
 }
@@ -362,3 +360,14 @@ def test_priorities_one_number_and_actionable_title(db):
 def test_priorities_english_has_no_language_block(db):
     _, second = _prompts(db)
     assert "Language:" not in second["system"]
+
+
+def test_latest_old_row_with_removed_legacy_keys_still_loads(verified_user_client, db):
+    old = {**_mistake(11), "side_to_move": "White", "fullmove": 10, "fen": "x",
+           "player_move": "e4", "best_move": "d4", "date": ""}
+    _seed(db, _uid(verified_user_client), {"example_positions": [old], "priorities": [
+        {"title": "A", "why": "w", "action_key": "puzzles", "example_move_analysis_id": 11}]})
+    d = verified_user_client.get("/api/report/latest").json()
+    assert d["positions"]["11"]["move_san"] == "e4"
+    assert "fen" not in d["positions"]["11"]
+    assert d["priorities"][0]["example"]["move_analysis_id"] == 11

@@ -155,16 +155,6 @@ export interface MistakeOut {
   played_at: string | null;
 }
 
-/** MistakeOut plus legacy keys (removed in phase 17). */
-export interface ExamplePosition extends MistakeOut {
-  side_to_move: string | null;
-  fullmove: number;
-  fen: string;
-  player_move: string;
-  best_move: string;
-  date: string;
-}
-
 export interface PatternReport {
   opening_stats: OpeningNode[];
   worst_openings: OpeningNode[];
@@ -177,7 +167,7 @@ export interface PatternReport {
   black_stats: Record<string, number>;
   endgame_conversion_rate: number;
   blunder_by_move_bucket: Record<string, number>;
-  example_positions: ExamplePosition[];
+  example_positions: MistakeOut[];
   motif_examples: Record<string, MistakeOut>;
   games_analyzed: number;
 }
