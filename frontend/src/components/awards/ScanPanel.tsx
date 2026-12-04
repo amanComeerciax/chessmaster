@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "next-intl";
 import { AlertTriangle, Search, X } from "lucide-react";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { ScanResult } from "@/lib/awards/types";
@@ -32,6 +33,7 @@ export default function ScanPanel({
   onStart,
   onClear,
 }: ScanPanelProps) {
+  const locale = useLocale();
   const [draft, setDraft] = useState(username ?? "");
   const [formError, setFormError] = useState<string | null>(null);
   const isRunning = status === "queued" || status === "running";
@@ -112,7 +114,7 @@ export default function ScanPanel({
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-600 bg-ink-900/60 p-3 text-sm">
           <span className="text-gray-300">
             Scanned <span className="font-semibold text-white">{scan.username}</span> —{" "}
-            {scan.games_parsed.toLocaleString()} games
+            {scan.games_parsed.toLocaleString(locale)} games
             {scan.games_skipped > 0 && ` (${scan.games_skipped} skipped)`}
           </span>
           <button

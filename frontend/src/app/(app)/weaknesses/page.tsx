@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Target } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
 import type { PatternReport, GameFilters, MistakeOut } from "@/lib/types";
@@ -62,7 +63,7 @@ function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
-function toCardMistake(pos: MistakeOut): MistakeCardMistake {
+function toCardMistake(pos: MistakeOut, locale: string): MistakeCardMistake {
   const d = pos.played_at ? new Date(pos.played_at) : null;
   return {
     game_id: pos.game_id,
@@ -80,7 +81,7 @@ function toCardMistake(pos: MistakeOut): MistakeCardMistake {
     classification: pos.classification,
     player_color: pos.player_color === "black" ? "black" : "white",
     opponent: pos.opponent ?? undefined,
-    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+    date: fmtDate(d, locale),
   };
 }
 
@@ -106,6 +107,7 @@ function motifBoard(m: MistakeOut, ariaLabel: string) {
 
 export default function WeaknessesPage() {
   const t = useTranslations("weaknesses");
+  const locale = useLocale();
   const tn = useTranslations("nextStep");
   const tp = useTranslations("plain");
   const tm = useTranslations("motif");
@@ -273,7 +275,7 @@ export default function WeaknessesPage() {
                 {costly.map((pos) => (
                   <MistakeCard
                     key={`${pos.game_id}-${pos.move_number}-${pos.move_uci}`}
-                    mistake={toCardMistake(pos)}
+                    mistake={toCardMistake(pos, locale)}
                     compact
                   />
                 ))}

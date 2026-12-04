@@ -4,7 +4,8 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Chess, Square } from "chess.js";
 import { Puzzle as PuzzleIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { api } from "@/lib/api";
 import type { Puzzle, PuzzleStats } from "@/lib/types";
 import { MOTIF_ID } from "@/lib/verdict";
@@ -36,6 +37,7 @@ export default function PuzzlesPage() {
 
 function PuzzlesPageInner() {
   const t = useTranslations("puzzles");
+  const locale = useLocale();
   const tm = useTranslations("mistakeCard");
   const tp = useTranslations("plain");
   const tmo = useTranslations("motif");
@@ -347,7 +349,7 @@ function PuzzlesPageInner() {
                 {puzzle.played_at && (
                   <div>
                     <span className="text-gray-400 text-xs uppercase tracking-wider font-medium">{t("info.date")}</span>
-                    <p className="text-sm mt-0.5">{new Date(puzzle.played_at).toLocaleDateString()}</p>
+                    <p className="text-sm mt-0.5">{fmtDate(puzzle.played_at, locale) ?? ""}</p>
                   </div>
                 )}
 

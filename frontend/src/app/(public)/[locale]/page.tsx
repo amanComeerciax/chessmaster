@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { Crown, ArrowRight, Puzzle, History, NotebookText } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -31,7 +32,7 @@ export default function Home() {
   return <Dashboard />;
 }
 
-function toCardMistake(m: MistakeOut): MistakeCardMistake {
+function toCardMistake(m: MistakeOut, locale: string): MistakeCardMistake {
   const d = m.played_at ? new Date(m.played_at) : null;
   return {
     game_id: m.game_id,
@@ -49,7 +50,7 @@ function toCardMistake(m: MistakeOut): MistakeCardMistake {
     classification: m.classification,
     player_color: m.player_color === "black" ? "black" : "white",
     opponent: m.opponent ?? undefined,
-    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+    date: fmtDate(d, locale),
   };
 }
 
@@ -217,6 +218,7 @@ function TodaysFocus({ focus }: { focus: FocusOut }) {
 
 function MistakeOfWeek({ mistake, windowDays }: { mistake: MistakeOut; windowDays: 7 | 30 | null }) {
   const t = useTranslations("dashboard");
+  const locale = useLocale();
   return (
     <section className="space-y-3" data-testid="mistake-of-week">
       <div>
@@ -227,7 +229,7 @@ function MistakeOfWeek({ mistake, windowDays }: { mistake: MistakeOut; windowDay
           {windowDays === 30 ? t("mistakeCaption.month") : t("mistakeCaption.week")}
         </p>
       </div>
-      <MistakeCard mistake={toCardMistake(mistake)} />
+      <MistakeCard mistake={toCardMistake(mistake, locale)} />
     </section>
   );
 }

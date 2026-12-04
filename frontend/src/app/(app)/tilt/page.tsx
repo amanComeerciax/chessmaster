@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Flame } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
 import type { TiltReport, GameFilters, MistakeOut, SessionSummary, SessionGame, LossBucket } from "@/lib/types";
@@ -24,7 +25,7 @@ const BAR_AREA_PX = 120;
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-function toCardMistake(m: MistakeOut): MistakeCardMistake {
+function toCardMistake(m: MistakeOut, locale: string): MistakeCardMistake {
   const d = m.played_at ? new Date(m.played_at) : null;
   return {
     game_id: m.game_id,
@@ -42,7 +43,7 @@ function toCardMistake(m: MistakeOut): MistakeCardMistake {
     classification: m.classification,
     player_color: m.player_color === "black" ? "black" : "white",
     opponent: m.opponent ?? undefined,
-    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+    date: fmtDate(d, locale),
   };
 }
 
@@ -204,12 +205,13 @@ function LossChart({ buckets, stopAfter }: { buckets: LossBucket[]; stopAfter: n
 
 function SessionCard({ session }: { session: SessionSummary }) {
   const t = useTranslations("tilt");
+  const locale = useLocale();
   const [picked, setPicked] = useState<SessionGame | null>(null);
   const [showWorst, setShowWorst] = useState(false);
 
   const change = num(session.rating_change);
   const date = new Date(session.date);
-  const dateText = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
+  const dateText = fmtDate(date, locale) ?? "";
   const worst = session.worst_move ?? null;
 
   return (
@@ -281,7 +283,7 @@ function SessionCard({ session }: { session: SessionSummary }) {
           >
             {showWorst ? t("session.hideWorst") : t("session.showWorst")}
           </button>
-          {showWorst && <MistakeCard mistake={toCardMistake(worst)} compact />}
+          {showWorst && <MistakeCard mistake={toCardMistake(worst, locale)} compact />}
         </div>
       )}
     </div>
@@ -290,6 +292,7 @@ function SessionCard({ session }: { session: SessionSummary }) {
 
 function Streaks({ report }: { report: TiltReport }) {
   const t = useTranslations("tilt");
+  const locale = useLocale();
   const s = report.streaks;
   const byStreak = Object.entries(report.blunder_by_losing_streak ?? {});
   const drops = report.rating_drops ?? [];
@@ -332,7 +335,7 @@ function Streaks({ report }: { report: TiltReport }) {
                   <tbody>
                     {drops.map((d, i) => (
                       <tr key={i} className="border-t border-white/10">
-                        <td className="py-1 pr-3">{new Date(d.date).toLocaleDateString()}</td>
+                        <td className="py-1 pr-3">{fmtDate(d.date, locale) ?? ""}</td>
                         <td className="py-1 pr-3">
                           {t("streaks.dropRow", { games: num(d.games_in_session), losses: num(d.losses) })}
                         </td>

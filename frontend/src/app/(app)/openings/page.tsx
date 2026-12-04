@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { BookOpen } from "lucide-react";
 import { Chess } from "chess.js";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
 import type { OpeningNode, GameFilters, MistakeOut } from "@/lib/types";
@@ -47,7 +48,7 @@ function positionFen(moves: string[] | undefined): string {
   return chess.fen();
 }
 
-function toCardMistake(m: MistakeOut): MistakeCardMistake {
+function toCardMistake(m: MistakeOut, locale: string): MistakeCardMistake {
   const d = m.played_at ? new Date(m.played_at) : null;
   return {
     game_id: m.game_id,
@@ -65,12 +66,13 @@ function toCardMistake(m: MistakeOut): MistakeCardMistake {
     classification: m.classification,
     player_color: m.player_color === "black" ? "black" : "white",
     opponent: m.opponent ?? undefined,
-    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+    date: fmtDate(d, locale),
   };
 }
 
 export default function OpeningsPage() {
   const t = useTranslations("openings");
+  const locale = useLocale();
   const tn = useTranslations("nextStep");
   const tp = useTranslations("plain");
 
@@ -237,6 +239,7 @@ function OpeningCard({
   onToggle: () => void;
 }) {
   const t = useTranslations("openings");
+  const locale = useLocale();
   const games = num(row.games);
   const wins = num(row.wins);
   const draws = num(row.draws);
@@ -307,7 +310,7 @@ function OpeningCard({
           </button>
           {expanded && (
             <div id={`mistake-${key}`} className="mt-3">
-              <MistakeCard mistake={toCardMistake(row.first_mistake)} compact />
+              <MistakeCard mistake={toCardMistake(row.first_mistake, locale)} compact />
             </div>
           )}
         </div>
@@ -315,7 +318,7 @@ function OpeningCard({
 
       <ShowNumbers>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-white/75">
-          {numRow(t("numbers.games"), games.toLocaleString())}
+          {numRow(t("numbers.games"), games.toLocaleString(locale))}
           {numRow(t("numbers.score"), `${Math.round(openingScore(row) * 100)}%`)}
           {numRow(t("numbers.eco"), row.eco)}
           {row.avg_cpl !== null && row.avg_cpl !== undefined &&

@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
 import type { EndgameReport, GameFilters, MistakeOut } from "@/lib/types";
@@ -31,7 +32,7 @@ function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
-function toCardMistake(m: MistakeOut): MistakeCardMistake {
+function toCardMistake(m: MistakeOut, locale: string): MistakeCardMistake {
   const d = m.played_at ? new Date(m.played_at) : null;
   return {
     game_id: m.game_id,
@@ -49,12 +50,13 @@ function toCardMistake(m: MistakeOut): MistakeCardMistake {
     classification: m.classification,
     player_color: m.player_color === "black" ? "black" : "white",
     opponent: m.opponent ?? undefined,
-    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+    date: fmtDate(d, locale),
   };
 }
 
 export default function EndgamePage() {
   const t = useTranslations("endgame");
+  const locale = useLocale();
   const tn = useTranslations("nextStep");
   const tp = useTranslations("plain");
 
@@ -176,7 +178,7 @@ export default function EndgamePage() {
                       <p className="text-sm font-medium text-white/85">
                         {t("slipped.ahead", { amount: aheadAmount(num(g.entering_eval)) })}
                       </p>
-                      {g.key_mistake && <MistakeCard mistake={toCardMistake(g.key_mistake)} compact />}
+                      {g.key_mistake && <MistakeCard mistake={toCardMistake(g.key_mistake, locale)} compact />}
                       {g.fen && (
                         <Link
                           href={`/learn/coach?fen=${encodeURIComponent(g.fen)}&color=${color}`}
@@ -250,10 +252,10 @@ export default function EndgamePage() {
                       {cardTitle(c.id)}
                     </p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                      {numRow(t("types.numGames"), c.games.toLocaleString())}
-                      {numRow(t("types.numAhead"), c.hadAdvantage.toLocaleString())}
+                      {numRow(t("types.numGames"), c.games.toLocaleString(locale))}
+                      {numRow(t("types.numAhead"), c.hadAdvantage.toLocaleString(locale))}
                       {numRow(t("types.numLoss"), String(c.avgCpl))}
-                      {numRow(t("types.numBlunders"), c.blunders.toLocaleString())}
+                      {numRow(t("types.numBlunders"), c.blunders.toLocaleString(locale))}
                     </dl>
                   </div>
                 ))}

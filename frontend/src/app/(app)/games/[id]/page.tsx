@@ -2,7 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import Link from "next/link";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
@@ -171,6 +172,7 @@ export default function GameReviewPageWrapper() {
 
 function GameReviewPage() {
   const t = useTranslations("gameDetail");
+  const locale = useLocale();
   const params = useParams();
   const searchParams = useSearchParams();
   const moveParam = searchParams.get("move");
@@ -336,7 +338,7 @@ function GameReviewPage() {
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-white">{t("vs", { opponent: game.opponent_name })}</h1>
           <p className="mt-1 text-sm text-white/55">
-            {new Date(game.played_at).toLocaleDateString()} · {game.opening_name || game.opening_eco || t("unknownOpening")} · {game.time_class}
+            {fmtDate(game.played_at, locale) ?? ""} · {game.opening_name || game.opening_eco || t("unknownOpening")} · {game.time_class}
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap shrink-0">
