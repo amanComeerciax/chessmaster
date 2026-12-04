@@ -12,3 +12,17 @@ export function puzzlesHref({ motif, phase }: { motif?: string; phase?: string }
   const qs = params.toString();
   return qs ? `/puzzles?${qs}` : "/puzzles";
 }
+
+const KNOWN_PHASES = ["opening", "middlegame", "endgame"] as const;
+
+/** The phase most of these mistakes happened in, or null when nothing clearly leads (needs a strict majority). */
+export function dominantPhase(items: { game_phase?: string | null }[]): string | null {
+  const counts: Record<string, number> = {};
+  for (const it of items) {
+    if (it.game_phase && (KNOWN_PHASES as readonly string[]).includes(it.game_phase)) {
+      counts[it.game_phase] = (counts[it.game_phase] ?? 0) + 1;
+    }
+  }
+  const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] * 2 > items.length ? best[0] : null;
+}

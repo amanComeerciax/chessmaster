@@ -14,7 +14,7 @@ import MistakeCard, { type MistakeCardMistake } from "@/components/insight/Mista
 import LowData, { LOW_DATA } from "@/components/insight/LowData";
 import ShowNumbers from "@/components/insight/ShowNumbers";
 import type { NextStepProps } from "@/components/insight/NextStep";
-import { puzzlesHref } from "@/lib/nextStep";
+import { puzzlesHref, dominantPhase } from "@/lib/nextStep";
 import { cplGrade } from "@/lib/plain";
 import { clockHeadline, clockZones, fmtClock } from "@/lib/clockHeadline";
 import {
@@ -133,7 +133,12 @@ export default function TimeManagementPage() {
   switch (h.kind) {
     case "rush":
       answer = t("answer.rush", { rushed: h.rushed, total: h.total });
-      action = { label: tn("practise"), href: puzzlesHref() };
+      {
+        const phase = dominantPhase(rushed);
+        action = phase
+          ? { label: tn("practisePhase", { phase: tn(`phase.${phase}`) }), href: puzzlesHref({ phase }) }
+          : { label: tn("practise"), href: puzzlesHref() };
+      }
       break;
     case "runOut":
       answer =
