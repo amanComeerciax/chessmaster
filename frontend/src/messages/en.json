@@ -6,6 +6,17 @@
     "settings": "Settings",
     "logout": "Logout"
   },
+  "filters": {
+    "platformLabel": "Filter by platform",
+    "timeControlLabel": "Filter by time control",
+    "allPlatforms": "All platforms",
+    "allTimeControls": "All time controls",
+    "bullet": "Bullet",
+    "blitz": "Blitz",
+    "rapid": "Rapid",
+    "classical": "Classical",
+    "daily": "Daily"
+  },
   "language": {
     "label": "Language",
     "en": "English",

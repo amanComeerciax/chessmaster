@@ -6,6 +6,17 @@
     "settings": "सेटिंग्स",
     "logout": "लॉग आउट"
   },
+  "filters": {
+    "platformLabel": "प्लेटफ़ॉर्म के अनुसार छाँटें",
+    "timeControlLabel": "समय नियंत्रण के अनुसार छाँटें",
+    "allPlatforms": "सभी प्लेटफ़ॉर्म",
+    "allTimeControls": "सभी समय नियंत्रण",
+    "bullet": "बुलेट",
+    "blitz": "ब्लिट्ज़",
+    "rapid": "रैपिड",
+    "classical": "क्लासिकल",
+    "daily": "डेली"
+  },
   "language": {
     "label": "भाषा",
     "en": "English",

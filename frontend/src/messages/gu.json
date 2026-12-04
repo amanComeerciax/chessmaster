@@ -6,6 +6,17 @@
     "settings": "સેટિંગ્સ",
     "logout": "લૉગ આઉટ"
   },
+  "filters": {
+    "platformLabel": "પ્લેટફોર્મ પ્રમાણે ગાળો",
+    "timeControlLabel": "સમય નિયંત્રણ પ્રમાણે ગાળો",
+    "allPlatforms": "બધા પ્લેટફોર્મ",
+    "allTimeControls": "બધા સમય નિયંત્રણ",
+    "bullet": "બુલેટ",
+    "blitz": "બ્લિટ્ઝ",
+    "rapid": "રેપિડ",
+    "classical": "ક્લાસિકલ",
+    "daily": "ડેઇલી"
+  },
   "language": {
     "label": "ભાષા",
     "en": "English",
