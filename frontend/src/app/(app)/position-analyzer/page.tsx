@@ -23,7 +23,7 @@ import { coachReport, findThreats, ruleForMove } from "@/lib/coach";
 import PageAnswer from "@/components/insight/PageAnswer";
 import ShowNumbers from "@/components/insight/ShowNumbers";
 import { describeMove, moveSentence, type MoveDescription, type PieceId } from "@/lib/moveWords";
-import { api } from "@/lib/api";
+import { api, AuthError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { PositionAccess } from "@/lib/types";
 
@@ -70,7 +70,12 @@ export default function PositionAnalyzerPage() {
       const a = await api.getPositionAccess();
       setAccess(a);
       setStage(a.allowed ? "upload" : "locked");
-    } catch {
+    } catch (e) {
+      if (e instanceof AuthError) {
+        // Session expired: re-check who we are; the app guard sends us to sign in.
+        void refresh();
+        return;
+      }
       setAccess({ allowed: false, reason: "locked" });
       setStage("locked");
     }
@@ -89,7 +94,18 @@ export default function PositionAnalyzerPage() {
       setNotes(result.notes || null);
       setStage("confirm");
     } catch (e) {
+      if (e instanceof AuthError) {
+        void refresh();
+        return;
+      }
       const status = (e as { status?: number } | null)?.status;
+      if (status === 402) {
+        // Premium ran out (or never applied): refresh access and show the locked screen.
+        setError(t("errors.premiumExpired"));
+        await refresh();
+        await loadAccess();
+        return;
+      }
       if (status === 413) setError(t("errors.tooLarge"));
       else if (status === 422) setError(t("errors.read"));
       // A rejected own key comes back as a 5xx too, so point at it as well.
