@@ -383,6 +383,8 @@
   "capablanca": {
     "eyebrow": "Strategy · The Capablanca method",
     "title": "Play like Capablanca",
+    "guidedCoachTitle": "Your coach",
+    "guidedTry": "Try {san}",
     "intro": "José Raúl Capablanca won by <b>radical simplicity</b>. He avoided opening theory, disliked long calculation, and almost never blundered. His secret was a small set of positional rules, applied consistently — build a position where all your pieces are active and your opponent's are passive, and the tactics appear on their own. Here is that whole system, for improving players.",
     "chaptersHeading": "Work through it, with interactive boards",
     "chaptersIntro": "Each phase is a chapter you can step through move by move on a live board.",

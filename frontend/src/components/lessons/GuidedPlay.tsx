@@ -318,7 +318,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
       <div className="lg:col-span-2">
         <div className="surface-card p-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-semibold text-white">Your coach</h3>
+            <h3 className="font-display text-lg font-semibold text-white">{tc("guidedCoachTitle")}</h3>
             {report && (
               <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-xs capitalize text-gray-400">
                 {report.phase}
@@ -354,7 +354,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
               {hint ? (
                 <div className="mt-4 rounded-lg border border-green-700/40 bg-green-500/10 p-3">
                   <p className="text-sm font-semibold text-green-300">
-                    Try {hint.san}
+                    {tc("guidedTry", { san: hint.san })}
                     {hint.ruleId && (
                       <span className="ml-1 font-normal text-green-400/80">— {hint.ruleId}: {tc(`rules.${hint.ruleId}.title`)}</span>
                     )}
