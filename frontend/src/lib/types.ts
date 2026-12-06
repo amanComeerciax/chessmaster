@@ -389,6 +389,8 @@ export interface OpponentOpening {
   losses: number;
   draws: number;
   frequency_pct: number;
+  /** All games of the opponent as this colour (the denominator of frequency_pct). */
+  total_games?: number;
   sample_moves_san?: string[];
   your_record?: YourRecord;
 }

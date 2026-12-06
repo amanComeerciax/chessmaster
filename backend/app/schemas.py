@@ -349,6 +349,7 @@ class OpponentOpening(BaseModel):
     losses: int
     draws: int
     frequency_pct: float
+    total_games: int = 0
     sample_moves_san: list[str] = []
     your_record: YourRecord = YourRecord()
 

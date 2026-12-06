@@ -1840,7 +1840,7 @@
       "black": "When they play Black",
       "none": "We have no games to show for this colour yet.",
       "boardAria": "Position after the usual first moves of {name}",
-      "frequency": "They play this in {n} of 10 games",
+      "frequency": "They play this in {n} of their {total, plural, one {# game} other {# games}}",
       "rarely": "They rarely play this",
       "yourRecord": "You have won {won}, drawn {drawn} and lost {lost} against it",
       "yourRecordNone": "You have not played against it yet"
