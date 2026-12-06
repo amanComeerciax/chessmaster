@@ -876,7 +876,16 @@
     "badgesWhyHeading": "Why we can't track badges",
     "cheersWhyHeading": "Why we can't track cheers",
     "medalsWhyHeading": "Why we can't track medals",
-    "howToEarnHeading": "How to earn them anyway"
+    "howToEarnHeading": "How to earn them anyway",
+    "scanUsernameLabel": "Chess.com username",
+    "scanFormatError": "Enter a valid Chess.com username (3–25 letters, numbers, - or _).",
+    "scanProgress": "Scanning games — {done}/{total} months",
+    "scanFetching": "Fetching your game archives from Chess.com…",
+    "scanSlowNote": "This can take up to a minute for accounts with a lot of history — no need to reload.",
+    "scanClear": "Clear",
+    "scanDonePrefix": "Scanned",
+    "scanDoneGames": "{count, plural, one {# game} other {# games}}",
+    "scanSkipped": "({skipped} skipped)"
   },
   "plain": {
     "basedOn": "based on {count, plural, one {# game} other {# games}}",

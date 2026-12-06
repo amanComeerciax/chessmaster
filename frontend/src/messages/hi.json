@@ -876,7 +876,16 @@
     "badgesWhyHeading": "हम बैज ट्रैक क्यों नहीं कर सकते",
     "cheersWhyHeading": "हम चियर्स ट्रैक क्यों नहीं कर सकते",
     "medalsWhyHeading": "हम पदक ट्रैक क्यों नहीं कर सकते",
-    "howToEarnHeading": "फिर भी इन्हें कैसे अर्जित करें"
+    "howToEarnHeading": "फिर भी इन्हें कैसे अर्जित करें",
+    "scanUsernameLabel": "Chess.com यूज़रनेम",
+    "scanFormatError": "मान्य Chess.com यूज़रनेम दर्ज करें (3–25 अक्षर, अंक, - या _)।",
+    "scanProgress": "गेम स्कैन हो रहे हैं — {done}/{total} महीने",
+    "scanFetching": "Chess.com से आपके गेम संग्रह लाए जा रहे हैं…",
+    "scanSlowNote": "ज़्यादा इतिहास वाले खातों में एक मिनट तक लग सकता है — पेज रीलोड करने की ज़रूरत नहीं।",
+    "scanClear": "हटाएँ",
+    "scanDonePrefix": "स्कैन पूरा:",
+    "scanDoneGames": "{count, plural, one {# गेम} other {# गेम}}",
+    "scanSkipped": "({skipped} छोड़े गए)"
   },
   "plain": {
     "basedOn": "{count, plural, one {# खेल} other {# खेलों}} के आधार पर",
