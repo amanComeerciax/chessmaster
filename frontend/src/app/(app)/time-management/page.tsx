@@ -375,6 +375,7 @@ export default function TimeManagementPage() {
                 <MistakeCard
                   key={`${m.game_id}-${m.move_number}-${m.move_uci}`}
                   mistake={toCardMistake(m, locale)}
+                  headline={t("save.headline")}
                   context={t("save.took", { seconds: Math.round(num(m.time_spent)) })}
                   compact
                 />

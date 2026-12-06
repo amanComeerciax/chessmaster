@@ -1337,6 +1337,7 @@
       "title": "Time you could save",
       "bodyMinutes": "{minutes, plural, one {You spent over # minute on opening moves that turned out fine. Time like that is better kept for later in the game.} other {You spent over # minutes on opening moves that turned out fine. Time like that is better kept for later in the game.}}",
       "bodySeconds": "You spent over {seconds} seconds on opening moves that turned out fine. Time like that is better kept for later in the game.",
+      "headline": "A fine move, but it took a lot of your time.",
       "took": "{seconds, plural, one {Took # second} other {Took # seconds}}"
     },
     "byControl": {

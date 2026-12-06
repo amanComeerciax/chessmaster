@@ -39,6 +39,8 @@ export interface MistakeCardProps {
   compact?: boolean;
   /** Hide the "See it in the game" link (when the card is already inside that game's page). */
   hideGameLink?: boolean;
+  /** Replaces the move-quality verdict (and its extras) with a caller line, e.g. for time-spent cards. */
+  headline?: string;
 }
 
 // Verdict keys whose message is an ICU select on the raw piece id (grammar
@@ -114,6 +116,7 @@ export default function MistakeCard({
   onNext,
   compact = false,
   hideGameLink = false,
+  headline,
 }: MistakeCardProps) {
   const t = useTranslations("mistakeCard");
   const tc = useTranslations("plain");
@@ -145,12 +148,12 @@ export default function MistakeCard({
   const [typed, setTyped] = useState("");
   const [illegal, setIllegal] = useState(false);
 
-  const primary = v ? vText(v.primaryKey, v.primaryParams) : "";
-  const secondary = v?.secondaryKey ? vText(v.secondaryKey, v.secondaryParams) : "";
+  const primary = headline ?? (v ? vText(v.primaryKey, v.primaryParams) : "");
+  const secondary = !headline && v?.secondaryKey ? vText(v.secondaryKey, v.secondaryParams) : "";
   const motifId =
     typeof v?.primaryParams.motif === "string" ? (v.primaryParams.motif as string) : null;
-  const motifExplain = motifId && tm.has(`${motifId}.explain`) ? tm(`${motifId}.explain`) : "";
-  const showChip = !!v && v.isSlip;
+  const motifExplain = !headline && motifId && tm.has(`${motifId}.explain`) ? tm(`${motifId}.explain`) : "";
+  const showChip = !headline && !!v && v.isSlip;
 
   const numbers = (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-white/75">

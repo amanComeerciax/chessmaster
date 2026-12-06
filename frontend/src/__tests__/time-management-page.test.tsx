@@ -159,6 +159,8 @@ describe("TimeManagementPage", () => {
     await screen.findByTestId("save-section");
     expect(screen.getByTestId("save-section")).toHaveTextContent("Took 48 seconds");
     expect(screen.getByTestId("save-section")).toHaveTextContent("over 45 seconds");
+    expect(screen.getByTestId("save-section")).toHaveTextContent("A fine move, but it took a lot of your time.");
+    expect(screen.getByTestId("save-section")).not.toHaveTextContent(/^Fine\.|\bFine\./);
   });
 
   it("hides the save section when there is nothing slow", async () => {
