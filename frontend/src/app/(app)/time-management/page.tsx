@@ -261,7 +261,7 @@ export default function TimeManagementPage() {
         </section>
 
         {/* When the clock is low */}
-        {zoneTiles.length > 0 && (
+        {!thin && zoneTiles.length > 0 && (
           <section id="clock-zones" className="scroll-mt-20 space-y-3">
             <div>
               <h2 className="text-lg font-semibold text-white">{t("zones.title")}</h2>
@@ -296,7 +296,7 @@ export default function TimeManagementPage() {
         )}
 
         {/* Where your time goes */}
-        {series.length > 0 && (
+        {!thin && series.length > 0 && (
           <section className="space-y-3">
             <div>
               <h2 className="text-lg font-semibold text-white">{t("pace.title")}</h2>
@@ -385,7 +385,7 @@ export default function TimeManagementPage() {
         )}
 
         {/* By time control */}
-        {classes.length > 0 && (
+        {!thin && classes.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-white">{t("byControl.title")}</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

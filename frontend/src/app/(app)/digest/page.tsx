@@ -264,6 +264,9 @@ export default function DigestPage() {
     timer.current = setTimeout(() => setCopyState("idle"), 2500);
   }
 
+  // Accuracy and big-mistake rates from fewer analysed games than the LowData minimum mean nothing.
+  const thinAnalysis = num(a.analyzed_games) < ANALYZED_MIN;
+
   const wld = (o: { wins: number; draws: number; losses: number }) =>
     t("openings.result", { wins: num(o.wins), draws: num(o.draws), losses: num(o.losses) });
 
@@ -294,6 +297,7 @@ export default function DigestPage() {
               value={<span className="font-mono text-3xl font-bold text-white">{num(s.wins)}</span>}
               basis={tp("basedOn", { count: total })}
             />
+            {!thinAnalysis && (
             <Tile
               testId="tile-accuracy"
               label={t("vsLast.accuracy")}
@@ -301,6 +305,8 @@ export default function DigestPage() {
               words={tileWords("accuracy", h.tiles.accuracy, imp?.accuracy_change)}
               value={<AccuracyBadge value={a.accuracy} source="chessint" size="lg" basedOn={a.accuracy === null ? undefined : num(a.accuracy_games)} />}
             />
+            )}
+            {!thinAnalysis && (
             <Tile
               testId="tile-bigmistakes"
               label={t("vsLast.bigMistakes")}
@@ -315,6 +321,7 @@ export default function DigestPage() {
               }
               basis={bmpg === null ? undefined : tp("basedOn", { count: num(a.analyzed_games) })}
             />
+            )}
           </div>
         </section>
 

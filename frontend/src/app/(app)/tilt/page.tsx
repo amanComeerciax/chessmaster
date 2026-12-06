@@ -135,7 +135,7 @@ export default function TiltPage() {
       <div className="space-y-8">
         <PageAnswer question={t("question")} answer={answer} tone={h.tone} action={action} />
 
-        {analyzed > 0 && <LossChart buckets={buckets} stopAfter={h.kind === "stop" ? h.stopAfter : null} />}
+        {analyzed >= LOW_DATA.patterns && <LossChart buckets={buckets} stopAfter={h.kind === "stop" ? h.stopAfter : null} />}
 
         {/* Roughest sessions */}
         <section className="space-y-3" data-testid="sessions-section">

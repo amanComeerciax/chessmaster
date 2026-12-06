@@ -210,6 +210,8 @@ export default function RatingPredictorPage() {
   // ---- chart ----
   const rows = chartRows(outlook);
   const showChart = outlook.history.length >= 2;
+  // Three "not enough" cards add nothing while the forecast itself is withheld.
+  const hidePhases = !hasForecast && PHASES.every((ph) => trendFor(ph) === "not_enough");
   const withProjection = hasForecast && outlook.projection.length > 0;
   const last = outlook.projection[outlook.projection.length - 1];
   const chartSummary = withProjection && last
@@ -354,6 +356,7 @@ export default function RatingPredictorPage() {
         </section>
       )}
 
+      {hidePhases ? null : (
       <section data-testid="phase-section" className="space-y-3">
         <h2 className="text-base font-semibold text-white">{t("trend.title")}</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -379,6 +382,7 @@ export default function RatingPredictorPage() {
           })}
         </div>
       </section>
+      )}
 
       <ShowNumbers>
         <div className="surface-card space-y-4 rounded-2xl p-5" data-testid="numbers">

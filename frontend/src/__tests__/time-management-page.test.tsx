@@ -188,7 +188,7 @@ describe("TimeManagementPage", () => {
     expect(visibleText()).not.toMatch(/CPL/);
   });
 
-  it("thin data: low-data card, no headline, sections still render", async () => {
+  it("thin data: low-data card, no headline, keeps concrete moves, hides rates", async () => {
     (api.getTimeManagement as jest.Mock).mockResolvedValue(
       fixture({ games_with_clock_data: 4, rushed_share: { rushed: 0, total: 0 } }),
     );
@@ -196,6 +196,8 @@ describe("TimeManagementPage", () => {
     expect(await screen.findByTestId("low-data-partial")).toBeInTheDocument();
     expect(screen.queryByText("Am I using my clock well?")).not.toBeInTheDocument();
     expect(screen.getByTestId("rushed-section")).toBeInTheDocument();
+    expect(screen.queryByTestId("zone-tile-plenty")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("control-card-rapid")).not.toBeInTheDocument();
   });
 
   it("fine headline when nothing stands out", async () => {

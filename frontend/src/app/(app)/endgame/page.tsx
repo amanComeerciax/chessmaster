@@ -89,6 +89,7 @@ export default function EndgamePage() {
     );
 
   const endgames = num(report.overall.games_with_endgame);
+  const thin = endgames < LOW_DATA.patterns;
 
   // ---- headline ----
   const h = endgameHeadline(report.conversion);
@@ -207,7 +208,7 @@ export default function EndgamePage() {
         </section>
 
         {/* By type */}
-        {cards.length > 0 && (
+        {!thin && cards.length > 0 && (
           <section className="space-y-3" data-testid="types-section">
             <div>
               <h2 className="text-lg font-semibold text-white">{t("types.title")}</h2>
