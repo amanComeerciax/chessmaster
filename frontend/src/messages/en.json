@@ -951,6 +951,34 @@
     "queen": "queen",
     "king": "king"
   },
+  "coach": {
+    "threat": {
+      "check": "Your king is in check — you must deal with it first.",
+      "attacked": "Your {piece} on {square} is attacked — deal with it.",
+      "attackedUndefended": "Your {piece} on {square} is attacked and undefended — deal with it."
+    },
+    "suggest": {
+      "undeveloped": "Your {piece} on {square} hasn't developed yet — bring it into the game.",
+      "littleScope": "Your {piece} on {square} has little scope — find it a better square.",
+      "intruders": "{count, plural, one {Enemy piece on your half ({list}) — trade it off, chase it back, or blockade it.} other {Enemy pieces on your half ({list}) — trade them off, chase them back, or blockade them.}}"
+    },
+    "answer": {
+      "noThreat": "Nothing immediate — you're safe to improve your position.",
+      "allActive": "Every piece is reasonably active. Look for a plan instead.",
+      "halfClear": "Your half is clear."
+    },
+    "why": {
+      "castle": "Getting your king to safety.",
+      "develop": "Developing your {piece} into the game.",
+      "threatMove": "A move that hits something and forces a reply.",
+      "keepDeveloping": "Keep developing before you commit to a plan.",
+      "kingCentre": "Marching your king toward the centre.",
+      "winMaterial": "Winning material — a step closer to promoting.",
+      "passedPawns": "Improving your rook/king around the passed pawns.",
+      "answerThreat": "Answering a threat / winning material.",
+      "improve": "Improving your {piece} before making a plan."
+    }
+  },
   "motif": {
     "fork": {
       "name": "fork",

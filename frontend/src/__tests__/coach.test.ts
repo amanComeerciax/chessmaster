@@ -35,7 +35,7 @@ describe("findThreats", () => {
     // Black rook on e8 checks the white king on e1 down the open e-file.
     const chess = new Chess("4r1k1/8/8/8/8/8/8/4K3 w - - 0 1");
     const threats = findThreats(chess);
-    expect(threats.some((t) => /check/i.test(t.text))).toBe(true);
+    expect(threats.some((t) => t.msg.key === "threat.check")).toBe(true);
   });
 });
 
@@ -44,7 +44,7 @@ describe("leastActivePiece", () => {
     const s = leastActivePiece(new Chess(START));
     expect(s).not.toBeNull();
     expect(["b1", "g1", "c1", "f1"]).toContain(s!.square);
-    expect(s!.text).toMatch(/develop/i);
+    expect(s!.msg.key).toBe("suggest.undeveloped");
   });
 });
 
@@ -53,7 +53,7 @@ describe("enemiesOnMyHalf", () => {
     const chess = new Chess("4k3/8/8/8/4n3/8/8/4K3 w - - 0 1");
     const s = enemiesOnMyHalf(chess);
     expect(s).not.toBeNull();
-    expect(s!.text).toMatch(/e4/);
+    expect(s!.msg).toEqual({ key: "suggest.intruders", params: { count: 1, list: "e4" } });
   });
 
   it("returns nothing when the half is clear", () => {
@@ -69,6 +69,8 @@ describe("coachReport", () => {
     expect(r.rules.length).toBeGreaterThan(0);
     // No threats at the start → first question is 'ok'.
     expect(r.questions[0].ok).toBe(true);
+    expect(r.questions.map((q) => q.id)).toEqual(["q1", "q2", "q3"]);
+    expect(r.questions[0].answer).toEqual([{ key: "answer.noThreat" }]);
   });
 });
 
@@ -78,6 +80,7 @@ describe("ruleForMove", () => {
     const tag = ruleForMove(chess, "g1f3");
     expect(tag).not.toBeNull();
     expect(tag!.rule.id).toBe("O-1");
+    expect(tag!.why).toEqual({ key: "why.develop", params: { piece: "knight" } });
   });
 
   it("tags castling as O-4", () => {
@@ -85,5 +88,21 @@ describe("ruleForMove", () => {
     const chess = new Chess("rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1");
     const tag = ruleForMove(chess, "e1g1");
     expect(tag!.rule.id).toBe("O-4");
+  });
+});
+
+describe("coach messages", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const en = require("@/messages/en.json").coach;
+  const keys = (o: Record<string, unknown>, pre = ""): string[] =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === "object" ? keys(v as Record<string, unknown>, `${pre}${k}.`) : [`${pre}${k}`],
+    );
+  it("every locale has the same coach keys", () => {
+    for (const l of ["hi", "gu"]) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const c = require(`@/messages/${l}.json`).coach;
+      expect(keys(c).sort()).toEqual(keys(en).sort());
+    }
   });
 });

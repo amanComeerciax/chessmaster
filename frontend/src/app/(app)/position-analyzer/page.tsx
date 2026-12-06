@@ -19,7 +19,8 @@ import TeachingBoard from "@/components/TeachingBoard";
 import { ARROW_TONES } from "@/lib/boardTheme";
 import { Engine } from "@/lib/engine";
 import { freeMove, setSquare } from "@/lib/teaching";
-import { coachReport, findThreats, ruleForMove } from "@/lib/coach";
+import { coachReport, findThreats, ruleForMove, type CoachMsg } from "@/lib/coach";
+import { useCoachText } from "@/lib/useCoachText";
 import PageAnswer from "@/components/insight/PageAnswer";
 import ShowNumbers from "@/components/insight/ShowNumbers";
 import { describeMove, moveSentence, type MoveDescription, type PieceId } from "@/lib/moveWords";
@@ -303,6 +304,8 @@ function ConfirmAndAnalyze({
   const t = useTranslations("positionAnalyzer");
   const tp = useTranslations("pieces");
   const tPhase = useTranslations("nextStep.phase");
+  const tc = useTranslations("capablanca");
+  const coachText = useCoachText();
   const [fen, setFen] = useState(initialFen);
   const [confirmed, setConfirmed] = useState(false);
   // FEN piece char ("Q", "n", ...) to stamp onto the next clicked square, or
@@ -313,8 +316,8 @@ function ConfirmAndAnalyze({
   const [best, setBest] = useState<{
     desc: MoveDescription;
     uci: string;
-    ruleTitle: string;
-    why: string;
+    ruleId: string;
+    why: CoachMsg | null;
   } | null>(null);
   const [gameOver, setGameOver] = useState<"mate" | "draw" | null>(null);
   const [noMove, setNoMove] = useState(false);
@@ -385,8 +388,8 @@ function ConfirmAndAnalyze({
           setBest({
             desc,
             uci: bestMoveUci,
-            ruleTitle: tag?.rule.title ?? "",
-            why: tag?.why ?? "",
+            ruleId: tag?.rule.id ?? "",
+            why: tag?.why ?? null,
           });
         } else {
           setNoMove(true);
@@ -523,15 +526,15 @@ function ConfirmAndAnalyze({
                 </p>
               )}
 
-              {best && (best.ruleTitle || best.why) && (
+              {best && (best.ruleId || best.why) && (
                 <div className="mt-4 rounded-lg border border-green-700/40 bg-green-500/10 p-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-green-300/80">
                     {t("result.reasonTitle")}
                   </p>
-                  {best.ruleTitle && (
-                    <p className="mt-1 text-sm font-semibold text-green-300">{best.ruleTitle}</p>
+                  {best.ruleId && (
+                    <p className="mt-1 text-sm font-semibold text-green-300">{tc(`rules.${best.ruleId}.title`)}</p>
                   )}
-                  {best.why && <p className="mt-1 text-sm text-gray-300">{best.why}</p>}
+                  {best.why && <p className="mt-1 text-sm text-gray-300">{coachText(best.why)}</p>}
                 </div>
               )}
 
@@ -555,9 +558,9 @@ function ConfirmAndAnalyze({
                         ) : (
                           <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
                         )}
-                        {i + 1}. {q.q}
+                        {i + 1}. {tc(`${q.id}.q`)}
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-gray-400">{q.answer}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-gray-400">{q.answer.map(coachText).join(" ")}</p>
                     </li>
                   ))}
                 </ol>

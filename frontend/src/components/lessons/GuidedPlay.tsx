@@ -7,11 +7,13 @@ import { Lightbulb, Check, AlertTriangle } from "lucide-react";
 import { Engine } from "@/lib/engine";
 import { OPENINGS, getOpening } from "@/lib/openings";
 import { BOT_LEVELS, botMove } from "@/lib/bot";
-import { coachReport, findThreats, ruleForMove } from "@/lib/coach";
+import { useTranslations } from "next-intl";
+import { coachReport, findThreats, ruleForMove, type CoachMsg } from "@/lib/coach";
+import { useCoachText } from "@/lib/useCoachText";
 import { darkSquareStyle, lightSquareStyle } from "@/lib/boardTheme";
 
 type Side = "white" | "black";
-type Hint = { san: string; ruleId: string; ruleTitle: string; why: string; from: string; to: string };
+type Hint = { san: string; ruleId: string; why: CoachMsg | null; from: string; to: string };
 
 /** A usable FEN, or null (missing/invalid) so callers fall back to the opening picker. */
 export function validStartFen(fen: string | null | undefined): string | null {
@@ -31,6 +33,8 @@ type GuidedPlayProps = {
 };
 
 export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = {}) {
+  const tc = useTranslations("capablanca");
+  const coachText = useCoachText();
   const customFen = useMemo(() => validStartFen(startFen), [startFen]);
   const [started, setStarted] = useState(false);
   const [side, setSide] = useState<Side>(playerColor === "black" ? "black" : "white");
@@ -153,8 +157,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
         setHint({
           san: mv?.san ?? bestMoveUci,
           ruleId: tag?.rule.id ?? "",
-          ruleTitle: tag?.rule.title ?? "",
-          why: tag?.why ?? "",
+          why: tag?.why ?? null,
           from,
           to,
         });
@@ -341,9 +344,9 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
                       ) : (
                         <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
                       )}
-                      {i + 1}. {q.q}
+                      {i + 1}. {tc(`${q.id}.q`)}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-gray-400">{q.answer}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-400">{q.answer.map(coachText).join(" ")}</p>
                   </li>
                 ))}
               </ol>
@@ -353,10 +356,10 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
                   <p className="text-sm font-semibold text-green-300">
                     Try {hint.san}
                     {hint.ruleId && (
-                      <span className="ml-1 font-normal text-green-400/80">— {hint.ruleId}: {hint.ruleTitle}</span>
+                      <span className="ml-1 font-normal text-green-400/80">— {hint.ruleId}: {tc(`rules.${hint.ruleId}.title`)}</span>
                     )}
                   </p>
-                  {hint.why && <p className="mt-1 text-xs text-gray-400">{hint.why}</p>}
+                  {hint.why && <p className="mt-1 text-xs text-gray-400">{coachText(hint.why)}</p>}
                 </div>
               ) : (
                 <p className="mt-4 text-xs text-gray-500">
