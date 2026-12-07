@@ -981,7 +981,7 @@
     "medalsHelpLink": "Official Chess.com help: What are medals on Chess.com?",
     "hubBlurbAchievements": "One-off milestones — mate with a knight, win flawlessly, and more.",
     "hubBlurbBooks": "Unlock opening books by playing their openings. Chess.com doesn't publish exact counts.",
-    "hubBlurbPassports": "Play an opponent from every country on the ISO-3166 list.",
+    "hubBlurbPassports": "Play an opponent from each country. Chess.com publishes no official list, so we track the ISO-3166 list as an approximate target.",
     "hubBlurbBadges": "Sent by opponents after a game. Not exposed by any public API.",
     "hubBlurbCheers": "Sent player-to-player, outside of games.",
     "hubBlurbMedals": "Tournament placement. Chess.com uses custom art, not a fixed catalog.",
