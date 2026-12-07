@@ -2,6 +2,7 @@
 
 import { Link } from "@/i18n/navigation";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import ScanPanel from "./ScanPanel";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Section } from "@/components/ui/page-kit";
@@ -10,45 +11,45 @@ import { readManual } from "@/lib/awards/manual";
 import { getAllAwards, getCatalog, type AwardCategory } from "@/lib/awards/catalog";
 import { evaluate } from "@/lib/awards/evaluate";
 
-const TRACKED_CATEGORIES: { key: AwardCategory; href: string; title: string; blurb: string }[] = [
+const TRACKED_CATEGORIES: { key: AwardCategory; href: string; titleKey: string; blurbKey: string }[] = [
   {
     key: "achievements",
     href: "/awards/achievements",
-    title: "Achievements",
-    blurb: "One-off milestones — mate with a knight, win flawlessly, and more.",
+    titleKey: "achievementsLabel",
+    blurbKey: "hubBlurbAchievements",
   },
   {
     key: "books",
     href: "/awards/books",
-    title: "Books",
-    blurb: "Unlock every opening book by playing that opening at least once.",
+    titleKey: "booksLabel",
+    blurbKey: "hubBlurbBooks",
   },
   {
     key: "passports",
     href: "/awards/passports",
-    title: "Passports",
-    blurb: "Play an opponent from every country on the ISO-3166 list.",
+    titleKey: "passportsLabel",
+    blurbKey: "hubBlurbPassports",
   },
 ];
 
-const STUB_CATEGORIES: { key: string; href: string; title: string; blurb: string }[] = [
+const STUB_CATEGORIES: { key: string; href: string; titleKey: string; blurbKey: string }[] = [
   {
     key: "badges",
     href: "/awards/badges",
-    title: "Badges",
-    blurb: "Sent by opponents after a game. Not exposed by any public API.",
+    titleKey: "badgesLabel",
+    blurbKey: "hubBlurbBadges",
   },
   {
     key: "cheers",
     href: "/awards/cheers",
-    title: "Cheers",
-    blurb: "Sent player-to-player, outside of games.",
+    titleKey: "cheersLabel",
+    blurbKey: "hubBlurbCheers",
   },
   {
     key: "medals",
     href: "/awards/medals",
-    title: "Medals",
-    blurb: "Tournament placement. Chess.com uses custom art, not a fixed catalog.",
+    titleKey: "medalsLabel",
+    blurbKey: "hubBlurbMedals",
   },
 ];
 
@@ -58,6 +59,7 @@ const STUB_CATEGORIES: { key: string; href: string; title: string; blurb: string
  * in sync off a single source of truth.
  */
 export default function AwardsHub() {
+  const t = useTranslations("awards");
   const { scan, username, status, progress, error, start, clear } = useScan();
   const [manual] = useState(() => readManual());
 
@@ -95,7 +97,7 @@ export default function AwardsHub() {
         <div className="surface-card mt-6 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-semibold text-white">
-              Overall progress for {scan.username}
+              {t("hubOverallFor", { username: scan.username })}
             </p>
             <span className="font-mono text-sm text-accent-300">
               {overallEarned}/{all.length}
@@ -107,20 +109,20 @@ export default function AwardsHub() {
         </div>
       )}
 
-      <Section title="Tracked" className="mt-10">
+      <Section title={t("hubTrackedTitle")} className="mt-10">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {TRACKED_CATEGORIES.map((c) => {
             const counts = perCategory[c.key];
             return (
               <Link key={c.key} href={c.href} className="surface-card block p-6 card-hover">
-                <h3 className="font-display text-lg font-semibold text-white">{c.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-400">{c.blurb}</p>
+                <h3 className="font-display text-lg font-semibold text-white">{t(c.titleKey)}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-gray-400">{t(c.blurbKey)}</p>
                 {counts && (
                   <div className="mt-4">
                     <ProgressBar
                       value={counts.earned}
                       max={counts.total}
-                      label={scan ? `${counts.earned}/${counts.total} earned` : `${counts.total} total`}
+                      label={scan ? t("hubCatEarned", { earned: counts.earned, total: counts.total }) : t("hubCatTotal", { total: counts.total })}
                     />
                   </div>
                 )}
@@ -131,15 +133,15 @@ export default function AwardsHub() {
       </Section>
 
       <Section
-        title="Explained, not tracked"
-        description="Chess.com does not expose these through any public API or on public profile pages, so we do not pretend to detect them. Each page explains why, and how to earn them anyway."
+        title={t("hubStubTitle")}
+        description={t("hubStubDesc")}
         className="mt-10"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {STUB_CATEGORIES.map((c) => (
             <Link key={c.key} href={c.href} className="surface-card block p-6 card-hover">
-              <h3 className="font-display text-lg font-semibold text-white">{c.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-gray-400">{c.blurb}</p>
+              <h3 className="font-display text-lg font-semibold text-white">{t(c.titleKey)}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-gray-400">{t(c.blurbKey)}</p>
             </Link>
           ))}
         </div>
