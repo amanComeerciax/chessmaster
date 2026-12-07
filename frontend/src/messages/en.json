@@ -383,7 +383,11 @@
     "boardTurn": "Turn 90°",
     "boardShowLabels": "Show labels",
     "boardHideLabels": "Hide labels",
-    "boardReset": "Reset"
+    "boardReset": "Reset",
+    "coachPageMetaTitle": "Play Chess with a Coach — Guided Practice",
+    "coachPageMetaDescription": "Play a chess bot at a fixed rating (300–1900) while a coach runs Capablanca's three-question loop every move and suggests sound, principle-based moves. Choose your side, opening, and difficulty.",
+    "coachPageTitle": "Play a game, guided every move",
+    "coachPageIntro": "Choose a side, a familiar opening, and how strong the bot should be. As you play, your coach runs <link>Capablanca’s three questions</link> every move — what did they threaten, which piece is idle, who’s in your half — and can hand you a sound move with the rule behind it."
   },
   "capablanca": {
     "eyebrow": "Strategy · The Capablanca method",
@@ -616,7 +620,35 @@
     "opEyebrow": "The Capablanca method · Chapter 1",
     "mgEyebrow": "The Capablanca method · Chapter 2",
     "egEyebrow": "The Capablanca method · Chapter 3",
-    "gameEyebrow": "The Capablanca method · A complete game"
+    "gameEyebrow": "The Capablanca method · A complete game",
+    "guidedPlayAs": "Play as",
+    "guidedWhite": "White",
+    "guidedBlack": "Black",
+    "guidedOpening": "Opening",
+    "guidedOpeningOption": "{name} ({side})",
+    "guidedCustomStart": "You will start from the endgame position you chose.",
+    "guidedStrength": "Opponent strength (Elo)",
+    "guidedStart": "Start playing",
+    "guidedHint": "Hint",
+    "guidedNewGame": "New game",
+    "guidedThinking": "Opponent is thinking…",
+    "guidedYourMove": "Your move.",
+    "guidedLost": "Checkmate — you lost this one.",
+    "guidedWon": "Checkmate — you won! 🎉",
+    "guidedDraw": "Draw.",
+    "guidedInCheck": "You're in check — deal with it.",
+    "guidedCheck": "Check!",
+    "guidedEngineOffline": "The engine didn’t load, so the opponent is playing random moves and hints are off.",
+    "guidedStuck": "Work through the three questions, then play your move. Stuck? Press <b>Hint</b> for a sound move and the rule behind it.",
+    "guidedGameOver": "Game over.",
+    "guidedOpenings": {
+      "italian": { "name": "Italian Game", "idea": "Develop naturally, aim the bishop at f7, castle, and fight for the centre." },
+      "ruy-lopez": { "name": "Ruy López (Spanish)", "idea": "Pressure the knight defending e5, develop, castle, and build a slow bind." },
+      "london": { "name": "London System", "idea": "A solid setup you can play against almost anything: Bf4, e3, Bd3, c3, castle." },
+      "queens-gambit": { "name": "Queen's Gambit", "idea": "Challenge the centre with c4, develop, and pressure Black's d5-pawn." },
+      "kings-indian": { "name": "King's Indian Defence", "idea": "Let White build a big centre, fianchetto the bishop, then strike back with e5 or c5." },
+      "pirc": { "name": "Pirc Defence", "idea": "A flexible fianchetto setup for Black — give White the centre, then undermine it." }
+    }
   },
   "exampleCaptions": {
     "O-1": {
