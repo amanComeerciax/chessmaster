@@ -173,6 +173,19 @@ export const api = {
       body: JSON.stringify({ token, password }),
     }),
 
+  // Admin (owner-only)
+  adminSummary: () =>
+    fetchAPI<import("./types").AdminSummary>("/admin/summary"),
+  adminUsers: (params: { filter?: string; q?: string; page?: number; page_size?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.filter) qs.set("filter", params.filter);
+    if (params.q) qs.set("q", params.q);
+    if (params.page) qs.set("page", String(params.page));
+    if (params.page_size) qs.set("page_size", String(params.page_size));
+    const s = qs.toString();
+    return fetchAPI<import("./types").AdminUserPage>(`/admin/users${s ? `?${s}` : ""}`);
+  },
+
   // Users
   getMe: () =>
     fetchAPI<import("./types").User>("/users/me"),
