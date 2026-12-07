@@ -1,0 +1,195 @@
+"""Owner-only, read-only business dashboard endpoints (404 for non-superusers).
+
+Users live in the async session; payments/games/sync_state are read through the
+sync session (same DB in prod). Aggregates are grouped queries, merged in Python
+by user id — no per-user queries.
+"""
+
+from datetime import date, datetime, timedelta
+from urllib.parse import urlparse
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
+
+from ..auth.deps import require_admin
+from ..auth.models import User
+from ..database import get_async_db, get_db
+from ..models import Game, Payment, SyncState
+
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
+
+
+class SourceRow(BaseModel):
+    source: str
+    signups: int
+    paid: int
+
+
+class WeekRow(BaseModel):
+    week_start: date
+    signups: int
+    paid: int
+
+
+class AdminSummary(BaseModel):
+    total_users: int
+    verified_users: int
+    signups_7d: int
+    signups_30d: int
+    paying_users_active: int
+    paying_users_ever: int
+    revenue_paise: int
+    currency: str
+    conversion_pct: float
+    abandoned_checkouts: int
+    byok_users: int
+    signups_by_source: list[SourceRow]
+    weekly: list[WeekRow]
+
+
+class AdminUserRow(BaseModel):
+    id: str
+    email: str
+    lichess_username: str | None
+    chesscom_username: str | None
+    created_at: datetime
+    is_verified: bool
+    is_superuser: bool
+    signup_source: dict | None
+    is_premium: bool
+    premium_active: bool
+    premium_expires_at: datetime | None
+    paid_total_paise: int
+    payments_paid: int
+    payments_created: int
+    has_own_api_key: bool
+    games_count: int
+    last_synced_at: datetime | None
+
+
+class AdminUserPage(BaseModel):
+    items: list[AdminUserRow]
+    total: int
+    page: int
+    page_size: int
+
+
+def _source_bucket(src: dict | None) -> str:
+    if not src:
+        return "unknown"
+    utm = src.get("utm_source")
+    if isinstance(utm, str) and utm.strip():
+        return utm.strip()
+    ref = src.get("ref")
+    if isinstance(ref, str) and ref.strip():
+        ref = ref.strip()
+        host = urlparse(ref).netloc if "//" in ref else ref
+        return host or "unknown"
+    return "unknown"
+
+
+def _payment_aggregates(db: Session) -> dict:
+    """user_id(str) -> {paid, created, paid_total}; one grouped query."""
+    rows = db.execute(
+        select(
+            Payment.user_id,
+            Payment.status,
+            func.count(Payment.id),
+            func.coalesce(func.sum(Payment.amount_paise), 0),
+        ).group_by(Payment.user_id, Payment.status)
+    ).all()
+    agg: dict[str, dict] = {}
+    for uid, status, cnt, total in rows:
+        a = agg.setdefault(str(uid), {"paid": 0, "created": 0, "paid_total": 0})
+        if status == "paid":
+            a["paid"] += cnt
+            a["paid_total"] += int(total)
+        elif status == "created":
+            a["created"] += cnt
+    return agg
+
+
+def _week_start(d: date) -> date:
+    return d - timedelta(days=d.weekday())
+
+
+@router.get("/summary", response_model=AdminSummary)
+async def summary(
+    adb: AsyncSession = Depends(get_async_db),
+    db: Session = Depends(get_db),
+) -> AdminSummary:
+    now = datetime.utcnow()
+    users = (
+        await adb.execute(
+            select(
+                User.id,
+                User.created_at,
+                User.is_verified,
+                User.is_premium,
+                User.premium_expires_at,
+                User.signup_source,
+                User.own_anthropic_api_key_encrypted,
+            )
+        )
+    ).all()
+    agg = _payment_aggregates(db)
+    currency = db.execute(
+        select(Payment.currency).where(Payment.status == "paid").limit(1)
+    ).scalar() or "INR"
+
+    total = len(users)
+    verified = signups_7d = signups_30d = active = ever = abandoned = byok = 0
+    revenue = 0
+    sources: dict[str, list[int]] = {}
+    this_week = _week_start(now.date())
+    weeks = [this_week - timedelta(weeks=i) for i in range(7, -1, -1)]
+    weekly: dict[date, list[int]] = {w: [0, 0] for w in weeks}
+
+    for uid, created, is_verified, is_premium, expires, src, key in users:
+        a = agg.get(str(uid), {"paid": 0, "created": 0, "paid_total": 0})
+        paid_flag = a["paid"] >= 1
+        if is_verified:
+            verified += 1
+        if byok_flag := bool(key):
+            byok += 1
+        if created and created >= now - timedelta(days=7):
+            signups_7d += 1
+        if created and created >= now - timedelta(days=30):
+            signups_30d += 1
+        if paid_flag:
+            ever += 1
+            revenue += a["paid_total"]
+            if is_premium and (expires is None or expires > now):
+                active += 1
+        elif a["created"] >= 1:
+            abandoned += 1
+        bucket = sources.setdefault(_source_bucket(src), [0, 0])
+        bucket[0] += 1
+        bucket[1] += int(paid_flag)
+        if created:
+            w = _week_start(created.date())
+            if w in weekly:
+                weekly[w][0] += 1
+                weekly[w][1] += int(paid_flag)
+
+    return AdminSummary(
+        total_users=total,
+        verified_users=verified,
+        signups_7d=signups_7d,
+        signups_30d=signups_30d,
+        paying_users_active=active,
+        paying_users_ever=ever,
+        revenue_paise=revenue,
+        currency=currency,
+        conversion_pct=round(ever / total * 100, 1) if total else 0.0,
+        abandoned_checkouts=abandoned,
+        byok_users=byok,
+        signups_by_source=[
+            SourceRow(source=s, signups=v[0], paid=v[1])
+            for s, v in sorted(sources.items(), key=lambda kv: (-kv[1][0], kv[0]))
+        ],
+        weekly=[WeekRow(week_start=w, signups=v[0], paid=v[1]) for w, v in weekly.items()],
+    )
