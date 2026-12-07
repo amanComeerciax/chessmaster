@@ -1,6 +1,6 @@
 from datetime import datetime
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID
-from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 from ..database import Base
 
@@ -28,6 +28,10 @@ class User(SQLAlchemyBaseUserTableUUID, Base):
     # Razorpay; premium_expires_at is None only for a legacy/manual grant.
     is_premium: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     premium_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # First-touch attribution at signup (ref host, utm_*, landing path); NULL for
+    # accounts created before this feature existed.
+    signup_source: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     @property
     def own_anthropic_api_key(self) -> str | None:

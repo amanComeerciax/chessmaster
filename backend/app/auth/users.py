@@ -23,6 +23,25 @@ async def get_user_db(session: AsyncSession = Depends(get_async_db)):
     yield SQLAlchemyUserDatabase(session, User)
 
 
+def format_signup_source(src) -> str:
+    """One-line attribution suffix for the signup alert."""
+    if not isinstance(src, dict):
+        return ""
+    utm = "/".join(x for x in (src.get("utm_source"), src.get("utm_medium")) if x)
+    if utm:
+        via = f"utm:{utm}"
+    elif src.get("ref"):
+        via = src["ref"]
+    else:
+        via = "direct"
+    out = f" · via {via}"
+    if src.get("utm_campaign"):
+        out += f" ({src['utm_campaign']})"
+    if src.get("landing"):
+        out += f" · landed {src['landing']}"
+    return out
+
+
 class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
     reset_password_token_secret = settings.secret_key
     verification_token_secret = settings.secret_key
@@ -48,7 +67,11 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
             linked.append(f"lichess={user.lichess_username}")
         if getattr(user, "chesscom_username", None):
             linked.append(f"chess.com={user.chesscom_username}")
-        notify(f"🆕 New signup: {user.email}" + (f" ({', '.join(linked)})" if linked else ""))
+        notify(
+            f"🆕 New signup: {user.email}"
+            + (f" ({', '.join(linked)})" if linked else "")
+            + format_signup_source(getattr(user, "signup_source", None))
+        )
 
     async def on_after_forgot_password(self, user, token, request=None):
         send_reset_email(user.email, token)
