@@ -924,7 +924,13 @@
     "scanClear": "સાફ કરો",
     "scanDonePrefix": "સ્કેન પૂર્ણ:",
     "scanDoneGames": "{count, plural, one {# રમત} other {# રમતો}}",
-    "scanSkipped": "({skipped} છોડી દેવાઈ)"
+    "scanSkipped": "({skipped} છોડી દેવાઈ)",
+    "metaTitle": "Chess.com ઇનામ ટ્રેકર — જુઓ તમે કયા ઇનામો મેળવ્યા છે",
+    "metaDescription": "તમારું Chess.com યુઝરનેમ સ્કૅન કરો અને જુઓ કે તમે કઈ સિદ્ધિઓ, ઓપનિંગ બુક અને દેશ પાસપોર્ટ મેળવ્યા છે, કયા નથી, અને બાકીના કેવી રીતે મેળવવા.",
+    "metaOgTitle": "Chess.com ઇનામ ટ્રેકર",
+    "metaOgDescription": "જુઓ કે તમે Chess.com ની કઈ સિદ્ધિઓ, બુક અને પાસપોર્ટ મેળવ્યા છે — અને બાકીના કેવી રીતે મેળવવા.",
+    "freeNoAccount": "મફત · ખાતાની જરૂર નથી",
+    "hubIntro": "{achievements} સિદ્ધિઓ, {books} ઓપનિંગ બુક અને {passports} દેશ પાસપોર્ટમાંથી તમે કેટલા પહેલેથી મેળવ્યા છે તે જોવા તમારું Chess.com યુઝરનેમ દાખલ કરો — અને બાકીના કેવી રીતે મેળવવા."
   },
   "plain": {
     "basedOn": "{count, plural, one {# રમત} other {# રમતો}} પર આધારિત",

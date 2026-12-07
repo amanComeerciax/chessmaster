@@ -924,7 +924,13 @@
     "scanClear": "Clear",
     "scanDonePrefix": "Scanned",
     "scanDoneGames": "{count, plural, one {# game} other {# games}}",
-    "scanSkipped": "({skipped} skipped)"
+    "scanSkipped": "({skipped} skipped)",
+    "metaTitle": "Chess.com Awards Tracker — see which awards you've earned",
+    "metaDescription": "Scan your Chess.com username to see which achievements, opening books, and country passports you've earned, which you haven't, and exactly how to earn the rest.",
+    "metaOgTitle": "Chess.com Awards Tracker",
+    "metaOgDescription": "See which Chess.com achievements, books, and passports you've earned — and exactly how to earn the rest.",
+    "freeNoAccount": "Free · No account needed",
+    "hubIntro": "Enter your Chess.com username to see which of the {achievements} achievements, {books} opening books, and {passports} country passports you've already earned — and exactly how to earn the rest."
   },
   "plain": {
     "basedOn": "based on {count, plural, one {# game} other {# games}}",

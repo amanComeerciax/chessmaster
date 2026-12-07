@@ -924,7 +924,13 @@
     "scanClear": "हटाएँ",
     "scanDonePrefix": "स्कैन पूरा:",
     "scanDoneGames": "{count, plural, one {# खेल} other {# खेल}}",
-    "scanSkipped": "({skipped} छोड़े गए)"
+    "scanSkipped": "({skipped} छोड़े गए)",
+    "metaTitle": "Chess.com पुरस्कार ट्रैकर — देखें कि आपने कौन-से पुरस्कार जीते हैं",
+    "metaDescription": "अपना Chess.com यूज़रनेम स्कैन करें और देखें कि आपने कौन-सी उपलब्धियाँ, ओपनिंग बुक और देश पासपोर्ट हासिल किए हैं, कौन-से नहीं, और बाकी कैसे हासिल करें।",
+    "metaOgTitle": "Chess.com पुरस्कार ट्रैकर",
+    "metaOgDescription": "देखें कि आपने Chess.com की कौन-सी उपलब्धियाँ, बुक और पासपोर्ट हासिल किए हैं — और बाकी कैसे हासिल करें।",
+    "freeNoAccount": "मुफ़्त · खाते की ज़रूरत नहीं",
+    "hubIntro": "यह देखने के लिए अपना Chess.com यूज़रनेम दर्ज करें कि {achievements} उपलब्धियों, {books} ओपनिंग बुक और {passports} देश पासपोर्ट में से आप कितने पहले ही हासिल कर चुके हैं — और बाकी कैसे हासिल करें।"
   },
   "plain": {
     "basedOn": "{count, plural, one {# खेल} other {# खेलों}} के आधार पर",
