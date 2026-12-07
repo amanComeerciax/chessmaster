@@ -150,7 +150,7 @@ export default function ComparisonSection() {
           ref={vsBadgeRef}
           className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 h-12 w-12 rounded-full bg-gradient-to-b from-[#35271d] to-[#1e1610] border-2 border-[#dfa868] items-center justify-center font-bold text-xs text-[#dfa868] shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
         >
-          VS
+          {t("compVs")}
         </div>
 
         {/* 1. Left Card: Chess.com Game Review */}
@@ -197,7 +197,7 @@ export default function ComparisonSection() {
         {/* Mobile-only "VS" Divider badge */}
         <div className="md:hidden flex justify-center -my-3 z-20">
           <div className="h-10 w-10 rounded-full bg-gradient-to-b from-[#35271d] to-[#1e1610] border-2 border-[#dfa868] flex items-center justify-center font-bold text-xs text-[#dfa868] shadow-lg">
-            VS
+            {t("compVs")}
           </div>
         </div>
 

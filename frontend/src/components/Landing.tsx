@@ -357,7 +357,7 @@ export default function Landing() {
       </section>
 
       {/* Chess Divider 01 */}
-      <ChessDivider piece="knight" tag="01 · Comparison" />
+      <ChessDivider piece="knight" tag={t("dividerComparison")} />
 
       {/* Comparison Section (Why use ChessInt?) */}
       <ComparisonSection />
@@ -366,7 +366,7 @@ export default function Landing() {
       <ChessTickerRibbon />
 
       {/* Chess Divider 02 */}
-      <ChessDivider piece="king" tag="02 · Features" />
+      <ChessDivider piece="king" tag={t("dividerFeatures")} />
 
       {/* Features Section (Everything you need to improve) */}
       <FeaturesSection />
@@ -375,19 +375,19 @@ export default function Landing() {
       <ChessQuoteBanner />
 
       {/* Chess Divider 03 */}
-      <ChessDivider piece="queen" tag="03 · Workflow" />
+      <ChessDivider piece="queen" tag={t("dividerWorkflow")} />
 
       {/* How it works Section (Connect -> Analyze -> Improve) */}
       <HowItWorksSection />
 
       {/* Chess Divider 04 */}
-      <ChessDivider piece="rook" tag="04 · Sample Report" />
+      <ChessDivider piece="rook" tag={t("dividerSampleReport")} />
 
       {/* Sample AI Coaching Report Section */}
       <SampleReportSection />
 
       {/* Chess Divider 05 */}
-      <ChessDivider piece="knight" tag="05 · FAQ" />
+      <ChessDivider piece="knight" tag={t("dividerFaq")} />
 
       {/* FAQ Accordion Section */}
       <FaqSection />

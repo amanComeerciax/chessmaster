@@ -136,11 +136,11 @@ export default function HowItWorksSection() {
                     {t("step1Title")}
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-gray-500">Instant Sync</div>
+                <div className="text-[11px] font-mono text-gray-500">{t("howSyncTag")}</div>
               </div>
 
               <h4 className="text-base sm:text-lg font-bold text-white tracking-tight mb-2">
-                Connect Platform
+                {t("howStage1Heading")}
               </h4>
               <p className="text-xs text-gray-400 leading-relaxed mb-6">
                 {t("step1Body")}
@@ -160,7 +160,7 @@ export default function HowItWorksSection() {
                     <span className="text-xs sm:text-sm font-semibold text-white">Chess.com</span>
                   </div>
                   <span className="text-[11px] font-bold text-[#dfa868] bg-[#dfa868]/10 px-2.5 py-1 rounded-md border border-[#dfa868]/20">
-                    Ready
+                    {t("howPlatformReady")}
                   </span>
                 </div>
 
@@ -172,15 +172,15 @@ export default function HowItWorksSection() {
                     <span className="text-xs sm:text-sm font-semibold text-white">Lichess.org</span>
                   </div>
                   <span className="text-[11px] font-bold text-[#dfa868] bg-[#dfa868]/10 px-2.5 py-1 rounded-md border border-[#dfa868]/20">
-                    Ready
+                    {t("howPlatformReady")}
                   </span>
                 </div>
               </div>
             </div>
 
             <div className="mt-6 pt-3 border-t border-white/5 flex items-center gap-2 text-[11px] text-gray-400">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#dfa868]" />
-              <span>Public history only · No password required</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-[#dfa868]" aria-hidden="true" />
+              <span>{t("howStage1Note")}</span>
             </div>
           </div>
 
@@ -200,13 +200,13 @@ export default function HowItWorksSection() {
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#dfa868]">
-                  <Cpu className="w-3.5 h-3.5 animate-pulse" />
-                  <span>Stockfish 18</span>
+                  <Cpu className="w-3.5 h-3.5 animate-pulse" aria-hidden="true" />
+                  <span>{t("previewEngineBadge")}</span>
                 </div>
               </div>
 
               <h4 className="text-base sm:text-lg font-bold text-white tracking-tight mb-2">
-                Deep Analysis Scan
+                {t("howStage2Heading")}
               </h4>
               <p className="text-xs text-gray-400 leading-relaxed mb-5">
                 {t("step2Body")}
@@ -215,7 +215,7 @@ export default function HowItWorksSection() {
               {/* Real-time Progress Bar */}
               <div className="mb-5 bg-[#090f17] rounded-xl p-3 border border-white/10">
                 <div className="flex items-center justify-between text-xs font-medium text-gray-300 mb-2">
-                  <span>Analyzing Match Archive</span>
+                  <span>{t("howAnalyzingArchive")}</span>
                   <span className="font-mono text-[#dfa868] font-bold">{progress}%</span>
                 </div>
                 <div className="h-2.5 w-full bg-[#182330] rounded-full overflow-hidden p-0.5">
@@ -234,7 +234,7 @@ export default function HowItWorksSection() {
                   ) : (
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-[#dfa868] shrink-0" />
                   )}
-                  <span>Fetched recent 500 rated matches</span>
+                  <span>{t("howCheck1")}</span>
                 </div>
 
                 <div className={`flex items-center gap-2.5 transition-colors ${progress >= 80 ? "text-gray-200" : progress >= 40 ? "text-[#dfa868]" : "text-gray-500"}`}>
@@ -245,7 +245,7 @@ export default function HowItWorksSection() {
                   ) : (
                     <div className="h-3.5 w-3.5 rounded-full border border-gray-600 shrink-0" />
                   )}
-                  <span>Scanning tactical motifs & blunders</span>
+                  <span>{t("howCheck2")}</span>
                 </div>
 
                 <div className={`flex items-center gap-2.5 transition-colors ${progress >= 100 ? "text-gray-200" : progress >= 80 ? "text-[#dfa868]" : "text-gray-500"}`}>
@@ -256,14 +256,14 @@ export default function HowItWorksSection() {
                   ) : (
                     <div className="h-3.5 w-3.5 rounded-full border border-gray-600 shrink-0" />
                   )}
-                  <span>Synthesizing grandmaster insights</span>
+                  <span>{t("howCheck3")}</span>
                 </div>
               </div>
             </div>
 
             <div className="mt-6 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-[#dfa868]">
-              <span>Speed: 14.8M n/s</span>
-              <span>Depth: 30 ply</span>
+              <span>{t("howEngineMode")}</span>
+              <span>{t("previewDepth")}</span>
             </div>
           </div>
 
@@ -279,11 +279,11 @@ export default function HowItWorksSection() {
                     {t("step3Title")}
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-gray-500">Mastery Plan</div>
+                <div className="text-[11px] font-mono text-gray-500">{t("howStage3Badge")}</div>
               </div>
 
               <h4 className="text-base sm:text-lg font-bold text-white tracking-tight mb-2">
-                Targeted Improvement
+                {t("howStage3Heading")}
               </h4>
               <p className="text-xs text-gray-400 leading-relaxed mb-6">
                 {t("step3Body")}
@@ -306,16 +306,16 @@ export default function HowItWorksSection() {
 
                 <div className="space-y-1.5 text-xs text-gray-300">
                   <div className="flex items-center gap-1.5 text-white font-semibold">
-                    <Check className="w-3.5 h-3.5 text-[#dfa868]" />
-                    <span>Fix time-trouble misses</span>
+                    <Check className="w-3.5 h-3.5 text-[#dfa868]" aria-hidden="true" />
+                    <span>{t("howFocus1")}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-[#dfa868]" />
-                    <span>Rook & pawn drills</span>
+                    <Check className="w-3.5 h-3.5 text-[#dfa868]" aria-hidden="true" />
+                    <span>{t("howFocus2")}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-[#dfa868]" />
-                    <span>12 custom daily puzzles</span>
+                    <Check className="w-3.5 h-3.5 text-[#dfa868]" aria-hidden="true" />
+                    <span>{t("howFocus3")}</span>
                   </div>
                 </div>
               </div>
@@ -323,10 +323,10 @@ export default function HowItWorksSection() {
 
             <div className="mt-6 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-gray-400">
               <span className="flex items-center gap-1 text-[#dfa868]">
-                <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>+145 ELO Avg Gain</span>
+                <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{t("howStage3Left")}</span>
               </span>
-              <span>Ready in 10s</span>
+              <span>{t("howStage3Right")}</span>
             </div>
           </div>
 

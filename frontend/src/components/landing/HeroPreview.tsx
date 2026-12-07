@@ -84,9 +84,9 @@ export default function HeroPreview() {
                 type="button"
                 onClick={() => playChessClickSound()}
                 className="h-5 w-5 rounded hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center transition-colors"
-                aria-label="Previous game"
+                aria-label={t("previewPrevGame")}
               >
-                <ChevronLeft className="h-3 w-3" />
+                <ChevronLeft className="h-3 w-3" aria-hidden="true" />
               </button>
               <span className="text-[10px] font-mono text-gray-400 px-1.5 select-none">
                 3 / 12
@@ -95,9 +95,9 @@ export default function HeroPreview() {
                 type="button"
                 onClick={() => playChessClickSound()}
                 className="h-5 w-5 rounded hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center transition-colors"
-                aria-label="Next game"
+                aria-label={t("previewNextGame")}
               >
-                <ChevronRight className="h-3 w-3" />
+                <ChevronRight className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
           </div>

@@ -148,8 +148,8 @@ export default function FeaturesSection() {
               </div>
 
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dfa868]/10 border border-[#dfa868]/30 text-xs font-semibold text-[#dfa868] shrink-0 self-start sm:self-center">
-                <Activity className="w-3.5 h-3.5" />
-                <span>Live Pattern Scan</span>
+                <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t("featRadarBadge")}</span>
               </div>
             </div>
 
@@ -214,10 +214,10 @@ export default function FeaturesSection() {
             <div className="flex flex-wrap items-center gap-2 pt-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dfa868]/10 border border-[#dfa868]/25 text-[11px] font-medium text-[#dfa868]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#dfa868] animate-pulse" />
-                <span>Time Trouble: 3.2× Blunder Spike</span>
+                <span>{t("featTimeTroubleChip")}</span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-medium text-gray-300">
-                <span>Move 25+ Critical Zone</span>
+                <span>{t("featCriticalZoneChip")}</span>
               </div>
             </div>
           </div>
@@ -245,14 +245,14 @@ export default function FeaturesSection() {
             {/* Distinct Ledger Table with Pill win-rates */}
             <div className="mt-4 overflow-hidden rounded-2xl bg-[#090f17]/80 border border-white/10 divide-y divide-white/5">
               <div className="px-4 py-2.5 bg-white/[0.02] flex items-center justify-between text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-                <span>Repertoire Line</span>
-                <span>Win Rate</span>
+                <span>{t("featRepertoireLine")}</span>
+                <span>{t("featWinRate")}</span>
               </div>
 
               <div className="px-4 py-3 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
                 <div>
-                  <div className="text-sm font-semibold text-white">Sicilian Defense</div>
-                  <div className="text-[11px] text-gray-400">42 games · Najdorf & Dragon</div>
+                  <div className="text-sm font-semibold text-white">{t("tickerOp1Name")}</div>
+                  <div className="text-[11px] text-gray-400">{t("featLine1Desc")}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-16 bg-[#182330] rounded-full overflow-hidden">
@@ -264,8 +264,8 @@ export default function FeaturesSection() {
 
               <div className="px-4 py-3 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
                 <div>
-                  <div className="text-sm font-semibold text-white">French Defense</div>
-                  <div className="text-[11px] text-gray-400">28 games · Winawer variation</div>
+                  <div className="text-sm font-semibold text-white">{t("tickerOp5Name")}</div>
+                  <div className="text-[11px] text-gray-400">{t("featLine2Desc")}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-16 bg-[#182330] rounded-full overflow-hidden">
@@ -277,8 +277,8 @@ export default function FeaturesSection() {
 
               <div className="px-4 py-3 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
                 <div>
-                  <div className="text-sm font-semibold text-white">Italian Game</div>
-                  <div className="text-[11px] text-gray-400">19 games · Giuoco Piano</div>
+                  <div className="text-sm font-semibold text-white">{t("featLine3Name")}</div>
+                  <div className="text-[11px] text-gray-400">{t("featLine3Desc")}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-16 bg-[#182330] rounded-full overflow-hidden">
@@ -316,10 +316,10 @@ export default function FeaturesSection() {
             <div className="rounded-2xl bg-[#141f2c]/90 border border-[#dfa868]/30 p-5 shadow-lg relative overflow-hidden">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#dfa868]">
-                  Coach Synthesis
+                  {t("featCoachSynthesis")}
                 </span>
                 {/* Subtle animated audio wave lines */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1" aria-hidden="true">
                   <span className="w-1 h-3 rounded-full bg-[#dfa868] animate-pulse" />
                   <span className="w-1 h-5 rounded-full bg-[#dfa868]" />
                   <span className="w-1 h-2 rounded-full bg-[#dfa868] animate-pulse" />
@@ -328,9 +328,9 @@ export default function FeaturesSection() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Quote className="h-5 w-5 fill-[#dfa868] text-[#dfa868] shrink-0 mt-0.5" />
+                <Quote className="h-5 w-5 fill-[#dfa868] text-[#dfa868] shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="text-sm text-gray-100 font-medium italic leading-relaxed">
-                  “You blunder <span className="text-[#dfa868] font-bold">3×</span> more in time trouble after move 25.”
+                  {t("featCoachSampleQuote")}
                 </p>
               </div>
             </div>
@@ -339,10 +339,10 @@ export default function FeaturesSection() {
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-xs text-gray-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#dfa868] animate-pulse" />
-                <span>Tilt Radar Active</span>
+                <span>{t("featTiltRadarChip")}</span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-xs text-gray-300">
-                <span>Daily Custom Plan</span>
+                <span>{t("featDailyPlanChip")}</span>
               </div>
             </div>
           </div>
@@ -363,24 +363,24 @@ export default function FeaturesSection() {
                   {t("feature1Title")}
                 </h3>
                 <div className="inline-flex items-center gap-1 text-[11px] text-[#dfa868] font-mono font-medium">
-                  <Cpu className="w-3 h-3" />
-                  <span>Stockfish 18 · WASM Core</span>
+                  <Cpu className="w-3 h-3" aria-hidden="true" />
+                  <span>{t("featEngineSub")}</span>
                 </div>
               </div>
             </div>
 
             <p className="text-xs sm:text-sm text-gray-300 leading-relaxed mb-5 max-w-sm">
-              {t("feature1Body")} Runs instantly in your browser with no queue and zero server delay.
+              {t("feature1Body")}
             </p>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl bg-[#090f17] border border-white/10 p-2.5">
-                <div className="text-[10px] text-gray-400 uppercase tracking-wider">Evaluation Speed</div>
-                <div className="text-sm font-bold text-white font-mono mt-0.5">14.8M n/s</div>
+                <div className="text-[10px] text-gray-400 uppercase tracking-wider">{t("featEvalLabel")}</div>
+                <div className="text-sm font-bold text-white font-mono mt-0.5">{t("featEvalValue")}</div>
               </div>
               <div className="rounded-xl bg-[#090f17] border border-white/10 p-2.5">
-                <div className="text-[10px] text-gray-400 uppercase tracking-wider">Depth Target</div>
-                <div className="text-sm font-bold text-[#dfa868] font-mono mt-0.5">30-Ply GM Tier</div>
+                <div className="text-[10px] text-gray-400 uppercase tracking-wider">{t("featDepthLabel")}</div>
+                <div className="text-sm font-bold text-[#dfa868] font-mono mt-0.5">{t("featDepthValue")}</div>
               </div>
             </div>
           </div>
@@ -429,7 +429,7 @@ export default function FeaturesSection() {
 
             {/* Tactical float badge */}
             <div className="absolute -bottom-2.5 -right-2.5 rounded-lg bg-[#dfa868] px-2 py-0.5 text-[10px] font-bold text-[#181109] shadow-lg">
-              Tactical Fork
+              {t("featTacticalFork")}
             </div>
           </div>
         </div>

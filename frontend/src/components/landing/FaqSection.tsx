@@ -76,8 +76,8 @@ export default function FaqSection() {
       <div className="text-center max-w-2xl mx-auto mb-14 sm:mb-16">
         {/* Eyebrow Pill */}
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#162330]/80 px-4 py-1.5 text-xs font-medium text-gray-300 shadow-inner backdrop-blur-md mb-4 hover:border-[#dfa868]/40 transition-colors">
-          <HelpCircle className="h-3.5 w-3.5 text-[#dfa868]" />
-          <span>FAQ</span>
+          <HelpCircle className="h-3.5 w-3.5 text-[#dfa868]" aria-hidden="true" />
+          <span>{t("navFaq")}</span>
         </div>
 
         {/* Section Heading with ScrollFloat */}

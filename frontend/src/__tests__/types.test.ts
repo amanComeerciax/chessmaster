@@ -35,6 +35,7 @@ describe("TypeScript interfaces compile-time validation", () => {
       accuracy: 85.3,
       accuracy_source: "platform",
       is_analyzed: true,
+      review_flag: null,
     };
     expect(game.id).toBe("chesscom_abc");
     expect(game.platform_accuracy).toBe(85.3);
@@ -59,6 +60,7 @@ describe("TypeScript interfaces compile-time validation", () => {
       accuracy: null,
       accuracy_source: null,
       is_analyzed: false,
+      review_flag: null,
     };
     expect(game.result_detail).toBeNull();
     expect(game.opening_eco).toBeNull();
