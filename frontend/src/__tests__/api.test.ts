@@ -63,6 +63,15 @@ describe("api.register", () => {
     expect(options.headers["Content-Type"]).toBe("application/json");
     expect(JSON.parse(options.body)).toEqual({ email: "new@test.com", password: "pass123" });
   });
+
+  it("includes signup_source when the ci_src cookie exists", async () => {
+    document.cookie = `ci_src=${encodeURIComponent(JSON.stringify({ ref: "google.com", landing: "/" }))}; path=/`;
+    mockJsonResponse({ id: "u1", email: "n@test.com", is_verified: false, is_active: true }, 201);
+    await api.register({ email: "n@test.com", password: "pass123" });
+    const [, options] = mockFetch.mock.calls[0];
+    expect(JSON.parse(options.body).signup_source).toEqual({ ref: "google.com", landing: "/" });
+    document.cookie = "ci_src=; max-age=0; path=/";
+  });
 });
 
 describe("api.logout", () => {

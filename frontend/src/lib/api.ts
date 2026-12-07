@@ -1,3 +1,5 @@
+import { readSignupSource } from "./signupSource";
+
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 export class AuthError extends Error {
@@ -124,11 +126,15 @@ async function fetchMultipartAPI<T>(path: string, formData: FormData): Promise<T
 
 export const api = {
   // Auth
-  register: ({ email, password }: { email: string; password: string }) =>
-    fetchAPI<import("./types").User>("/auth/register", {
+  register: ({ email, password }: { email: string; password: string }) => {
+    const signup_source = readSignupSource();
+    return fetchAPI<import("./types").User>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
+      body: JSON.stringify(
+        signup_source ? { email, password, signup_source } : { email, password },
+      ),
+    });
+  },
   login: ({ email, password }: { email: string; password: string }) =>
     fetchFormAPI<import("./types").User>("/auth/login", {
       username: email,
