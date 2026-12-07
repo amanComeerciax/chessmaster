@@ -127,3 +127,68 @@ def test_summary_has_no_secret_fields(admin_client, seeded):
     text = admin_client.get("/api/admin/summary").text
     for bad in ("hashed_password", "verification_code_hash", "encrypted"):
         assert bad not in text
+
+
+# ── Task 2: /api/admin/users ─────────────────────────────────────────────────
+
+def _emails(resp):
+    return {i["email"] for i in resp.json()["items"]}
+
+
+def test_users_404_non_admin(verified_user_client):
+    assert verified_user_client.get("/api/admin/users").status_code == 404
+
+
+def test_users_filters(admin_client, client, db, seeded):
+    both = add_user(client, "both@test.com")
+    add_payment(db, both, "created", created_at=datetime.utcnow() - timedelta(hours=2))
+    add_payment(db, both, "paid")
+    r = admin_client.get("/api/admin/users?filter=paid")
+    assert _emails(r) == {"paid@test.com", "expired@test.com", "both@test.com"}
+    r = admin_client.get("/api/admin/users?filter=abandoned")
+    assert _emails(r) == {"created@test.com"}
+    r = admin_client.get("/api/admin/users?filter=free")
+    assert _emails(r) == {"admin@test.com", "created@test.com"}
+    assert admin_client.get("/api/admin/users?filter=bogus").status_code == 422
+
+
+def test_users_search_case_insensitive(admin_client, client):
+    add_user(client, "mag@test.com", lichess_username="MagnusFan")
+    add_user(client, "chess@test.com", chesscom_username="HikaruX")
+    assert _emails(admin_client.get("/api/admin/users?q=magnus")) == {"mag@test.com"}
+    assert _emails(admin_client.get("/api/admin/users?q=hikaru")) == {"chess@test.com"}
+    assert _emails(admin_client.get("/api/admin/users?q=MAG@TEST")) == {"mag@test.com"}
+    assert len(admin_client.get("/api/admin/users?q=TEST.COM").json()["items"]) == 3
+
+
+def test_users_counts(admin_client, client, db, seeded):
+    import uuid
+
+    make_game(db, id="g1", platform_id="g1", user_id=uuid.UUID(seeded["paid"]))
+    make_game(db, id="g2", platform_id="g2", user_id=uuid.UUID(seeded["paid"]))
+    rows = {i["email"]: i for i in admin_client.get("/api/admin/users").json()["items"]}
+    assert rows["paid@test.com"]["games_count"] == 2
+    assert rows["paid@test.com"]["paid_total_paise"] == 49900
+    assert rows["paid@test.com"]["payments_paid"] == 1
+    assert rows["created@test.com"]["payments_created"] == 1
+    assert rows["expired@test.com"]["premium_active"] is False
+    assert rows["paid@test.com"]["premium_active"] is True
+
+
+def test_users_pagination(admin_client, seeded):
+    d = admin_client.get("/api/admin/users?page_size=2").json()
+    assert len(d["items"]) == 2 and d["total"] == 4
+    d2 = admin_client.get("/api/admin/users?page_size=2&page=2").json()
+    assert len(d2["items"]) == 2
+    assert not _emails_set(d) & _emails_set(d2)
+    assert admin_client.get("/api/admin/users?page_size=500").status_code == 422
+
+
+def _emails_set(d):
+    return {i["email"] for i in d["items"]}
+
+
+def test_users_no_secret_fields(admin_client, seeded):
+    text = admin_client.get("/api/admin/users").text
+    for bad in ("hashed_password", "verification_code_hash", "encrypted"):
+        assert bad not in text

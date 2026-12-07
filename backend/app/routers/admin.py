@@ -193,3 +193,97 @@ async def summary(
         ],
         weekly=[WeekRow(week_start=w, signups=v[0], paid=v[1]) for w, v in weekly.items()],
     )
+
+
+@router.get("/users", response_model=AdminUserPage)
+async def users(
+    filter: str = Query("all", pattern="^(all|paid|free|abandoned)$"),
+    q: str = "",
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+    adb: AsyncSession = Depends(get_async_db),
+    db: Session = Depends(get_db),
+) -> AdminUserPage:
+    agg = _payment_aggregates(db)
+    paid_ids = [uid for uid, a in agg.items() if a["paid"] >= 1]
+    abandoned_ids = [uid for uid, a in agg.items() if a["created"] >= 1 and a["paid"] == 0]
+
+    stmt = select(User)
+    if filter == "paid":
+        stmt = stmt.where(User.id.in_(_as_uuids(paid_ids)))
+    elif filter == "free":
+        stmt = stmt.where(User.id.notin_(_as_uuids(paid_ids)))
+    elif filter == "abandoned":
+        stmt = stmt.where(User.id.in_(_as_uuids(abandoned_ids)))
+    term = q.strip().lower()
+    if term:
+        like = f"%{term}%"
+        stmt = stmt.where(
+            or_(
+                func.lower(User.email).like(like),
+                func.lower(User.lichess_username).like(like),
+                func.lower(User.chesscom_username).like(like),
+            )
+        )
+
+    total = (await adb.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (
+        await adb.execute(
+            stmt.order_by(User.created_at.desc(), User.email)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).scalars().all()
+
+    page_ids = [u.id for u in rows]
+    games: dict[str, int] = {}
+    synced: dict[str, datetime | None] = {}
+    if page_ids:
+        games = {
+            str(uid): n
+            for uid, n in db.execute(
+                select(Game.user_id, func.count(Game.id))
+                .where(Game.user_id.in_(page_ids))
+                .group_by(Game.user_id)
+            ).all()
+        }
+        synced = {
+            str(uid): ts
+            for uid, ts in db.execute(
+                select(SyncState.user_id, func.max(SyncState.last_synced_at))
+                .where(SyncState.user_id.in_(page_ids))
+                .group_by(SyncState.user_id)
+            ).all()
+        }
+
+    items = []
+    for u in rows:
+        a = agg.get(str(u.id), {"paid": 0, "created": 0, "paid_total": 0})
+        items.append(
+            AdminUserRow(
+                id=str(u.id),
+                email=u.email,
+                lichess_username=u.lichess_username,
+                chesscom_username=u.chesscom_username,
+                created_at=u.created_at,
+                is_verified=u.is_verified,
+                is_superuser=u.is_superuser,
+                signup_source=u.signup_source,
+                is_premium=u.is_premium,
+                premium_active=u.premium_active,
+                premium_expires_at=u.premium_expires_at,
+                paid_total_paise=a["paid_total"],
+                payments_paid=a["paid"],
+                payments_created=a["created"],
+                has_own_api_key=u.has_own_api_key,
+                games_count=games.get(str(u.id), 0),
+                last_synced_at=synced.get(str(u.id)),
+            )
+        )
+    return AdminUserPage(items=items, total=total, page=page, page_size=page_size)
+
+
+def _as_uuids(ids: list[str]) -> list:
+    import uuid
+
+    return [uuid.UUID(i) for i in ids]
