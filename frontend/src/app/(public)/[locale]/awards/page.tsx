@@ -1,30 +1,36 @@
 import type { Metadata } from "next";
 import AwardsHub from "@/components/awards/AwardsHub";
 import { getCatalog } from "@/lib/awards/catalog";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 const URL = "https://chessmaster.cyou/awards";
 
-export const metadata: Metadata = {
-  title: "Chess.com Awards Tracker — see which awards you've earned",
-  description:
-    "Scan your Chess.com username to see which achievements, opening books, and country passports you've earned, which you haven't, and exactly how to earn the rest.",
-  alternates: { canonical: "/awards" },
-  keywords: [
-    "chess.com awards",
-    "chess.com achievements list",
-    "chess.com achievements tracker",
-    "chess.com passport awards",
-    "chess.com books unlock",
-  ],
-  openGraph: {
-    title: "Chess.com Awards Tracker",
-    description:
-      "See which Chess.com achievements, books, and passports you've earned — and exactly how to earn the rest.",
-    url: URL,
-    type: "website",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "awards" });
+  return {
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    alternates: { canonical: "/awards" },
+    keywords: [
+      "chess.com awards",
+      "chess.com achievements list",
+      "chess.com achievements tracker",
+      "chess.com passport awards",
+      "chess.com books unlock",
+    ],
+    openGraph: {
+      title: t("metaOgTitle"),
+      description: t("metaOgDescription"),
+      url: URL,
+      type: "website",
+    },
+  };
+}
 
 export default async function AwardsPage({
   params,
@@ -33,6 +39,7 @@ export default async function AwardsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const t = await getTranslations("awards");
   const achievementsCount = getCatalog("achievements").length;
   const booksCount = getCatalog("books").length;
   const passportsCount = getCatalog("passports").length;
@@ -70,15 +77,17 @@ export default async function AwardsPage({
       />
 
       <p className="font-mono text-xs uppercase tracking-[0.25em] text-accent-400">
-        Free · No account needed
+        {t("freeNoAccount")}
       </p>
       <h1 className="font-display mt-3 text-4xl font-semibold text-white sm:text-5xl">
-        Chess.com Awards Tracker
+        {t("hubTitle")}
       </h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-gray-400">
-        Enter your Chess.com username to see which of the {achievementsCount} achievements,{" "}
-        {booksCount} opening books, and {passportsCount} country passports you&apos;ve already
-        earned — and exactly how to earn the rest.
+        {t("hubIntro", {
+          achievements: achievementsCount,
+          books: booksCount,
+          passports: passportsCount,
+        })}
       </p>
 
       <div className="mt-10">

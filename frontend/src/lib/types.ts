@@ -637,6 +637,59 @@ export interface User {
   has_own_api_key: boolean;
   is_premium: boolean;
   premium_active: boolean;
+  is_superuser?: boolean;
+}
+
+// ── Admin (owner-only) ──
+export interface AdminSourceRow {
+  source: string;
+  signups: number;
+  paid: number;
+}
+export interface AdminWeekRow {
+  week_start: string;
+  signups: number;
+  paid: number;
+}
+export interface AdminSummary {
+  total_users: number;
+  verified_users: number;
+  signups_7d: number;
+  signups_30d: number;
+  paying_users_active: number;
+  paying_users_ever: number;
+  revenue_paise: number;
+  currency: string;
+  conversion_pct: number;
+  abandoned_checkouts: number;
+  byok_users: number;
+  signups_by_source: AdminSourceRow[];
+  weekly: AdminWeekRow[];
+}
+export interface AdminUserRow {
+  id: string;
+  email: string;
+  lichess_username: string | null;
+  chesscom_username: string | null;
+  created_at: string;
+  is_verified: boolean;
+  is_superuser: boolean;
+  signup_source: Record<string, unknown> | null;
+  is_premium: boolean;
+  premium_active: boolean;
+  premium_expires_at: string | null;
+  paid_total_paise: number;
+  payments_paid: number;
+  payments_created: number;
+  has_own_api_key: boolean;
+  games_count: number;
+  last_synced_at: string | null;
+}
+export interface AdminUserPage {
+  items: AdminUserRow[];
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 // ── Position Analyzer ──

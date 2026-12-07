@@ -34,6 +34,7 @@ type GuidedPlayProps = {
 
 export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = {}) {
   const tc = useTranslations("capablanca");
+  const tPhase = useTranslations("nextStep.phase");
   const coachText = useCoachText();
   const customFen = useMemo(() => validStartFen(startFen), [startFen]);
   const [started, setStarted] = useState(false);
@@ -62,11 +63,11 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
   function updateStatus() {
     const g = gameRef.current;
     if (g.isCheckmate()) {
-      setStatus(g.turn() === userColor ? "Checkmate — you lost this one." : "Checkmate — you won! 🎉");
+      setStatus(g.turn() === userColor ? tc("guidedLost") : tc("guidedWon"));
     } else if (g.isDraw()) {
-      setStatus("Draw.");
+      setStatus(tc("guidedDraw"));
     } else if (g.inCheck()) {
-      setStatus(g.turn() === userColor ? "You're in check — deal with it." : "Check!");
+      setStatus(g.turn() === userColor ? tc("guidedInCheck") : tc("guidedCheck"));
     } else {
       setStatus("");
     }
@@ -201,7 +202,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
     return (
       <div className="mx-auto max-w-lg space-y-6">
         <div>
-          <p className="mb-2 text-sm font-medium text-gray-300">Play as</p>
+          <p className="mb-2 text-sm font-medium text-gray-300">{tc("guidedPlayAs")}</p>
           <div className="flex gap-2">
             {(["white", "black"] as Side[]).map((s) => (
               <button
@@ -213,7 +214,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
                     : "border-white/10 bg-ink-800 text-gray-300 hover:border-white/20"
                 }`}
               >
-                {s}
+                {tc(s === "white" ? "guidedWhite" : "guidedBlack")}
               </button>
             ))}
           </div>
@@ -221,11 +222,11 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
 
         {customFen ? (
           <p className="text-sm text-gray-400" data-testid="custom-start-note">
-            You will start from the endgame position you chose.
+            {tc("guidedCustomStart")}
           </p>
         ) : (
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-300">Opening</label>
+          <label className="mb-2 block text-sm font-medium text-gray-300">{tc("guidedOpening")}</label>
           <select
             value={openingKey}
             onChange={(e) => setOpeningKey(e.target.value)}
@@ -233,16 +234,16 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
           >
             {OPENINGS.map((o) => (
               <option key={o.key} value={o.key}>
-                {o.name} ({o.forSide})
+                {tc("guidedOpeningOption", { name: tc(`guidedOpenings.${o.key}.name`), side: tc(o.forSide === "white" ? "guidedWhite" : "guidedBlack") })}
               </option>
             ))}
           </select>
-          {opening && <p className="mt-2 text-xs leading-relaxed text-gray-500">{opening.idea}</p>}
+          {opening && <p className="mt-2 text-xs leading-relaxed text-gray-500">{tc(`guidedOpenings.${opening.key}.idea`)}</p>}
         </div>
         )}
 
         <div>
-          <p className="mb-2 text-sm font-medium text-gray-300">Opponent strength (Elo)</p>
+          <p className="mb-2 text-sm font-medium text-gray-300">{tc("guidedStrength")}</p>
           <div className="grid grid-cols-3 gap-2">
             {BOT_LEVELS.map((l) => (
               <button
@@ -264,7 +265,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
           onClick={start}
           className="w-full rounded-lg bg-accent-500 px-6 py-3 text-sm font-semibold text-[#1a120c] hover:bg-accent-400 btn-press"
         >
-          Start playing
+          {tc("guidedStart")}
         </button>
       </div>
     );
@@ -294,7 +295,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm">
           <span className="text-gray-400">
-            {status || (thinking ? "Opponent is thinking…" : isUserTurn ? "Your move." : "…")}
+            {status || (thinking ? tc("guidedThinking") : isUserTurn ? tc("guidedYourMove") : "…")}
           </span>
         </div>
         <div className="mt-3 flex justify-center gap-2">
@@ -303,13 +304,13 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
             disabled={!isUserTurn || thinking}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-ink-800 px-3 py-2 text-sm font-medium text-gray-300 btn-press hover:border-white/20 hover:text-white disabled:opacity-40"
           >
-            <Lightbulb className="h-4 w-4" /> Hint
+            <Lightbulb className="h-4 w-4" /> {tc("guidedHint")}
           </button>
           <button
             onClick={() => { setStarted(false); setStatus(""); }}
             className="rounded-lg border border-white/10 bg-ink-800 px-3 py-2 text-sm font-medium text-gray-300 btn-press hover:border-white/20 hover:text-white"
           >
-            New game
+            {tc("guidedNewGame")}
           </button>
         </div>
       </div>
@@ -321,7 +322,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
             <h3 className="font-display text-lg font-semibold text-white">{tc("guidedCoachTitle")}</h3>
             {report && (
               <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-xs capitalize text-gray-400">
-                {report.phase}
+                {tPhase(report.phase)}
               </span>
             )}
           </div>
@@ -329,7 +330,7 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
           {engineOffline && (
             <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-xs text-amber-300">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              The engine didn&rsquo;t load, so the opponent is playing random moves and hints are off.
+              {tc("guidedEngineOffline")}
             </p>
           )}
 
@@ -363,14 +364,15 @@ export default function GuidedPlay({ startFen, playerColor }: GuidedPlayProps = 
                 </div>
               ) : (
                 <p className="mt-4 text-xs text-gray-500">
-                  Work through the three questions, then play your move. Stuck? Press{" "}
-                  <span className="text-gray-300">Hint</span> for a sound move and the rule behind it.
+                  {tc.rich("guidedStuck", {
+                    b: (chunks) => <span className="text-gray-300">{chunks}</span>,
+                  })}
                 </p>
               )}
             </>
           ) : (
             <p className="mt-4 text-sm text-gray-400">
-              {thinking ? "Opponent is thinking…" : status || "Game over."}
+              {thinking ? tc("guidedThinking") : status || tc("guidedGameOver")}
             </p>
           )}
         </div>

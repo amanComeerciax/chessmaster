@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ProvenanceBadge } from "@/components/awards/ProvenanceBadge";
 import { getAward, getCatalog } from "@/lib/awards/catalog";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 const HUB = "https://chessmaster.cyou/awards";
 
@@ -17,18 +17,19 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale, slug } = await params;
+  const t = await getTranslations({ locale, namespace: "awards" });
   const a = getAward("achievements", slug);
   if (!a) return {};
   const url = `${HUB}/achievements/${a.slug}`;
   return {
-    title: `How to get the ${a.name} award on Chess.com`,
+    title: t("achievementDetailMetaTitle", { name: a.name }),
     description: a.description,
     alternates: { canonical: `/awards/achievements/${a.slug}` },
     openGraph: {
-      title: `${a.name} — Chess.com award guide`,
+      title: t("achievementDetailOgTitle", { name: a.name }),
       description: a.description,
       url,
       type: "article",
@@ -43,6 +44,7 @@ export default async function AchievementDetailPage({
 }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
+  const t = await getTranslations("awards");
   const award = getAward("achievements", slug);
   if (!award) notFound();
 
@@ -76,17 +78,15 @@ export default async function AchievementDetailPage({
 
       <nav className="text-xs text-gray-500">
         <Link href="/awards" className="hover:text-gray-300">
-          Awards
+          {t("navAwards")}
         </Link>{" "}
         /{" "}
         <Link href="/awards/achievements" className="hover:text-gray-300">
-          Achievements
+          {t("achievementsLabel")}
         </Link>
       </nav>
 
-      <p className="font-mono mt-4 text-xs uppercase tracking-[0.25em] text-accent-400">
-        Achievement
-      </p>
+      <p className="font-mono mt-4 text-xs uppercase tracking-[0.25em] text-accent-400">{t("achievementEyebrow")}</p>
       <h1 className="font-display mt-3 text-4xl font-semibold text-white sm:text-5xl">
         {award.name}
       </h1>
@@ -96,7 +96,7 @@ export default async function AchievementDetailPage({
       </div>
 
       <div className="surface-card mt-10 p-6">
-        <h2 className="font-display text-xl font-semibold text-white">How to earn it</h2>
+        <h2 className="font-display text-xl font-semibold text-white">{t("howToEarnIt")}</h2>
         <p className="mt-3 leading-relaxed text-gray-400">{award.howTo}</p>
       </div>
 
@@ -106,7 +106,7 @@ export default async function AchievementDetailPage({
           className="inline-flex items-center gap-1.5 text-sm text-accent-300 underline underline-offset-4 hover:text-accent-200"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back to all achievements
+          {t("achievementsBack")}
         </Link>
       </div>
     </main>

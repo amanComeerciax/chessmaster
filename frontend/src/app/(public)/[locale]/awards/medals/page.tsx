@@ -6,18 +6,25 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 const URL = "https://chessmaster.cyou/awards/medals";
 const SUPPORT_URL = "https://support.chess.com/en/articles/8724664-what-are-medals-on-chess-com";
 
-export const metadata: Metadata = {
-  title: "Chess.com Medals — why there's no fixed list, and how to earn them",
-  description:
-    "Chess.com medals go to 1st, 2nd, and 3rd place finishers in a tournament. Chess.com's own docs say medals use custom, tournament-specific artwork rather than a fixed named catalog, so there's nothing stable to track.",
-  alternates: { canonical: "/awards/medals" },
-  openGraph: {
-    title: "Chess.com Medals",
-    description: "Why there's no fixed catalog of medals to track, and how to earn them.",
-    url: URL,
-    type: "website",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "awards" });
+  return {
+    title: t("medalsMetaTitle"),
+    description: t("medalsMetaDescription"),
+    alternates: { canonical: "/awards/medals" },
+    openGraph: {
+      title: t("medalsMetaOgTitle"),
+      description: t("medalsMetaOgDescription"),
+      url: URL,
+      type: "website",
+    },
+  };
+}
 
 /**
  * Explainer stub (plan Task 12). Unlike badges/cheers, this isn't a visibility
@@ -51,7 +58,7 @@ export default async function MedalsPage({
 
       <nav className="text-xs text-gray-500">
         <Link href="/awards" className="hover:text-gray-300">
-          Awards
+          {t("navAwards")}
         </Link>
       </nav>
 
@@ -62,10 +69,7 @@ export default async function MedalsPage({
         {t("medalsTitle")}
       </h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-gray-400">
-        Medals go to whoever finishes 1st, 2nd, or 3rd place in a tournament. Unlike badges and
-        cheers, this isn&apos;t a visibility problem we could fix with more data — Chess.com&apos;s
-        own help center says medals use custom artwork specific to each tournament, not a fixed
-        set of named medals.
+        {t("medalsIntro")}
       </p>
 
       <div className="surface-card mt-10 p-6">
@@ -73,11 +77,7 @@ export default async function MedalsPage({
           {t("medalsWhyHeading")}
         </h2>
         <p className="mt-3 leading-relaxed text-gray-400">
-          There is no catalog to be missing. Every tournament organizer can design its own medal
-          art, so &quot;the list of Chess.com medals&quot; isn&apos;t a fixed, enumerable thing —
-          it grows with every tournament that runs, and no two need look alike. Building a
-          tracker for that would mean inventing a catalog that doesn&apos;t exist, which is the
-          one thing this project won&apos;t do.
+          {t("medalsWhyBody")}
         </p>
       </div>
 
@@ -86,8 +86,7 @@ export default async function MedalsPage({
           {t("howToEarnHeading")}
         </h2>
         <p className="mt-3 leading-relaxed text-gray-400">
-          Enter tournaments and place top three. Chess.com groups medals you&apos;ve won into
-          stacks by tournament type, viewable from your own Awards page under &quot;Medals.&quot;
+          {t("medalsHowBody")}
         </p>
         <a
           href={SUPPORT_URL}
@@ -95,7 +94,7 @@ export default async function MedalsPage({
           rel="noopener noreferrer"
           className="mt-4 inline-block text-sm text-accent-300 underline underline-offset-4 hover:text-accent-200"
         >
-          Official Chess.com help: What are medals on Chess.com?
+          {t("medalsHelpLink")}
         </a>
       </div>
 
@@ -105,7 +104,7 @@ export default async function MedalsPage({
           className="inline-flex items-center gap-1.5 text-sm text-accent-300 underline underline-offset-4 hover:text-accent-200"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back to Awards
+          {t("backToAwards")}
         </Link>
       </div>
     </main>

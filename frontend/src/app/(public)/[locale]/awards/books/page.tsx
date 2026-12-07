@@ -1,22 +1,30 @@
 import type { Metadata } from "next";
 import { AwardGrid } from "@/components/awards/AwardGrid";
 import { getCatalog } from "@/lib/awards/catalog";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 const URL = "https://chessmaster.cyou/awards/books";
 
-export const metadata: Metadata = {
-  title: "Chess.com Opening Books — all 33 and how to unlock them",
-  description:
-    "All 33 Chess.com opening books and which opening to play to unlock each one. Chess.com doesn't publish exact unlock counts, so criteria here are our best reading.",
-  alternates: { canonical: "/awards/books" },
-  openGraph: {
-    title: "Chess.com Opening Books",
-    description: "All 33 Chess.com opening books and how to unlock each one.",
-    url: URL,
-    type: "website",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "awards" });
+  const count = getCatalog("books").length;
+  return {
+    title: t("booksMetaTitle", { count }),
+    description: t("booksMetaDescription", { count }),
+    alternates: { canonical: "/awards/books" },
+    openGraph: {
+      title: t("booksMetaOgTitle", { count }),
+      description: t("booksMetaOgDescription", { count }),
+      url: URL,
+      type: "website",
+    },
+  };
+}
 
 export default async function BooksPage({
   params,
@@ -25,6 +33,7 @@ export default async function BooksPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const t = await getTranslations("awards");
   const catalog = getCatalog("books");
 
   const jsonLd = {
@@ -59,15 +68,13 @@ export default async function BooksPage({
       />
 
       <p className="font-mono text-xs uppercase tracking-[0.25em] text-accent-400">
-        Awards / Books
+        {t("booksEyebrow")}
       </p>
       <h1 className="font-display mt-3 text-4xl font-semibold text-white sm:text-5xl">
-        Chess.com Opening Books
+        {t("booksTitle")}
       </h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-gray-400">
-        All {catalog.length} opening books. Chess.com&apos;s own docs don&apos;t publish exact
-        unlock counts, so every book here is marked as our best reading — play the opening
-        enough and it unlocks.
+        {t("booksIntro", { count: catalog.length })}
       </p>
 
       <div className="mt-10">

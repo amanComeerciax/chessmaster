@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Check, Lock } from "lucide-react";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -23,6 +24,7 @@ export interface AwardCardProps {
  * of nesting an <input> inside an <a>.
  */
 export function AwardCard({ award, status, href, onToggleManual }: AwardCardProps) {
+  const t = useTranslations("awards");
   return (
     <div
       className={`surface-card card-hover flex h-full flex-col gap-3 p-5 ${
@@ -43,7 +45,7 @@ export function AwardCard({ award, status, href, onToggleManual }: AwardCardProp
           className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
             status.earned ? "bg-accent-500/20 text-accent-300" : "bg-white/5 text-gray-500"
           }`}
-          title={status.earned ? "Earned" : "Not earned yet"}
+          title={status.earned ? t("earned") : t("locked")}
         >
           {status.earned ? (
             <Check className="h-3.5 w-3.5" aria-hidden />
@@ -69,7 +71,7 @@ export function AwardCard({ award, status, href, onToggleManual }: AwardCardProp
               onChange={(e) => onToggleManual?.(award.id, e.target.checked)}
               className="h-3.5 w-3.5 rounded border-ink-500 bg-ink-900 accent-accent-500"
             />
-            I&apos;ve earned this
+            {t("cardIEarnedThis")}
           </label>
         )}
       </div>

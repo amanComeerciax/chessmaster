@@ -1,22 +1,29 @@
 import type { Metadata } from "next";
 import { AwardGrid } from "@/components/awards/AwardGrid";
 import { getCatalog } from "@/lib/awards/catalog";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 const URL = "https://chessmaster.cyou/awards/passports";
 
-export const metadata: Metadata = {
-  title: "Chess.com Passport Awards — every country and how to earn it",
-  description:
-    "Track Chess.com passport awards for every ISO-3166 country: play one opponent based there to earn it. See which countries you've already played.",
-  alternates: { canonical: "/awards/passports" },
-  openGraph: {
-    title: "Chess.com Passport Awards",
-    description: "Every ISO-3166 country passport, tracked against who you've actually played.",
-    url: URL,
-    type: "website",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "awards" });
+  return {
+    title: t("passportsMetaTitle"),
+    description: t("passportsMetaDescription"),
+    alternates: { canonical: "/awards/passports" },
+    openGraph: {
+      title: t("passportsMetaOgTitle"),
+      description: t("passportsMetaOgDescription"),
+      url: URL,
+      type: "website",
+    },
+  };
+}
 
 export default async function PassportsPage({
   params,
@@ -25,6 +32,7 @@ export default async function PassportsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const t = await getTranslations("awards");
   const catalog = getCatalog("passports");
 
   const jsonLd = {
@@ -53,17 +61,13 @@ export default async function PassportsPage({
       />
 
       <p className="font-mono text-xs uppercase tracking-[0.25em] text-accent-400">
-        Awards / Passports
+        {t("passportsEyebrow")}
       </p>
       <h1 className="font-display mt-3 text-4xl font-semibold text-white sm:text-5xl">
-        Chess.com Passports
+        {t("passportsTitle")}
       </h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-gray-400">
-        Chess.com grants a passport for every country you play an opponent from. There is no
-        official published list, so this tracks the {catalog.length}-country ISO-3166-1
-        standard as the approximate target set. Chess.com also grants passports for a few
-        sub-regions outside that standard — such as the Basque Country and Catalonia — which
-        have no ISO country code and are therefore not tracked here.
+        {t("passportsIntro", { count: catalog.length })}
       </p>
 
       <div className="mt-10">

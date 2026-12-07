@@ -41,6 +41,7 @@ import {
   LogOut,
   Lightbulb,
   Camera,
+  ShieldCheck,
 } from "lucide-react";
 
 type NavItem = { href: string; labelKey: string; icon: ElementType };
@@ -298,6 +299,8 @@ export default function Sidebar() {
           ))}
         </nav>
 
+        <AdminLink onNavigate={() => setMobileOpen(false)} />
+
         {/* Action buttons */}
         <div className="p-3.5 border-t border-white/[0.08] space-y-3">
           <SyncButton />
@@ -305,6 +308,30 @@ export default function Sidebar() {
         </div>
       </aside>
     </>
+  );
+}
+
+// Owner-only link; label intentionally hardcoded English.
+function AdminLink({ onNavigate }: { onNavigate: () => void }) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  if (!user?.is_superuser) return null;
+  const active = pathname.startsWith("/admin");
+  return (
+    <div className="px-3 pb-2">
+      <Link
+        href="/admin"
+        onClick={onNavigate}
+        className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+          active
+            ? "bg-accent-500/10 text-accent-300 font-medium"
+            : "text-gray-400 hover:bg-white/[0.04] hover:text-gray-200"
+        }`}
+      >
+        <ShieldCheck className="w-4 h-4" />
+        <span>Admin</span>
+      </Link>
+    </div>
   );
 }
 
