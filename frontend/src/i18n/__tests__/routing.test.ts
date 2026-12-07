@@ -17,6 +17,11 @@ describe("stripLocale", () => {
     expect(stripLocale("/hi")).toBe("/");
     expect(stripLocale("/gu")).toBe("/");
   });
+  it("strips the internal default-locale prefix the middleware rewrites to", () => {
+    expect(stripLocale("/en")).toBe("/");
+    expect(stripLocale("/en/about")).toBe("/about");
+    expect(stripLocale("/en/learn/x")).toBe("/learn/x");
+  });
   it("leaves unprefixed and app paths alone", () => {
     expect(stripLocale("/about")).toBe("/about");
     expect(stripLocale("/settings")).toBe("/settings");
@@ -28,7 +33,7 @@ describe("stripLocale", () => {
 });
 
 describe("isPublicPath", () => {
-  it.each(["/", "/about", "/game-review", "/chess-analysis", "/learn", "/learn/coach", "/awards/achievements/x", "/hi/about", "/gu"])
+  it.each(["/", "/about", "/game-review", "/chess-analysis", "/learn", "/learn/coach", "/awards/achievements/x", "/hi/about", "/gu", "/en", "/en/learn"])
     ("accepts %s", (p) => expect(isPublicPath(p)).toBe(true));
   it.each(["/login", "/settings", "/games/123", "/register", "/aboutus"])
     ("rejects %s", (p) => expect(isPublicPath(p)).toBe(false));

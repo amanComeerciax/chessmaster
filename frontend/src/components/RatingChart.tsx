@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useLocale } from "next-intl";
 import {
   LineChart,
   Line,
@@ -36,6 +37,7 @@ const PLATFORM_LABELS: Record<string, string> = {
 };
 
 export default function RatingChart({ data }: Props) {
+  const locale = useLocale();
   const platforms = useMemo(() => {
     return [...new Set(data.map((d) => d.platform))].sort();
   }, [data]);
@@ -67,13 +69,13 @@ export default function RatingChart({ data }: Props) {
       .filter((d) => d.platform === selectedPlatform && d.time_class === activeTimeClass)
       .map((d) => ({
         ...d,
-        date: new Date(d.date).toLocaleDateString("en-US", {
+        date: new Date(d.date).toLocaleDateString(locale, {
           month: "short",
           day: "numeric",
           year: "2-digit",
         }),
       }));
-  }, [data, selectedPlatform, activeTimeClass]);
+  }, [data, selectedPlatform, activeTimeClass, locale]);
 
   const color = TIME_CLASS_COLORS[activeTimeClass] || "#a78368";
 

@@ -33,6 +33,8 @@ ACTION_KEYS = (
 )
 DEFAULT_ACTION_KEY = "weaknesses"
 MAX_PRIORITIES = 3
+MIN_GAMES_TO_JUDGE_OPENING = 10
+MAX_LISTED_TIME_CONTROLS = 4
 MAX_LISTED_EXAMPLES = 8
 
 PRIORITIES_SCHEMA = {
@@ -194,7 +196,26 @@ Grounding rules (strict):
   missed a chance to play a fork", never that the opponent forks you, never that your own
   pieces are forked, pinned or skewered. Root causes and exercises must follow from this:
   looking for your own forcing moves (checks, captures, threats) before every move.
-- Do not call pawn-endgame mistakes "back-rank" mistakes."""
+- Do not call pawn-endgame mistakes "back-rank" mistakes.
+- Time advice must fit the player's actual time controls (see "Time Controls Played" in the
+  data). Never suggest a fixed number of seconds or minutes per move or per check (such as
+  "take a one-minute check") that would not fit inside their games: in a game with a total
+  clock of under 60 seconds, talk about habits that cost no time, not about pausing.
+- Small samples: the data lists how many games each opening has. Do NOT tell the player to
+  drop, abandon or switch away from an opening with fewer than {min_games} games; the
+  sample is too small to judge. Instead say the sample is small and suggest playing it more
+  before deciding. Only openings with {min_games} or more games can be called a problem.""".replace("{min_games}", str(MIN_GAMES_TO_JUDGE_OPENING))
+
+
+def _side_and_fullmove(e: dict) -> tuple[str | None, int]:
+    """Side to move and full-move number, derived from fen_before and the ply."""
+    parts = (e.get("fen_before") or "").split()
+    side = {"w": "White", "b": "Black"}.get(parts[1] if len(parts) > 1 else "", None)
+    try:
+        fullmove = int(parts[5])
+    except (IndexError, ValueError):
+        fullmove = ((e.get("move_number") or 0) + 1) // 2
+    return side, fullmove
 
 
 def _pawns(cpl) -> str:
@@ -253,6 +274,7 @@ class ReportGenerator:
             first_game=first_game,
             last_game=last_game,
             patterns=patterns,
+            time_controls=self._time_controls(games),
         )
 
         client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
@@ -338,6 +360,25 @@ class ReportGenerator:
         return []
 
     @staticmethod
+    def _time_controls(games) -> list[tuple[str, str, int]]:
+        """Most-played (time_class, time_control, count), at most MAX_LISTED_TIME_CONTROLS."""
+        counts: dict[tuple[str, str], int] = {}
+        for g in games:
+            key = (g.time_class or "unknown", g.time_control or "unknown")
+            counts[key] = counts.get(key, 0) + 1
+        ranked = sorted(counts.items(), key=lambda kv: -kv[1])[:MAX_LISTED_TIME_CONTROLS]
+        return [(tc_class, tc, n) for (tc_class, tc), n in ranked]
+
+    @staticmethod
+    def _time_control_lines(time_controls) -> str:
+        if not time_controls:
+            return "  Unknown"
+        return "\n".join(
+            f"  {cls} ({tc}, starting clock in seconds plus increment): {n} games"
+            for cls, tc, n in time_controls
+        )
+
+    @staticmethod
     def _listed_examples(patterns: dict):
         """(examples, motif_examples, ids) actually shown to the model."""
         examples = [
@@ -379,12 +420,12 @@ class ReportGenerator:
         examples, motif_list, _ids = self._listed_examples(patterns)
         example_lines = []
         for e in examples:
-            side = e.get("side_to_move") or "?"
+            side, fullmove = _side_and_fullmove(e)
             eid = e.get("move_analysis_id")
             tag = f"id {eid}: " if eid is not None else ""
             example_lines.append(
-                f"  {tag}Player ({side}) to move, move {e.get('fullmove', '?')}. "
-                f"Played: {e.get('player_move')}, Best: {e.get('best_move')}, "
+                f"  {tag}Player ({side or '?'}) to move, move {fullmove}. "
+                f"Played: {e.get('move_san')}, Best: {e.get('best_move_san')}, "
                 f"Eval before: {_fmt_eval(e.get('eval_before'))}, after: {_fmt_eval(e.get('eval_after'))} "
                 f"(player POV), loss on this move: {_pawns(e.get('centipawn_loss') or 0)} pawns, Phase: {e.get('game_phase')}, "
                 f"Missed chance (tactic the player could have played): "
@@ -416,10 +457,13 @@ class ReportGenerator:
 - Games analyzed: {kwargs['total_games']} ({', '.join(f'{p}: {c}' for p, c in kwargs['platforms'].items())})
 - Date range: {kwargs['first_game']} to {kwargs['last_game']}
 
-## Opening Performance (sorted by frequency)
+## Time Controls Played (most played first)
+{self._time_control_lines(kwargs.get('time_controls'))}
+
+## Opening Performance (sorted by frequency; fewer than {MIN_GAMES_TO_JUDGE_OPENING} games is too small a sample to judge)
 {chr(10).join(opening_lines)}
 
-## Worst Openings (min 3 games, by win rate)
+## Worst Openings (min 3 games, by win rate; fewer than {MIN_GAMES_TO_JUDGE_OPENING} games is too small a sample to judge)
 {chr(10).join(f"  {o['eco']} {o['name']}: {o['games']} games, {o['wins']}/{o['losses']}/{o['draws']} W/L/D" for o in patterns.get('worst_openings', []))}
 
 ## Phase-by-Phase Accuracy (average loss per move, in pawns)

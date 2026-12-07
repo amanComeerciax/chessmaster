@@ -123,6 +123,29 @@ describe("TimeManagementPage", () => {
     await waitFor(() => expect(rushedBoards()).toHaveLength(8));
   });
 
+  it("names the phase to practise when rushed mistakes cluster in one", async () => {
+    (api.getTimeManagement as jest.Mock).mockResolvedValue(
+      fixture({
+        rushed_share: { rushed: 18, total: 20 },
+        rushed_mistakes: Array.from({ length: 4 }, (_, i) => mistake(i, { game_phase: "endgame" })),
+      }),
+    );
+    render(<TimeManagementPage />);
+    const link = await screen.findByRole("link", { name: /Practise endgame puzzles/ });
+    expect(link).toHaveAttribute("href", "/puzzles?phase=endgame");
+  });
+
+  it("falls back to the generic practise link when no phase leads", async () => {
+    (api.getTimeManagement as jest.Mock).mockResolvedValue(
+      fixture({
+        rushed_share: { rushed: 18, total: 20 },
+        rushed_mistakes: [mistake(0, { game_phase: "endgame" }), mistake(1, { game_phase: "opening" })],
+      }),
+    );
+    render(<TimeManagementPage />);
+    expect(await screen.findByRole("link", { name: /Practise puzzles like these/ })).toHaveAttribute("href", "/puzzles");
+  });
+
   it("shows three zone tiles in plain words", async () => {
     render(<TimeManagementPage />);
     await screen.findByTestId("zone-tile-plenty");
@@ -136,6 +159,8 @@ describe("TimeManagementPage", () => {
     await screen.findByTestId("save-section");
     expect(screen.getByTestId("save-section")).toHaveTextContent("Took 48 seconds");
     expect(screen.getByTestId("save-section")).toHaveTextContent("over 45 seconds");
+    expect(screen.getByTestId("save-section")).toHaveTextContent("A fine move, but it took a lot of your time.");
+    expect(screen.getByTestId("save-section")).not.toHaveTextContent(/^Fine\.|\bFine\./);
   });
 
   it("hides the save section when there is nothing slow", async () => {
@@ -163,7 +188,7 @@ describe("TimeManagementPage", () => {
     expect(visibleText()).not.toMatch(/CPL/);
   });
 
-  it("thin data: low-data card, no headline, sections still render", async () => {
+  it("thin data: low-data card, no headline, keeps concrete moves, hides rates", async () => {
     (api.getTimeManagement as jest.Mock).mockResolvedValue(
       fixture({ games_with_clock_data: 4, rushed_share: { rushed: 0, total: 0 } }),
     );
@@ -171,6 +196,8 @@ describe("TimeManagementPage", () => {
     expect(await screen.findByTestId("low-data-partial")).toBeInTheDocument();
     expect(screen.queryByText("Am I using my clock well?")).not.toBeInTheDocument();
     expect(screen.getByTestId("rushed-section")).toBeInTheDocument();
+    expect(screen.queryByTestId("zone-tile-plenty")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("control-card-rapid")).not.toBeInTheDocument();
   });
 
   it("fine headline when nothing stands out", async () => {

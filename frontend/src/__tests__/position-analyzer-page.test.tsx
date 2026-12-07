@@ -25,6 +25,7 @@ jest.mock("@/lib/engine", () => ({
 }));
 
 jest.mock("@/lib/api", () => ({
+  AuthError: class AuthError extends Error {},
   api: {
     getPositionAccess: jest.fn(),
     analyzePosition: jest.fn(),
@@ -32,10 +33,11 @@ jest.mock("@/lib/api", () => ({
     verifyPremiumPayment: jest.fn(),
   },
 }));
-jest.mock("@/lib/auth", () => ({ useAuth: () => ({ user: null, refresh: jest.fn() }) }));
+const refreshMock = jest.fn();
+jest.mock("@/lib/auth", () => ({ useAuth: () => ({ user: null, refresh: refreshMock }) }));
 
 import PositionAnalyzerPage from "@/app/(app)/position-analyzer/page";
-import { api } from "@/lib/api";
+import { api, AuthError } from "@/lib/api";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const access = api.getPositionAccess as jest.Mock;
@@ -58,6 +60,7 @@ beforeEach(() => {
   localStorage.clear();
   access.mockReset();
   analyze.mockReset();
+  refreshMock.mockReset();
 });
 
 describe("PositionAnalyzerPage", () => {
@@ -103,6 +106,45 @@ describe("PositionAnalyzerPage", () => {
     fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
     expect((await screen.findByRole("alert")).textContent?.trim()).toBe(message);
     expect(screen.queryByText(/RAW backend/)).toBeNull();
+  });
+
+  async function pickFile(container: HTMLElement) {
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
+  }
+
+  it("expired session while checking access: re-checks the session, no locked screen", async () => {
+    access.mockRejectedValue(new AuthError("API error: 401"));
+    render(<PositionAnalyzerPage />);
+    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("This feature uses the Claude API")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("expired session during a read: re-checks the session, no 'service' error", async () => {
+    access.mockResolvedValue({ allowed: true, reason: "premium" });
+    analyze.mockRejectedValue(new AuthError("API error: 401"));
+    const { container } = render(<PositionAnalyzerPage />);
+    await screen.findByText("Upload a screenshot or photo of a position");
+    await pickFile(container);
+    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/isn't working right now/)).toBeNull();
+  });
+
+  it("premium expired (402): refreshes access, shows the locked screen with one reason line", async () => {
+    access.mockResolvedValueOnce({ allowed: true, reason: "premium" });
+    access.mockResolvedValueOnce({ allowed: false, reason: "locked" });
+    analyze.mockRejectedValue(Object.assign(new Error("RAW backend text"), { status: 402 }));
+    const { container } = render(<PositionAnalyzerPage />);
+    await screen.findByText("Upload a screenshot or photo of a position");
+    await pickFile(container);
+    expect(await screen.findByText("This feature uses the Claude API")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Your premium access has ended");
+    expect(screen.queryByText(/RAW backend/)).toBeNull();
+    expect(access).toHaveBeenCalledTimes(2);
+    expect(refreshMock).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Upgrade — ₹149" })).toBeInTheDocument();
   });
 
   it("palette: labelled by piece, >=44px, aria-pressed toggles", async () => {

@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Copy, Check, Minus, CircleSlash } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
 import type { DigestReport, DigestOpening, GameFilters, MistakeOut } from "@/lib/types";
@@ -37,7 +38,7 @@ const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v)
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300";
 
-function toCardMistake(m: MistakeOut): MistakeCardMistake {
+function toCardMistake(m: MistakeOut, locale: string): MistakeCardMistake {
   const d = m.played_at ? new Date(m.played_at) : null;
   return {
     game_id: m.game_id,
@@ -55,19 +56,19 @@ function toCardMistake(m: MistakeOut): MistakeCardMistake {
     classification: m.classification,
     player_color: m.player_color === "black" ? "black" : "white",
     opponent: m.opponent ?? undefined,
-    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+    date: fmtDate(d, locale),
   };
 }
 
-function fmtDate(s: string): string {
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString();
+function fmtIso(s: string, locale: string): string {
+  return fmtDate(s, locale) ?? s;
 }
 
 const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 export default function DigestPage() {
   const t = useTranslations("digest");
+  const locale = useLocale();
   const tn = useTranslations("nextStep");
   const tm = useTranslations("motif");
   const tp = useTranslations("plain");
@@ -229,7 +230,7 @@ export default function DigestPage() {
 
   function summaryText(): string {
     const lines = [
-      w("copy.title", { start: fmtDate(report!.period_start), end: fmtDate(report!.period_end) }),
+      w("copy.title", { start: fmtIso(report!.period_start, locale), end: fmtIso(report!.period_end, locale) }),
       answer,
       t("copy.line", { label: t("vsLast.wins"), value: s.wins, delta: tileWords("wins", h.tiles.wins, imp?.wins_change) }),
       t("copy.line", {
@@ -263,12 +264,15 @@ export default function DigestPage() {
     timer.current = setTimeout(() => setCopyState("idle"), 2500);
   }
 
+  // Accuracy and big-mistake rates from fewer analysed games than the LowData minimum mean nothing.
+  const thinAnalysis = num(a.analyzed_games) < ANALYZED_MIN;
+
   const wld = (o: { wins: number; draws: number; losses: number }) =>
     t("openings.result", { wins: num(o.wins), draws: num(o.draws), losses: num(o.losses) });
 
   return (
     <div className="space-y-6">
-      {header(t("subtitle", { start: fmtDate(report.period_start), end: fmtDate(report.period_end) }))}
+      {header(t("subtitle", { start: fmtIso(report.period_start, locale), end: fmtIso(report.period_end, locale) }))}
 
       <LowData
         have={num(a.analyzed_games)}
@@ -293,6 +297,7 @@ export default function DigestPage() {
               value={<span className="font-mono text-3xl font-bold text-white">{num(s.wins)}</span>}
               basis={tp("basedOn", { count: total })}
             />
+            {!thinAnalysis && (
             <Tile
               testId="tile-accuracy"
               label={t("vsLast.accuracy")}
@@ -300,6 +305,8 @@ export default function DigestPage() {
               words={tileWords("accuracy", h.tiles.accuracy, imp?.accuracy_change)}
               value={<AccuracyBadge value={a.accuracy} source="chessint" size="lg" basedOn={a.accuracy === null ? undefined : num(a.accuracy_games)} />}
             />
+            )}
+            {!thinAnalysis && (
             <Tile
               testId="tile-bigmistakes"
               label={t("vsLast.bigMistakes")}
@@ -314,6 +321,7 @@ export default function DigestPage() {
               }
               basis={bmpg === null ? undefined : tp("basedOn", { count: num(a.analyzed_games) })}
             />
+            )}
           </div>
         </section>
 
@@ -327,7 +335,7 @@ export default function DigestPage() {
                   <h2 className="text-lg font-semibold text-white">{t("learnMoment.title")}</h2>
                   <p className="mt-0.5 text-sm text-white/60">{w("learnMoment.subtitle")}</p>
                 </div>
-                <MistakeCard mistake={toCardMistake(mistake)} defaultMode="try" />
+                <MistakeCard mistake={toCardMistake(mistake, locale)} defaultMode="try" />
               </section>
             )}
           </div>
@@ -457,11 +465,12 @@ function Tile({
 
 function BestMoment({ move, week }: { move: MistakeOut; week: boolean }) {
   const t = useTranslations("digest");
+  const locale = useLocale();
   const tc = useTranslations("mistakeCard");
   const from = (move.move_uci ?? "").slice(0, 2);
   const to = (move.move_uci ?? "").slice(2, 4);
   const d = move.played_at ? new Date(move.played_at) : null;
-  const date = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : null;
+  const date = fmtDate(d, locale) ?? null;
   const san = move.move_san || move.move_uci;
   return (
     <section className="space-y-3" data-testid="best-section">

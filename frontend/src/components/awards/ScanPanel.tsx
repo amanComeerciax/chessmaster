@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Search, X } from "lucide-react";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { ScanResult } from "@/lib/awards/types";
@@ -32,6 +33,7 @@ export default function ScanPanel({
   onStart,
   onClear,
 }: ScanPanelProps) {
+  const t = useTranslations("awards");
   const [draft, setDraft] = useState(username ?? "");
   const [formError, setFormError] = useState<string | null>(null);
   const isRunning = status === "queued" || status === "running";
@@ -40,7 +42,7 @@ export default function ScanPanel({
     e.preventDefault();
     const trimmed = draft.trim();
     if (!USERNAME_RE.test(trimmed)) {
-      setFormError("Enter a valid Chess.com username (3–25 letters, numbers, - or _).");
+      setFormError(t("scanFormatError"));
       return;
     }
     setFormError(null);
@@ -52,7 +54,7 @@ export default function ScanPanel({
       <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="flex-1">
           <label htmlFor="chesscom-username" className="sr-only">
-            Chess.com username
+            {t("scanUsernameLabel")}
           </label>
           <div className="relative">
             <Search
@@ -65,7 +67,7 @@ export default function ScanPanel({
               type="text"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Your Chess.com username, e.g. hikaru"
+              placeholder={t("scanPlaceholder")}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={isRunning}
@@ -79,7 +81,7 @@ export default function ScanPanel({
           disabled={isRunning || draft.trim().length === 0}
           className="shrink-0 rounded-lg bg-accent-500 px-6 py-2.5 text-sm font-semibold text-[#1a120c] hover:bg-accent-400 btn-press disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isRunning ? "Scanning…" : scan ? "Scan again" : "Scan"}
+          {isRunning ? t("scanRunning") : scan ? t("scanButtonAgain") : t("scanButton")}
         </button>
       </form>
 
@@ -89,14 +91,13 @@ export default function ScanPanel({
             <ProgressBar
               value={progress.months_done}
               max={progress.months_total}
-              label={`Scanning games — ${progress.months_done}/${progress.months_total} months`}
+              label={t("scanProgress", { done: progress.months_done, total: progress.months_total })}
             />
           ) : (
-            <p className="text-xs text-gray-400">Fetching your game archives from Chess.com…</p>
+            <p className="text-xs text-gray-400">{t("scanFetching")}</p>
           )}
           <p className="mt-2 text-xs text-gray-500">
-            This can take up to a minute for accounts with a lot of history — no need to
-            reload.
+            {t("scanSlowNote")}
           </p>
         </div>
       )}
@@ -111,9 +112,10 @@ export default function ScanPanel({
       {status === "done" && scan && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-600 bg-ink-900/60 p-3 text-sm">
           <span className="text-gray-300">
-            Scanned <span className="font-semibold text-white">{scan.username}</span> —{" "}
-            {scan.games_parsed.toLocaleString()} games
-            {scan.games_skipped > 0 && ` (${scan.games_skipped} skipped)`}
+            {t("scanDonePrefix")}{" "}
+            <span className="font-semibold text-white">{scan.username}</span> —{" "}
+            {t("scanDoneGames", { count: scan.games_parsed })}
+            {scan.games_skipped > 0 && ` ${t("scanSkipped", { skipped: scan.games_skipped })}`}
           </span>
           <button
             type="button"
@@ -121,7 +123,7 @@ export default function ScanPanel({
             className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-white"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
-            Clear
+            {t("scanClear")}
           </button>
         </div>
       )}
@@ -130,8 +132,7 @@ export default function ScanPanel({
         <div className="mt-3 flex items-start gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-xs text-yellow-300">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>
-            This account has more than 25,000 games — only the most recent games were
-            scanned, so some older progress may be missing.
+            {t("scanTruncated")}
           </span>
         </div>
       )}

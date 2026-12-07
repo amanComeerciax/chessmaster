@@ -42,7 +42,11 @@ export function detectPhase(chess: Chess): GamePhase {
   return fullmove <= 10 ? "opening" : "middlegame";
 }
 
-export type Threat = { square: Square; text: string };
+/** A message key under the `coach` namespace plus params. `piece` is a piece name
+ * (pawn, knight, ...) that the renderer translates via the `pieces` namespace. */
+export type CoachMsg = { key: string; params?: Record<string, string | number> };
+
+export type Threat = { square: Square; msg: CoachMsg };
 
 /** Pieces of the side to move that are attacked and not adequately defended. */
 export function findThreats(chess: Chess): Threat[] {
@@ -52,7 +56,7 @@ export function findThreats(chess: Chess): Threat[] {
 
   const ksq = kingSquare(chess, me);
   if (ksq && chess.attackers(ksq, opp).length > 0) {
-    threats.push({ square: ksq, text: "Your king is in check — you must deal with it first." });
+    threats.push({ square: ksq, msg: { key: "threat.check" } });
   }
 
   for (const sq of SQUARES) {
@@ -68,14 +72,17 @@ export function findThreats(chess: Chess): Threat[] {
     if (undefended || cheapestAttacker < VALUE[pc.type] || attackers.length > defenders.length) {
       threats.push({
         square: sq,
-        text: `Your ${NAME[pc.type]} on ${sq} is attacked${undefended ? " and undefended" : ""} — deal with it.`,
+        msg: {
+          key: undefended ? "threat.attackedUndefended" : "threat.attacked",
+          params: { piece: NAME[pc.type], square: sq },
+        },
       });
     }
   }
   return threats;
 }
 
-export type Suggestion = { square: Square; text: string } | null;
+export type Suggestion = { square: Square; msg: CoachMsg } | null;
 
 /** The least-active piece to improve (undeveloped minors first, then lowest mobility). */
 export function leastActivePiece(chess: Chess): Suggestion {
@@ -86,7 +93,7 @@ export function leastActivePiece(chess: Chess): Suggestion {
     for (const sq of HOME[me][type] ?? []) {
       const p = chess.get(sq);
       if (p && p.type === type && p.color === me) {
-        return { square: sq, text: `Your ${NAME[type]} on ${sq} hasn't developed yet — bring it into the game.` };
+        return { square: sq, msg: { key: "suggest.undeveloped", params: { piece: NAME[type], square: sq } } };
       }
     }
   }
@@ -100,7 +107,7 @@ export function leastActivePiece(chess: Chess): Suggestion {
     if (!worst || mobility < worst.mobility) worst = { sq, type: p.type, mobility };
   }
   if (worst && worst.mobility <= 2) {
-    return { square: worst.sq, text: `Your ${NAME[worst.type]} on ${worst.sq} has little scope — find it a better square.` };
+    return { square: worst.sq, msg: { key: "suggest.littleScope", params: { piece: NAME[worst.type], square: worst.sq } } };
   }
   return null;
 }
@@ -121,13 +128,14 @@ export function enemiesOnMyHalf(chess: Chess): Suggestion {
   const list = intruders.join(", ");
   return {
     square: intruders[0],
-    text: `Enemy ${intruders.length > 1 ? "pieces" : "piece"} on your half (${list}) — trade it off, chase it back, or blockade it.`,
+    msg: { key: "suggest.intruders", params: { count: intruders.length, list } },
   };
 }
 
 export type CoachReport = {
   phase: GamePhase;
-  questions: { q: string; answer: string; ok: boolean }[];
+  /** `id` indexes capablanca.q1..q3 for the question text. */
+  questions: { id: "q1" | "q2" | "q3"; answer: CoachMsg[]; ok: boolean }[];
   rules: Rule[];
 };
 
@@ -143,20 +151,18 @@ export function coachReport(chess: Chess): CoachReport {
     rules: RULES_BY_PHASE[phase],
     questions: [
       {
-        q: "What did my opponent just threaten?",
-        answer: threats.length
-          ? threats.map((t) => t.text).join(" ")
-          : "Nothing immediate — you're safe to improve your position.",
+        id: "q1",
+        answer: threats.length ? threats.map((t) => t.msg) : [{ key: "answer.noThreat" }],
         ok: threats.length === 0,
       },
       {
-        q: "Which of my pieces is the least active?",
-        answer: least ? least.text : "Every piece is reasonably active. Look for a plan instead.",
+        id: "q2",
+        answer: [least ? least.msg : { key: "answer.allActive" }],
         ok: !least,
       },
       {
-        q: "Any enemy pieces on my half of the board?",
-        answer: intruders ? intruders.text : "Your half is clear.",
+        id: "q3",
+        answer: [intruders ? intruders.msg : { key: "answer.halfClear" }],
         ok: !intruders,
       },
     ],
@@ -164,7 +170,7 @@ export function coachReport(chess: Chess): CoachReport {
 }
 
 /** Tag an engine-chosen move (UCI) with the Capablanca rule it best illustrates. */
-export function ruleForMove(chess: Chess, uciMove: string): { rule: Rule; why: string } | null {
+export function ruleForMove(chess: Chess, uciMove: string): { rule: Rule; why: CoachMsg } | null {
   if (!uciMove || uciMove.length < 4) return null;
   const from = uciMove.slice(0, 2) as Square;
   const to = uciMove.slice(2, 4) as Square;
@@ -177,20 +183,20 @@ export function ruleForMove(chess: Chess, uciMove: string): { rule: Rule; why: s
 
   // Castling (king two squares).
   if (piece.type === "k" && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2) {
-    return { rule: byId("O-4"), why: "Getting your king to safety." };
+    return { rule: byId("O-4"), why: { key: "why.castle" } };
   }
   if (phase === "opening") {
     const home = (HOME[piece.color][piece.type] ?? []).includes(from);
-    if (home) return { rule: byId("O-1"), why: `Developing your ${NAME[piece.type]} into the game.` };
-    if (isCapture) return { rule: byId("O-3"), why: "A move that hits something and forces a reply." };
-    return { rule: byId("O-1"), why: "Keep developing before you commit to a plan." };
+    if (home) return { rule: byId("O-1"), why: { key: "why.develop", params: { piece: NAME[piece.type] } } };
+    if (isCapture) return { rule: byId("O-3"), why: { key: "why.threatMove" } };
+    return { rule: byId("O-1"), why: { key: "why.keepDeveloping" } };
   }
   if (phase === "endgame") {
-    if (piece.type === "k") return { rule: byId("E-1"), why: "Marching your king toward the centre." };
-    if (isCapture) return { rule: byId("E-2"), why: "Winning material — a step closer to promoting." };
-    return { rule: byId("E-3"), why: "Improving your rook/king around the passed pawns." };
+    if (piece.type === "k") return { rule: byId("E-1"), why: { key: "why.kingCentre" } };
+    if (isCapture) return { rule: byId("E-2"), why: { key: "why.winMaterial" } };
+    return { rule: byId("E-3"), why: { key: "why.passedPawns" } };
   }
   // middlegame
-  if (isCapture) return { rule: byId("M-2"), why: "Answering a threat / winning material." };
-  return { rule: byId("M-1"), why: `Improving your ${NAME[piece.type]} before making a plan.` };
+  if (isCapture) return { rule: byId("M-2"), why: { key: "why.answerThreat" } };
+  return { rule: byId("M-1"), why: { key: "why.improve", params: { piece: NAME[piece.type] } } };
 }

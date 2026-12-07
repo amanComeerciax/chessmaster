@@ -348,24 +348,7 @@ class PatternEngine:
             m = mistakes.get(b.id)
             if m is None:
                 continue
-            parts = (b.fen_before or "").split()
-            side = {"w": "White", "b": "Black"}.get(parts[1] if len(parts) > 1 else "", None)
-            try:
-                fullmove = int(parts[5])
-            except (IndexError, ValueError):
-                fullmove = (b.move_number + 1) // 2
-            payload = m.model_dump(mode="json")
-            # Legacy keys (additive; removed in phase 17). Consumed by the AI coach prompt.
-            payload.update({
-                "side_to_move": side,
-                "fullmove": fullmove,
-                "fen": b.fen_before,
-                "player_move": b.move_san,
-                "best_move": b.best_move_san,
-                "opponent": m.opponent or "",
-                "date": m.played_at.isoformat() if m.played_at else "",
-            })
-            examples.append(payload)
+            examples.append(m.model_dump(mode="json"))
         return examples
 
     def _motif_examples(self) -> dict[str, dict]:

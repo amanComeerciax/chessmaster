@@ -1,6 +1,7 @@
 "use client";
 
 import React, { type ElementType } from "react";
+import { useTranslations } from "next-intl";
 
 /**
  * Shared layout primitives for the authenticated app. Every feature page uses
@@ -128,6 +129,8 @@ export function Stat({
 
 /** Result pill shared by Games, Scouting, etc. */
 export function ResultBadge({ result }: { result: string }) {
+  const t = useTranslations("dashboard");
+  const label = result === "win" || result === "loss" || result === "draw" ? t(result) : result;
   const tone =
     result === "win"
       ? "bg-green-500/15 text-green-400"
@@ -138,7 +141,7 @@ export function ResultBadge({ result }: { result: string }) {
     <span
       className={`px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wide ${tone}`}
     >
-      {result}
+      {label}
     </span>
   );
 }

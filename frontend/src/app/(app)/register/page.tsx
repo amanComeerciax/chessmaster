@@ -8,6 +8,7 @@ import { Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Logo from "@/components/Logo";
 import { api } from "@/lib/api";
+import { trackSignUp } from "@/lib/signupSource";
 import { AuthHeroBanner } from "@/components/ui/auth-hero-banner";
 
 export default function RegisterPage() {
@@ -47,6 +48,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await api.register({ email, password });
+      trackSignUp();
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";

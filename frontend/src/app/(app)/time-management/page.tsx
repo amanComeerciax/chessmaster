@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Timer } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { fmtDate } from "@/lib/format-date";
 import { api } from "@/lib/api";
 import { useDataRefresh } from "@/lib/useDataRefresh";
 import type { TimeManagementProfile, GameFilters, MistakeOut } from "@/lib/types";
@@ -13,7 +14,7 @@ import MistakeCard, { type MistakeCardMistake } from "@/components/insight/Mista
 import LowData, { LOW_DATA } from "@/components/insight/LowData";
 import ShowNumbers from "@/components/insight/ShowNumbers";
 import type { NextStepProps } from "@/components/insight/NextStep";
-import { puzzlesHref } from "@/lib/nextStep";
+import { puzzlesHref, dominantPhase } from "@/lib/nextStep";
 import { cplGrade } from "@/lib/plain";
 import { clockHeadline, clockZones, fmtClock } from "@/lib/clockHeadline";
 import {
@@ -64,7 +65,7 @@ function median(values: number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-function toCardMistake(m: MistakeOut): MistakeCardMistake {
+function toCardMistake(m: MistakeOut, locale: string): MistakeCardMistake {
   const d = m.played_at ? new Date(m.played_at) : null;
   return {
     game_id: m.game_id,
@@ -82,12 +83,13 @@ function toCardMistake(m: MistakeOut): MistakeCardMistake {
     classification: m.classification,
     player_color: m.player_color === "black" ? "black" : "white",
     opponent: m.opponent ?? undefined,
-    date: d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : undefined,
+    date: fmtDate(d, locale),
   };
 }
 
 export default function TimeManagementPage() {
   const t = useTranslations("timeManagement");
+  const locale = useLocale();
   const tn = useTranslations("nextStep");
   const tp = useTranslations("plain");
 
@@ -131,7 +133,12 @@ export default function TimeManagementPage() {
   switch (h.kind) {
     case "rush":
       answer = t("answer.rush", { rushed: h.rushed, total: h.total });
-      action = { label: tn("practise"), href: puzzlesHref() };
+      {
+        const phase = dominantPhase(rushed);
+        action = phase
+          ? { label: tn("practisePhase", { phase: tn(`phase.${phase}`) }), href: puzzlesHref({ phase }) }
+          : { label: tn("practise"), href: puzzlesHref() };
+      }
       break;
     case "runOut":
       answer =
@@ -232,7 +239,7 @@ export default function TimeManagementPage() {
                 {rushedShown.map((m) => (
                   <MistakeCard
                     key={`${m.game_id}-${m.move_number}-${m.move_uci}`}
-                    mistake={toCardMistake(m)}
+                    mistake={toCardMistake(m, locale)}
                     context={rushedContext(m)}
                     compact
                   />
@@ -254,7 +261,7 @@ export default function TimeManagementPage() {
         </section>
 
         {/* When the clock is low */}
-        {zoneTiles.length > 0 && (
+        {!thin && zoneTiles.length > 0 && (
           <section id="clock-zones" className="scroll-mt-20 space-y-3">
             <div>
               <h2 className="text-lg font-semibold text-white">{t("zones.title")}</h2>
@@ -277,8 +284,8 @@ export default function TimeManagementPage() {
                   <div key={id}>
                     <p className="mb-1 font-medium text-white/80">{t(`zones.${id}`)}</p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                      {numRow(t("zones.numMoves"), z.moves.toLocaleString())}
-                      {numRow(t("zones.numMistakes"), z.mistakes.toLocaleString())}
+                      {numRow(t("zones.numMoves"), z.moves.toLocaleString(locale))}
+                      {numRow(t("zones.numMistakes"), z.mistakes.toLocaleString(locale))}
                       {numRow(t("zones.numLoss"), String(avgCpl))}
                     </dl>
                   </div>
@@ -289,7 +296,7 @@ export default function TimeManagementPage() {
         )}
 
         {/* Where your time goes */}
-        {series.length > 0 && (
+        {!thin && series.length > 0 && (
           <section className="space-y-3">
             <div>
               <h2 className="text-lg font-semibold text-white">{t("pace.title")}</h2>
@@ -367,7 +374,8 @@ export default function TimeManagementPage() {
               {slow.slice(0, SAVE_SHOWN).map((m) => (
                 <MistakeCard
                   key={`${m.game_id}-${m.move_number}-${m.move_uci}`}
-                  mistake={toCardMistake(m)}
+                  mistake={toCardMistake(m, locale)}
+                  headline={t("save.headline")}
                   context={t("save.took", { seconds: Math.round(num(m.time_spent)) })}
                   compact
                 />
@@ -377,7 +385,7 @@ export default function TimeManagementPage() {
         )}
 
         {/* By time control */}
-        {classes.length > 0 && (
+        {!thin && classes.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-white">{t("byControl.title")}</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -406,7 +414,7 @@ export default function TimeManagementPage() {
                   <div key={c.time_class}>
                     <p className="mb-1 font-medium text-white/80">{className(c.time_class)}</p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                      {numRow(t("byControl.numMoves"), num(c.moves_analyzed).toLocaleString())}
+                      {numRow(t("byControl.numMoves"), num(c.moves_analyzed).toLocaleString(locale))}
                       {numRow(t("byControl.numLoss"), String(num(c.avg_cpl)))}
                       {numRow(t("byControl.numTrouble"), `${num(c.time_trouble_pct)}%`)}
                     </dl>

@@ -146,6 +146,7 @@ class ScoutingService:
         result = []
         for o in sorted(openings.values(), key=lambda x: x["games"], reverse=True):
             o["frequency_pct"] = round(o["games"] / total * 100, 1)
+            o["total_games"] = total
             o["sample_moves_san"] = _sample_moves_san(latest_game[o["eco"]].get("pgn"))
             result.append(o)
 

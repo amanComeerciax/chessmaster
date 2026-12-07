@@ -143,13 +143,13 @@ describe("EndgamePage", () => {
     expect(text).not.toContain("Your average centipawn loss");
   });
 
-  it("thin data shows the low-data banner and still renders what exists", async () => {
+  it("thin data shows the low-data banner, keeps concrete slips, hides per-type rates", async () => {
     (api.getEndgameReport as jest.Mock).mockResolvedValue(
       fixture({ overall: { games_with_endgame: 4, avg_endgame_cpl: 50 } }),
     );
     render(<EndgamePage />);
     await screen.findByTestId("slipped-section");
-    expect(screen.getByTestId("types-section")).toBeInTheDocument();
+    expect(screen.queryByTestId("types-section")).not.toBeInTheDocument();
     expect(document.body.textContent).toMatch(/4 endgames/);
   });
 

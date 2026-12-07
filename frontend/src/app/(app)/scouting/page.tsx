@@ -241,6 +241,10 @@ function OpeningCard({
   const moves = opening.sample_moves_san;
   const fen = useMemo(() => positionFen(moves), [moves]);
   const outOfTen = Math.round(opening.frequency_pct / 10);
+  const total =
+    opening.total_games && opening.total_games > 0
+      ? opening.total_games
+      : Math.max(opening.games, Math.round(opening.games / Math.max(opening.frequency_pct / 100, 0.01)));
   const rec = opening.your_record;
 
   return (
@@ -255,7 +259,7 @@ function OpeningCard({
       )}
       <h4 className="text-base font-semibold text-white">{opening.name}</h4>
       <p className="text-sm text-white/70">
-        {outOfTen > 0 ? t("expect.frequency", { n: outOfTen }) : t("expect.rarely")}
+        {outOfTen > 0 ? t("expect.frequency", { n: opening.games, total }) : t("expect.rarely")}
       </p>
       <p className="text-sm text-white/70">
         {rec && rec.games > 0

@@ -6,6 +6,17 @@
     "settings": "Settings",
     "logout": "Logout"
   },
+  "filters": {
+    "platformLabel": "Filter by platform",
+    "timeControlLabel": "Filter by time control",
+    "allPlatforms": "All platforms",
+    "allTimeControls": "All time controls",
+    "bullet": "Bullet",
+    "blitz": "Blitz",
+    "rapid": "Rapid",
+    "classical": "Classical",
+    "daily": "Daily"
+  },
   "language": {
     "label": "Language",
     "en": "English",
@@ -543,6 +554,8 @@
   "capablanca": {
     "eyebrow": "Strategy · The Capablanca method",
     "title": "Play like Capablanca",
+    "guidedCoachTitle": "Your coach",
+    "guidedTry": "Try {san}",
     "intro": "José Raúl Capablanca won by <b>radical simplicity</b>. He avoided opening theory, disliked long calculation, and almost never blundered. His secret was a small set of positional rules, applied consistently — build a position where all your pieces are active and your opponent's are passive, and the tactics appear on their own. Here is that whole system, for improving players.",
     "chaptersHeading": "Work through it, with interactive boards",
     "chaptersIntro": "Each phase is a chapter you can step through move by move on a live board.",
@@ -1036,7 +1049,16 @@
     "badgesWhyHeading": "Why we can't track badges",
     "cheersWhyHeading": "Why we can't track cheers",
     "medalsWhyHeading": "Why we can't track medals",
-    "howToEarnHeading": "How to earn them anyway"
+    "howToEarnHeading": "How to earn them anyway",
+    "scanUsernameLabel": "Chess.com username",
+    "scanFormatError": "Enter a valid Chess.com username (3–25 letters, numbers, - or _).",
+    "scanProgress": "Scanning games — {done}/{total} months",
+    "scanFetching": "Fetching your game archives from Chess.com…",
+    "scanSlowNote": "This can take up to a minute for accounts with a lot of history — no need to reload.",
+    "scanClear": "Clear",
+    "scanDonePrefix": "Scanned",
+    "scanDoneGames": "{count, plural, one {# game} other {# games}}",
+    "scanSkipped": "({skipped} skipped)"
   },
   "plain": {
     "basedOn": "based on {count, plural, one {# game} other {# games}}",
@@ -1110,6 +1132,34 @@
     "rook": "rook",
     "queen": "queen",
     "king": "king"
+  },
+  "coach": {
+    "threat": {
+      "check": "Your king is in check — you must deal with it first.",
+      "attacked": "Your {piece} on {square} is attacked — deal with it.",
+      "attackedUndefended": "Your {piece} on {square} is attacked and undefended — deal with it."
+    },
+    "suggest": {
+      "undeveloped": "Your {piece} on {square} hasn't developed yet — bring it into the game.",
+      "littleScope": "Your {piece} on {square} has little scope — find it a better square.",
+      "intruders": "{count, plural, one {Enemy piece on your half ({list}) — trade it off, chase it back, or blockade it.} other {Enemy pieces on your half ({list}) — trade them off, chase them back, or blockade them.}}"
+    },
+    "answer": {
+      "noThreat": "Nothing immediate — you're safe to improve your position.",
+      "allActive": "Every piece is reasonably active. Look for a plan instead.",
+      "halfClear": "Your half is clear."
+    },
+    "why": {
+      "castle": "Getting your king to safety.",
+      "develop": "Developing your {piece} into the game.",
+      "threatMove": "A move that hits something and forces a reply.",
+      "keepDeveloping": "Keep developing before you commit to a plan.",
+      "kingCentre": "Marching your king toward the centre.",
+      "winMaterial": "Winning material — a step closer to promoting.",
+      "passedPawns": "Improving your rook/king around the passed pawns.",
+      "answerThreat": "Answering a threat / winning material.",
+      "improve": "Improving your {piece} before making a plan."
+    }
   },
   "motif": {
     "fork": {
@@ -1460,6 +1510,7 @@
       "title": "Time you could save",
       "bodyMinutes": "{minutes, plural, one {You spent over # minute on opening moves that turned out fine. Time like that is better kept for later in the game.} other {You spent over # minutes on opening moves that turned out fine. Time like that is better kept for later in the game.}}",
       "bodySeconds": "You spent over {seconds} seconds on opening moves that turned out fine. Time like that is better kept for later in the game.",
+      "headline": "A fine move, but it took a lot of your time.",
       "took": "{seconds, plural, one {Took # second} other {Took # seconds}}"
     },
     "byControl": {
@@ -1963,7 +2014,7 @@
       "black": "When they play Black",
       "none": "We have no games to show for this colour yet.",
       "boardAria": "Position after the usual first moves of {name}",
-      "frequency": "They play this in {n} of 10 games",
+      "frequency": "They play this in {n} of their {total, plural, one {# game} other {# games}}",
       "rarely": "They rarely play this",
       "yourRecord": "You have won {won}, drawn {drawn} and lost {lost} against it",
       "yourRecordNone": "You have not played against it yet"
@@ -2188,6 +2239,7 @@
       "serviceOwnKey": "The image reader isn't working right now. Try again in a moment, and check your API key in Settings.",
       "checkout": "We couldn't start the checkout. Please try again in a moment.",
       "verify": "We couldn't confirm your payment. If money was taken, please get in touch with us.",
+      "premiumExpired": "Your premium access has ended. Add your own API key or upgrade to keep using this.",
       "illegal": "This position isn't legal yet. Check that each side has exactly one king and no pawns on the back rank."
     },
     "confirm": {

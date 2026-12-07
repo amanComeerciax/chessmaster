@@ -27,10 +27,12 @@ export const PUBLIC_PATHS = [
   "/awards",
 ];
 
-// "/hi/about" -> "/about", "/hi" -> "/", "/about" -> "/about".
+// "/hi/about" -> "/about", "/hi" -> "/", "/en" -> "/", "/about" -> "/about".
 export function stripLocale(pathname: string): string {
   for (const l of routing.locales) {
-    if (l === routing.defaultLocale) continue;
+    // The default locale is unprefixed in the browser, but the middleware
+    // rewrites "/" to "/en" internally, so usePathname() reports "/en" during
+    // SSR. Strip every locale, including the default one.
     if (pathname === `/${l}`) return "/";
     if (pathname.startsWith(`/${l}/`)) return pathname.slice(l.length + 1);
   }

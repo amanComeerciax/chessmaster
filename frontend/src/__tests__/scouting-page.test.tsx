@@ -22,6 +22,7 @@ const opening = (over: Partial<OpponentOpening> = {}): OpponentOpening => ({
   losses: 2,
   draws: 1,
   frequency_pct: 60,
+  total_games: 10,
   sample_moves_san: ["e4", "e5", "Nf3", "Nc6", "Bc4"],
   your_record: { games: 6, wins: 3, draws: 1, losses: 2, score_pct: 58.3 },
   ...over,
@@ -64,6 +65,17 @@ const submit = (name = "rival") => {
 beforeEach(() => mock.mockReset());
 
 describe("ScoutingPage", () => {
+  it("thin data: uses the real total, not a fixed 10", async () => {
+    mock.mockResolvedValue(
+      report({
+        opponent_black_openings: [opening({ eco: "B20", name: "Sicilian Defense", games: 2, total_games: 3, frequency_pct: 66.7 })],
+      }),
+    );
+    render(<ScoutingPage />);
+    submit();
+    expect(await screen.findByText("They play this in 2 of their 3 games")).toBeInTheDocument();
+  });
+
   it("ok: answer, boards for the user's colour, record in words, plan, numbers hidden", async () => {
     mock.mockResolvedValue(report());
     const { container } = render(<ScoutingPage />);
@@ -79,7 +91,7 @@ describe("ScoutingPage", () => {
     expect(within(white).getByText("When they play White")).toBeInTheDocument();
     const cards = within(white).getAllByTestId("scout-card");
     expect(cards).toHaveLength(2);
-    expect(within(cards[0]).getByText("They play this in 6 of 10 games")).toBeInTheDocument();
+    expect(within(cards[0]).getByText("They play this in 6 of their 10 games")).toBeInTheDocument();
     expect(
       within(cards[0]).getByText("You have won 3, drawn 1 and lost 2 against it"),
     ).toBeInTheDocument();

@@ -93,6 +93,7 @@ class TestOpeningBreakdown:
         assert breakdown[0]["wins"] == 1
         assert breakdown[0]["losses"] == 1
         assert breakdown[0]["frequency_pct"] == pytest.approx(66.7, abs=0.1)
+        assert breakdown[0]["total_games"] == 3
 
     def test_filters_by_color(self, db):
         service = ScoutingService(db, user_id=_TEST_USER_UUID)
