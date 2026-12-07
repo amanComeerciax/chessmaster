@@ -1,22 +1,29 @@
 import type { Metadata } from "next";
 import { AwardGrid } from "@/components/awards/AwardGrid";
 import { getCatalog } from "@/lib/awards/catalog";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 const URL = "https://chessmaster.cyou/awards/achievements";
 
-export const metadata: Metadata = {
-  title: "Chess.com Achievements List — every achievement and how to earn it",
-  description:
-    "Every Chess.com achievement we could verify across community sources, with provenance on each one and a guide to earning it.",
-  alternates: { canonical: "/awards/achievements" },
-  openGraph: {
-    title: "Chess.com Achievements List",
-    description: "Every verifiable Chess.com achievement, with a guide to earning each one.",
-    url: URL,
-    type: "website",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "awards" });
+  return {
+    title: t("achievementsMetaTitle"),
+    description: t("achievementsMetaDescription"),
+    alternates: { canonical: "/awards/achievements" },
+    openGraph: {
+      title: t("achievementsMetaOgTitle"),
+      description: t("achievementsMetaOgDescription"),
+      url: URL,
+      type: "website",
+    },
+  };
+}
 
 export default async function AchievementsPage({
   params,
@@ -25,6 +32,7 @@ export default async function AchievementsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const t = await getTranslations("awards");
   const catalog = getCatalog("achievements");
 
   const jsonLd = {
@@ -59,14 +67,13 @@ export default async function AchievementsPage({
       />
 
       <p className="font-mono text-xs uppercase tracking-[0.25em] text-accent-400">
-        Awards / Achievements
+        {t("achievementsEyebrow")}
       </p>
       <h1 className="font-display mt-3 text-4xl font-semibold text-white sm:text-5xl">
-        Chess.com Achievements
+        {t("achievementsTitle")}
       </h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-gray-400">
-        {catalog.length} achievements, cross-referenced across independent community guides.
-        Every card is tagged with where it came from — nothing here is invented.
+        {t("achievementsIntro", { count: catalog.length })}
       </p>
 
       <div className="mt-10">

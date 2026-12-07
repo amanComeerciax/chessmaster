@@ -1,18 +1,19 @@
+import { useTranslations } from "next-intl";
 import type { Provenance } from "@/lib/awards/types";
 
 const REPO = "uditrajmr3/chessmaster";
 
-const LABEL: Record<Provenance, string> = {
-  verified: "Verified",
-  community: "Community-sourced",
-  inferred: "Best guess",
-};
+const LABEL_KEY = {
+  verified: "provenanceVerified",
+  community: "provenanceCommunity",
+  inferred: "provenanceInferred",
+} as const;
 
-const TITLE: Record<Provenance, string> = {
-  verified: "Confirmed on an official Chess.com support page.",
-  community: "Cross-referenced across independent fan sources.",
-  inferred: "The name is known; the criteria are our best reading, not an official source.",
-};
+const TITLE_KEY = {
+  verified: "provenanceVerifiedHint",
+  community: "provenanceCommunityHint",
+  inferred: "provenanceInferredHint",
+} as const;
 
 const TONE: Record<Provenance, string> = {
   verified: "border-green-500/25 bg-green-500/12 text-green-400",
@@ -33,12 +34,13 @@ export function ProvenanceBadge({
   provenance: Provenance;
   awardName?: string;
 }) {
+  const t = useTranslations("awards");
   const badge = (
     <span
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide ${TONE[provenance]}`}
-      title={TITLE[provenance]}
+      title={t(TITLE_KEY[provenance])}
     >
-      {LABEL[provenance]}
+      {t(LABEL_KEY[provenance])}
     </span>
   );
 
@@ -56,7 +58,7 @@ export function ProvenanceBadge({
         rel="noopener noreferrer"
         className="text-[0.65rem] text-accent-300 underline underline-offset-2 hover:text-accent-200"
       >
-        Help us confirm this
+        {t("provenanceHelpConfirm")}
       </a>
     </span>
   );

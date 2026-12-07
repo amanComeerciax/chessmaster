@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Search } from "lucide-react";
 import { AwardCard } from "./AwardCard";
@@ -27,6 +28,7 @@ export interface AwardGridProps {
  * avoids a hydration mismatch, then one effect enriches it.
  */
 export function AwardGrid({ catalog, basePath }: AwardGridProps) {
+  const t = useTranslations("awards");
   const [measurements, setMeasurements] = useState<Measurements | null>(null);
   const [scannedUsername, setScannedUsername] = useState<string | null>(null);
   const [manual, setManual] = useState<ManualState>({});
@@ -79,7 +81,7 @@ export function AwardGrid({ catalog, basePath }: AwardGridProps) {
           />
           <input
             type="text"
-            placeholder="Filter by name…"
+            placeholder={t("gridFilterPlaceholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full rounded-lg border border-ink-600 bg-ink-900 py-2 pl-10 pr-3 text-sm text-white placeholder:text-gray-500 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500"
@@ -97,7 +99,7 @@ export function AwardGrid({ catalog, basePath }: AwardGridProps) {
                   : "border border-ink-600 text-gray-300 hover:border-ink-500"
               }`}
             >
-              {f === "all" ? "All" : f === "earned" ? "Earned" : "Not earned"}
+              {f === "all" ? t("filterAll") : f === "earned" ? t("filterEarned") : t("filterUnearned")}
             </button>
           ))}
         </div>
@@ -106,16 +108,22 @@ export function AwardGrid({ catalog, basePath }: AwardGridProps) {
       <p className="mt-3 text-xs text-gray-500">
         {scannedUsername ? (
           <>
-            {earnedCount}/{catalog.length} earned for{" "}
-            <span className="text-gray-300">{scannedUsername}</span>.
+            {t.rich("gridEarnedFor", {
+              earned: earnedCount,
+              total: catalog.length,
+              username: scannedUsername,
+              user: (chunks) => <span className="text-gray-300">{chunks}</span>,
+            })}
           </>
         ) : (
           <>
-            Showing the full catalog — scan your username on the{" "}
-            <Link href="/awards" className="text-accent-300 underline underline-offset-2">
-              Awards hub
-            </Link>{" "}
-            to see what you&apos;ve earned.
+            {t.rich("gridShowingFull", {
+              hub: (chunks) => (
+                <Link href="/awards" className="text-accent-300 underline underline-offset-2">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </>
         )}
       </p>
@@ -123,8 +131,8 @@ export function AwardGrid({ catalog, basePath }: AwardGridProps) {
       {filtered.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="No awards match"
-          description="Try a different search term or filter."
+          title={t("gridNoMatchTitle")}
+          description={t("gridNoMatchDesc")}
           className="mt-8"
         />
       ) : (
