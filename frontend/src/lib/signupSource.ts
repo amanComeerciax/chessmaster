@@ -62,3 +62,13 @@ export function readSignupSource(): SignupSource | null {
     return null;
   }
 }
+
+/** GA4 `sign_up` conversion — a no-op when gtag isn't loaded (no GA id, SSR, blocked). */
+export function trackSignUp(): void {
+  try {
+    const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+    w.gtag?.("event", "sign_up", { method: "email" });
+  } catch {
+    /* analytics must never break signup */
+  }
+}

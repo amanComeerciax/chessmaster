@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
+import { trackSignUp } from "@/lib/signupSource";
 import {
   AuthShell,
   AuthButton,
@@ -38,6 +39,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await api.register({ email, password });
+      trackSignUp();
       // Registration sends a 6-digit code (not a link) — go straight to
       // entering it rather than showing an inline "check your email" card.
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);

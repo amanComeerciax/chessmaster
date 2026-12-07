@@ -1,4 +1,4 @@
-import { captureSignupSource, readSignupSource } from "@/lib/signupSource";
+import { captureSignupSource, readSignupSource, trackSignUp } from "@/lib/signupSource";
 
 function clear() {
   document.cookie = "ci_src=; max-age=0; path=/";
@@ -64,5 +64,22 @@ describe("signupSource", () => {
 
   it("no cookie returns null", () => {
     expect(readSignupSource()).toBeNull();
+  });
+});
+
+describe("trackSignUp", () => {
+  afterEach(() => {
+    delete (window as unknown as { gtag?: unknown }).gtag;
+  });
+
+  it("fires a GA4 sign_up event when gtag exists", () => {
+    const gtag = jest.fn();
+    (window as unknown as { gtag: unknown }).gtag = gtag;
+    trackSignUp();
+    expect(gtag).toHaveBeenCalledWith("event", "sign_up", { method: "email" });
+  });
+
+  it("is a no-op without gtag", () => {
+    expect(() => trackSignUp()).not.toThrow();
   });
 });
