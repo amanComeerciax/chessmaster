@@ -378,7 +378,12 @@
     "glossaryEyebrow": "संदर्भ",
     "glossaryTitle": "शतरंज और विश्लेषण शब्दावली",
     "glossaryIntro": "ChessInt द्वारा उपयोग किया जाने वाला हर शब्द, सरल भाषा में समझाया गया। यदि आपकी रिपोर्ट या गेम रिव्यू में कोई शब्द आपको रोक दे, तो वह यहाँ परिभाषित है।",
-    "backToAllGuides": "<link>सभी गाइड</link> पर वापस जाएँ।"
+    "backToAllGuides": "<link>सभी गाइड</link> पर वापस जाएँ।",
+    "boardFlip": "बोर्ड पलटें",
+    "boardTurn": "90° घुमाएँ",
+    "boardShowLabels": "लेबल दिखाएँ",
+    "boardHideLabels": "लेबल छिपाएँ",
+    "boardReset": "रीसेट करें"
   },
   "capablanca": {
     "eyebrow": "रणनीति · कैपाब्लांका पद्धति",

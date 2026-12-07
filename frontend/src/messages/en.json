@@ -378,7 +378,12 @@
     "glossaryEyebrow": "Reference",
     "glossaryTitle": "Chess & analysis glossary",
     "glossaryIntro": "Every term ChessInt uses, explained in plain English. If a word in your report or game review ever stops you, it is defined here.",
-    "backToAllGuides": "Back to <link>all guides</link>."
+    "backToAllGuides": "Back to <link>all guides</link>.",
+    "boardFlip": "Flip board",
+    "boardTurn": "Turn 90°",
+    "boardShowLabels": "Show labels",
+    "boardHideLabels": "Hide labels",
+    "boardReset": "Reset"
   },
   "capablanca": {
     "eyebrow": "Strategy · The Capablanca method",

@@ -378,7 +378,12 @@
     "glossaryEyebrow": "સંદર્ભ",
     "glossaryTitle": "ચેસ અને વિશ્લેષણ શબ્દાવલિ",
     "glossaryIntro": "ChessInt વાપરે છે તે દરેક શબ્દ, સરળ ભાષામાં સમજાવેલ. જો તમારા રિપોર્ટ કે ગેમ રિવ્યૂમાં કોઈ શબ્દ તમને રોકે, તો તે અહીં વ્યાખ્યાયિત છે.",
-    "backToAllGuides": "<link>બધા ગાઇડ</link> પર પાછા જાઓ."
+    "backToAllGuides": "<link>બધા ગાઇડ</link> પર પાછા જાઓ.",
+    "boardFlip": "બોર્ડ પલટો",
+    "boardTurn": "90° ફેરવો",
+    "boardShowLabels": "લેબલ બતાવો",
+    "boardHideLabels": "લેબલ છુપાવો",
+    "boardReset": "રીસેટ કરો"
   },
   "capablanca": {
     "eyebrow": "વ્યૂહરચના · કૅપાબ્લાન્કા પદ્ધતિ",

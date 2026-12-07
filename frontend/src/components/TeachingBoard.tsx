@@ -2,6 +2,7 @@
 
 import { useState, type ElementType } from "react";
 import { Chessboard } from "react-chessboard";
+import { useTranslations } from "next-intl";
 import { FlipHorizontal2, RotateCw, Hash, RefreshCw } from "lucide-react";
 import { darkSquareStyle, lightSquareStyle } from "@/lib/boardTheme";
 
@@ -57,6 +58,7 @@ export default function TeachingBoard({
   footer?: React.ReactNode;
   maxWidth?: number;
 }) {
+  const t = useTranslations("learn");
   const [orientation, setOrientation] = useState<Orientation>(initialOrientation);
   const [coords, setCoords] = useState(initialCoords);
   const [rotation, setRotation] = useState(0); // degrees, in 90° steps
@@ -122,7 +124,7 @@ export default function TeachingBoard({
         {controls.includes("flip") && (
           <ControlBtn
             icon={FlipHorizontal2}
-            label="Flip board"
+            label={t("boardFlip")}
             onClick={() =>
               setOrientation((o) => (o === "white" ? "black" : "white"))
             }
@@ -131,21 +133,21 @@ export default function TeachingBoard({
         {controls.includes("turn") && (
           <ControlBtn
             icon={RotateCw}
-            label="Turn 90°"
+            label={t("boardTurn")}
             onClick={() => setRotation((r) => r + 90)}
           />
         )}
         {controls.includes("coords") && (
           <ControlBtn
             icon={Hash}
-            label={coords ? "Hide labels" : "Show labels"}
+            label={coords ? t("boardHideLabels") : t("boardShowLabels")}
             active={coords}
             onClick={() => setCoords((c) => !c)}
           />
         )}
         {footer}
         {controls.includes("reset") && (
-          <ControlBtn icon={RefreshCw} label="Reset" onClick={reset} />
+          <ControlBtn icon={RefreshCw} label={t("boardReset")} onClick={reset} />
         )}
       </div>
     </div>
