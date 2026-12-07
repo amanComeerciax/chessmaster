@@ -58,7 +58,7 @@
   "landing": {
     "eyebrow": "Chess Intelligence · Since 2026",
     "heroTitle": "Turn your games into a coach.",
-    "heroBody": "Deep engine analysis, blunder tracking, and personal AI coaching for your games.",
+    "heroBody": "ChessInt is chess intelligence for your own games. Connect Lichess or Chess.com, and get full engine analysis, the weaknesses you repeat, and a personal AI coach — free, right in your browser.",
     "howItWorks": "How it works",
     "explore": "Explore:",
     "exploreGameReview": "free game review",
@@ -242,11 +242,8 @@
     "footerTagline": "Turn your games into a coach.",
     "footerProduct": "Product",
     "footerResources": "Resources",
-    "footerLegal": "Legal",
     "footerGuides": "Chess Guides",
-    "footerAbout": "About ChessInt",
-    "footerPrivacy": "Privacy Policy",
-    "footerTerms": "Terms of Service"
+    "footerAbout": "About ChessInt"
   },
   "auth": {
     "signInWelcomeTitle": "Welcome back",
@@ -263,9 +260,9 @@
     "heroFeature3Title": "Track Progress",
     "heroFeature3Body": "Follow your rating and accuracy over time",
     "ruleMinLength": "At least 8 characters",
-    "ruleNumber": "Includes a number (0–9)",
-    "ruleLetter": "Includes a letter (A–Z or a–z)",
-    "passwordRequirementsNotMet": "Password must be at least 8 characters and include both a letter and a number.",
+    "linkingPlatformHint": "This account will be linked automatically once your email is verified.",
+    "platformUsernameLabel": "{platform} username",
+    "clear": "Clear",
     "email": "Email address",
     "password": "Password",
     "rememberMe": "Remember me",

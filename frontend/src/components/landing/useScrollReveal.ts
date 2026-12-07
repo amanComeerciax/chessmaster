@@ -36,37 +36,42 @@ export function useScrollReveal(
     let mm: { revert: () => void } | null = null;
 
     const init = async () => {
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
-      if (cancelled) return;
+      try {
+        const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+          import("gsap"),
+          import("gsap/ScrollTrigger"),
+        ]);
+        if (cancelled) return;
 
-      gsap.registerPlugin(ScrollTrigger);
-      mm = gsap.matchMedia();
-      (mm as ReturnType<typeof gsap.matchMedia>).add(
-        "(prefers-reduced-motion: no-preference)",
-        () => {
-          const targets = container.querySelectorAll(selector);
-          if (!targets.length) return;
+        gsap.registerPlugin(ScrollTrigger);
+        mm = gsap.matchMedia();
+        (mm as ReturnType<typeof gsap.matchMedia>).add(
+          "(prefers-reduced-motion: no-preference)",
+          () => {
+            const targets = container.querySelectorAll(selector);
+            if (!targets.length) return;
 
-          gsap.from(targets, {
-            opacity: 0,
-            y,
-            x,
-            scale,
-            duration,
-            stagger,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: container,
-              start,
-              once: true,
-            },
-          });
-        }
-      );
+            gsap.from(targets, {
+              opacity: 0,
+              y,
+              x,
+              scale,
+              duration,
+              stagger,
+              ease: "power3.out",
+              immediateRender: false,
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: container,
+                start,
+                once: true,
+              },
+            });
+          }
+        );
+      } catch {
+        // Keep elements visible if GSAP chunk fails to load
+      }
     };
 
     init();

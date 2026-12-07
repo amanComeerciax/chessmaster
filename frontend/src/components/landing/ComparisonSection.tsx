@@ -32,6 +32,7 @@ export default function ComparisonSection() {
               y: 24,
               duration: 0.75,
               ease: "power3.out",
+              immediateRender: false,
               clearProps: "transform,opacity",
               scrollTrigger: {
                 trigger: leftCardRef.current,
@@ -49,6 +50,7 @@ export default function ComparisonSection() {
               duration: 0.75,
               delay: 0.1,
               ease: "power3.out",
+              immediateRender: false,
               clearProps: "transform,opacity",
               scrollTrigger: {
                 trigger: rightCardRef.current,
@@ -65,6 +67,7 @@ export default function ComparisonSection() {
               duration: 0.55,
               delay: 0.2,
               ease: "back.out(1.7)",
+              immediateRender: false,
               scrollTrigger: {
                 trigger: sectionRef.current,
                 start: "top 75%",

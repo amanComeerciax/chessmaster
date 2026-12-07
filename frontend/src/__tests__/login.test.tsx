@@ -15,6 +15,7 @@ import "@testing-library/jest-dom";
 // ── Shared mock handles ────────────────────────────────────────────────────────
 
 const mockPush = jest.fn();
+let mockSearchParams = new URLSearchParams();
 const mockLogin = jest.fn();
 const mockRegister = jest.fn();
 
@@ -22,6 +23,7 @@ const mockRegister = jest.fn();
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
+  useSearchParams: () => mockSearchParams,
 }));
 
 // ── next/link mock ────────────────────────────────────────────────────────────
@@ -140,6 +142,8 @@ describe("LoginPage", () => {
 describe("RegisterPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSearchParams = new URLSearchParams();
+    window.localStorage.clear();
   });
 
   it("calls api.register with email and password, then navigates to the code-entry screen", async () => {
@@ -223,5 +227,38 @@ describe("RegisterPage", () => {
     });
 
     expect(mockRegister).not.toHaveBeenCalled();
+  });
+
+  it("carries ?platform and ?username query params through signup", async () => {
+    mockSearchParams = new URLSearchParams("platform=lichess&username=DrNykterstein");
+    mockRegister.mockResolvedValueOnce(undefined);
+
+    render(<RegisterPage />);
+
+    const handleInput = screen.getByLabelText(/lichess username/i);
+    expect(handleInput).toHaveValue("DrNykterstein");
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "gm@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "12345678" },
+    });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), {
+      target: { value: "12345678" },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+    });
+
+    expect(mockRegister).toHaveBeenCalledWith({
+      email: "gm@example.com",
+      password: "12345678",
+    });
+    expect(JSON.parse(window.localStorage.getItem("chessint_pending_platform") || "{}")).toEqual({
+      platform: "lichess",
+      username: "DrNykterstein",
+    });
   });
 });

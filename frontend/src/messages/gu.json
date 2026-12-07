@@ -58,7 +58,7 @@
   "landing": {
     "eyebrow": "Chess Intelligence · 2026 થી",
     "heroTitle": "તમારી રમતોને કોચ બનાવો.",
-    "heroBody": "સંપૂર્ણ એન્જિન વિશ્લેષણ, નબળાઈ ટ્રેકિંગ, અને તમારી રમતો માટે વ્યક્તિગત AI કોચ.",
+    "heroBody": "ChessInt તમારી પોતાની રમતો માટે chess intelligence છે. Lichess અથવા Chess.com જોડો, અને સંપૂર્ણ એન્જિન વિશ્લેષણ, તમે વારંવાર કરતા હો તે નબળાઈઓ, અને એક વ્યક્તિગત AI કોચ મેળવો — મફત, સીધું તમારા બ્રાઉઝરમાં.",
     "howItWorks": "તે કેવી રીતે કામ કરે છે",
     "explore": "જુઓ:",
     "exploreGameReview": "મફત ગેમ રિવ્યૂ",
@@ -242,11 +242,8 @@
     "footerTagline": "તમારી રમતોને તમારો કોચ બનાવો.",
     "footerProduct": "પ્રોડક્ટ",
     "footerResources": "સંસાધનો",
-    "footerLegal": "કાનૂની",
     "footerGuides": "ચેસ માર્ગદર્શિકા",
-    "footerAbout": "ChessInt વિશે",
-    "footerPrivacy": "ગોપનીયતા નીતિ",
-    "footerTerms": "સેવાની શરતો"
+    "footerAbout": "ChessInt વિશે"
   },
   "auth": {
     "signInWelcomeTitle": "ફરી સ્વાગત છે",
@@ -263,9 +260,9 @@
     "heroFeature3Title": "પ્રગતિ ટ્રેક કરો",
     "heroFeature3Body": "સમય સાથે તમારી રેટિંગ અને સચોટતા જુઓ",
     "ruleMinLength": "ઓછામાં ઓછા 8 અક્ષર",
-    "ruleNumber": "એક આંકડો શામેલ છે (0–9)",
-    "ruleLetter": "એક અક્ષર શામેલ છે (A–Z અથવા a–z)",
-    "passwordRequirementsNotMet": "પાસવર્ડ ઓછામાં ઓછા 8 અક્ષરનો હોવો જોઈએ અને તેમાં એક અક્ષર તથા એક આંકડો શામેલ હોવો જોઈએ.",
+    "linkingPlatformHint": "ઈમેલ ચકાસાયા પછી આ ખાતું આપમેળે લિંક થઈ જશે.",
+    "platformUsernameLabel": "{platform} યુઝરનેમ",
+    "clear": "દૂર કરો",
     "email": "ઈમેલ સરનામું",
     "password": "પાસવર્ડ",
     "rememberMe": "મને યાદ રાખો",

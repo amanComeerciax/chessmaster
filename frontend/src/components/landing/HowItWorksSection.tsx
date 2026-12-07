@@ -46,6 +46,7 @@ export default function HowItWorksSection() {
             transformOrigin: "left center",
             duration: 0.95,
             ease: "power2.out",
+            immediateRender: false,
             scrollTrigger: {
               trigger: conduit,
               start: "top 84%",

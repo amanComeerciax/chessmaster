@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { readPendingPlatform } from "@/lib/pendingPlatform";
 import { useShowNumbers } from "@/components/insight/ShowNumbers";
 import { Settings, KeyRound, Check } from "lucide-react";
 
@@ -26,8 +27,13 @@ export default function SettingsPage() {
   // Pre-fill from the auth context user on mount / when user changes
   useEffect(() => {
     if (user) {
-      setLichessUsername(user.lichess_username ?? "");
-      setChesscomUsername(user.chesscom_username ?? "");
+      const pending = readPendingPlatform();
+      setLichessUsername(
+        user.lichess_username ?? (pending?.platform === "lichess" ? pending.username : "")
+      );
+      setChesscomUsername(
+        user.chesscom_username ?? (pending?.platform === "chesscom" ? pending.username : "")
+      );
     }
   }, [user]);
 

@@ -138,7 +138,7 @@ export default function FooterCtaSection() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-2 md:grid-cols-12 gap-8 items-start">
           {/* Column 1: Brand & Tagline */}
-          <div className="col-span-2 md:col-span-4">
+          <div className="col-span-2 md:col-span-5">
             <LocaleLink href="/" className="inline-flex items-center group">
               <Logo
                 variant="full"
@@ -171,11 +171,16 @@ export default function FooterCtaSection() {
                   {t("navSampleReport")}
                 </a>
               </li>
+              <li>
+                <a href="#faq" className="text-gray-400 hover:text-white transition-colors">
+                  {t("navFaq")}
+                </a>
+              </li>
             </ul>
           </div>
 
           {/* Column 3: Resources */}
-          <div className="col-span-1 md:col-span-3">
+          <div className="col-span-1 md:col-span-4">
             <h5 className="text-xs font-semibold text-[#dfa868] uppercase tracking-wider mb-3.5">
               {t("footerResources")}
             </h5>
@@ -196,32 +201,8 @@ export default function FooterCtaSection() {
                 </LocaleLink>
               </li>
               <li>
-                <a href="#faq" className="text-gray-400 hover:text-white transition-colors">
-                  {t("navFaq")}
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 4: Legal / About */}
-          <div className="col-span-2 md:col-span-2">
-            <h5 className="text-xs font-semibold text-[#dfa868] uppercase tracking-wider mb-3.5">
-              {t("footerLegal")}
-            </h5>
-            <ul className="space-y-2.5 text-xs sm:text-sm">
-              <li>
                 <LocaleLink href="/about" className="text-gray-400 hover:text-white transition-colors">
                   {t("footerAbout")}
-                </LocaleLink>
-              </li>
-              <li>
-                <LocaleLink href="/about" className="text-gray-400 hover:text-white transition-colors">
-                  {t("footerPrivacy")}
-                </LocaleLink>
-              </li>
-              <li>
-                <LocaleLink href="/about" className="text-gray-400 hover:text-white transition-colors">
-                  {t("footerTerms")}
                 </LocaleLink>
               </li>
             </ul>

@@ -1,32 +1,52 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Check, Swords } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Logo from "@/components/Logo";
 import { api } from "@/lib/api";
+import { savePendingPlatform, type SupportedPlatform } from "@/lib/pendingPlatform";
 import { trackSignUp } from "@/lib/signupSource";
 import { AuthHeroBanner } from "@/components/ui/auth-hero-banner";
 
 export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
+function RegisterForm() {
   const t = useTranslations("auth");
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const paramPlatform = searchParams.get("platform");
+  const paramUsername = searchParams.get("username")?.trim() ?? "";
+  const initialPlatform: SupportedPlatform =
+    paramPlatform === "lichess" ? "lichess" : "chesscom";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [pendingPlatform] = useState<SupportedPlatform>(initialPlatform);
+  const [pendingUsername, setPendingUsername] = useState(paramUsername);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Requirements checks
+  useEffect(() => {
+    if (paramUsername) {
+      setPendingUsername(paramUsername);
+    }
+  }, [paramUsername]);
+
   const hasMinLength = password.length >= 8;
-  const hasNumber = /[0-9]/.test(password);
-  const hasLetter = /[a-zA-Z]/.test(password);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,14 +60,13 @@ export default function RegisterPage() {
       setError(t("passwordTooShort"));
       return;
     }
-    if (!hasNumber || !hasLetter) {
-      setError(t("passwordRequirementsNotMet"));
-      return;
-    }
 
     setSubmitting(true);
     try {
       await api.register({ email, password });
+      if (pendingUsername.trim()) {
+        savePendingPlatform(pendingPlatform, pendingUsername);
+      }
       trackSignUp();
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (err) {
@@ -98,6 +117,39 @@ export default function RegisterPage() {
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {/* Carried-over platform username from Hero Quick Scan */}
+              {pendingUsername && (
+                <div className="rounded-xl bg-[#dfa868]/10 border border-[#dfa868]/30 p-3">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label htmlFor="pending-platform-username" className="text-xs font-medium text-[#dfa868]">
+                      {t("platformUsernameLabel", {
+                        platform: pendingPlatform === "lichess" ? "Lichess" : "Chess.com",
+                      })}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPendingUsername("")}
+                      className="text-[11px] text-gray-400 hover:text-white transition-colors"
+                    >
+                      {t("clear")}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <Swords className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#dfa868] pointer-events-none" aria-hidden="true" />
+                    <input
+                      id="pending-platform-username"
+                      type="text"
+                      value={pendingUsername}
+                      onChange={(e) => setPendingUsername(e.target.value)}
+                      className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#060a10]/80 border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-[#dfa868]/80"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-gray-300">
+                    {t("linkingPlatformHint")}
+                  </p>
+                </div>
+              )}
+
               {/* Email input */}
               <div>
                 <label htmlFor="email" className="block text-xs font-medium text-gray-300 mb-1.5">
@@ -182,8 +234,8 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Password requirements checklist */}
-              <div className="space-y-2 py-1">
+              {/* Password requirement checklist */}
+              <div className="py-1">
                 <div
                   className={`flex items-center gap-2 text-xs transition-colors duration-200 ${
                     hasMinLength ? "text-gray-200" : "text-gray-400"
@@ -199,40 +251,6 @@ export default function RegisterPage() {
                     <Check className="w-2.5 h-2.5 stroke-[2.5]" aria-hidden="true" />
                   </span>
                   <span>{t("ruleMinLength")}</span>
-                </div>
-
-                <div
-                  className={`flex items-center gap-2 text-xs transition-colors duration-200 ${
-                    hasNumber ? "text-gray-200" : "text-gray-400"
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded-full flex items-center justify-center border transition-all duration-200 ${
-                      hasNumber
-                        ? "border-[#dfa868] bg-[#dfa868]/20 text-[#dfa868]"
-                        : "border-gray-500/50 text-gray-500/50"
-                    }`}
-                  >
-                    <Check className="w-2.5 h-2.5 stroke-[2.5]" aria-hidden="true" />
-                  </span>
-                  <span>{t("ruleNumber")}</span>
-                </div>
-
-                <div
-                  className={`flex items-center gap-2 text-xs transition-colors duration-200 ${
-                    hasLetter ? "text-gray-200" : "text-gray-400"
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded-full flex items-center justify-center border transition-all duration-200 ${
-                      hasLetter
-                        ? "border-[#dfa868] bg-[#dfa868]/20 text-[#dfa868]"
-                        : "border-gray-500/50 text-gray-500/50"
-                    }`}
-                  >
-                    <Check className="w-2.5 h-2.5 stroke-[2.5]" aria-hidden="true" />
-                  </span>
-                  <span>{t("ruleLetter")}</span>
                 </div>
               </div>
 

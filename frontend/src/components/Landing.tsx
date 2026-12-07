@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,7 +52,16 @@ export default function Landing() {
 
   const [quickPlatform, setQuickPlatform] = useState<"chesscom" | "lichess">("chesscom");
   const [quickUser, setQuickUser] = useState("");
+  const [isSmUp, setIsSmUp] = useState(false);
   const metricsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 640px)");
+    setIsSmUp(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsSmUp(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useScrollReveal(metricsRef, { y: 24, stagger: 0.08, duration: 0.65, start: "top 92%" });
 
@@ -167,22 +176,27 @@ export default function Landing() {
             {tc("getStartedFree")}
           </Link>
 
-          <div className="hidden sm:inline-flex items-center">
-            <LiquidMetalButton
-              label={tc("getStartedFree")}
-              width={164}
-              height={40}
-              onClick={() => {
-                playChessClickSound();
-                router.push("/register");
-              }}
-            />
-          </div>
+          {isSmUp && (
+            <div className="inline-flex items-center">
+              <LiquidMetalButton
+                label={tc("getStartedFree")}
+                width={164}
+                height={40}
+                onClick={() => {
+                  playChessClickSound();
+                  router.push("/register");
+                }}
+              />
+            </div>
+          )}
         </div>
       </nav>
 
       {/* Centered High-Impact Hero Container (inspired by modern SaaS template) */}
       <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 pb-16 flex flex-col items-center text-center">
+        <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#dfa868] mb-3">
+          {t("eyebrow")}
+        </p>
         {/* Large Gradient Headline */}
         <h1
           className="text-4xl sm:text-6xl lg:text-7xl font-bold max-w-4xl px-4 leading-[1.08] mb-4 tracking-tight text-center"
@@ -198,7 +212,7 @@ export default function Landing() {
         </h1>
 
         {/* Subtitle */}
-        <p className="text-sm sm:text-base text-center max-w-xl px-4 mb-8 text-gray-400 leading-relaxed">
+        <p className="text-sm sm:text-base text-center max-w-2xl px-4 mb-8 text-gray-300 leading-relaxed">
           {t("heroBody")}
         </p>
 

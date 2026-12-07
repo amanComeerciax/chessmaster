@@ -58,7 +58,7 @@
   "landing": {
     "eyebrow": "Chess Intelligence · 2026 से",
     "heroTitle": "अपने खेलों को कोच बनाएँ।",
-    "heroBody": "गहरा इंजन विश्लेषण, कमज़ोरी ट्रैकिंग, और आपके खेलों के लिए व्यक्तिगत AI कोच।",
+    "heroBody": "ChessInt आपके अपने खेलों के लिए chess intelligence है। Lichess या Chess.com को जोड़ें, और पूरा इंजन विश्लेषण, आपकी दोहराई जाने वाली कमज़ोरियाँ, और एक व्यक्तिगत AI कोच पाएँ — मुफ़्त, सीधे आपके ब्राउज़र में।",
     "howItWorks": "यह कैसे काम करता है",
     "explore": "देखें:",
     "exploreGameReview": "मुफ़्त गेम रिव्यू",
@@ -242,11 +242,8 @@
     "footerTagline": "अपने खेलों को अपना कोच बनाएँ।",
     "footerProduct": "उत्पाद",
     "footerResources": "संसाधन",
-    "footerLegal": "कानूनी",
     "footerGuides": "शतरंज गाइड",
-    "footerAbout": "ChessInt के बारे में",
-    "footerPrivacy": "गोपनीयता नीति",
-    "footerTerms": "सेवा की शर्तें"
+    "footerAbout": "ChessInt के बारे में"
   },
   "auth": {
     "signInWelcomeTitle": "वापसी पर स्वागत है",
@@ -263,9 +260,9 @@
     "heroFeature3Title": "प्रगति ट्रैक करें",
     "heroFeature3Body": "समय के साथ अपनी रेटिंग और सटीकता देखें",
     "ruleMinLength": "कम से कम 8 अक्षर",
-    "ruleNumber": "कम से कम एक अंक (0–9)",
-    "ruleLetter": "कम से कम एक अक्षर (A–Z या a–z)",
-    "passwordRequirementsNotMet": "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए और उसमें एक अक्षर तथा एक अंक शामिल होना चाहिए।",
+    "linkingPlatformHint": "ईमेल सत्यापित होने के बाद यह खाता अपने-आप लिंक हो जाएगा।",
+    "platformUsernameLabel": "{platform} यूज़रनेम",
+    "clear": "हटाएँ",
     "email": "ईमेल पता",
     "password": "पासवर्ड",
     "rememberMe": "मुझे याद रखें",
